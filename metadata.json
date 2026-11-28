@@ -1,0 +1,6 @@
+{
+  "name": "HISTORY SMART 3D",
+  "description": "Hệ thống học tập, khám phá Lịch sử 2D – 3D và kiểm tra đánh giá THPT 10–11–12 theo Chương trình GDPT 2018.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,514 @@
+export type GradeLevel = 10 | 11 | 12;
+
+export type VerificationStatus = 'verified' | 'illustrative_reconstruction' | 'pending_review';
+
+export type CognitiveLevel = 'nhan_biet' | 'thong_hieu' | 'van_dung';
+
+export type HistoryCompetency =
+  | 'tim_hieu_lich_su'
+  | 'nhan_thuc_tu_duy_lich_su'
+  | 'van_dung_kien_thuc_ki_nang';
+
+export type QuestionType =
+  | 'mcq'
+  | 'true_false_4'
+  | 'essay'
+  | 'source_analysis'
+  | 'map_reading'
+  | 'data_analysis';
+
+export interface HistoricalSource {
+  id: string;
+  title: string;
+  type: 'van_ban' | 'hinh_anh' | 'ban_do' | 'luoc_do' | 'bang_so_lieu' | 'hien_vat_3d' | 'tu_lieu_goc' | 'tu_lieu_thu_cap';
+  era: string;
+  grade?: GradeLevel;
+  lessonId?: string;
+  authorOrOrg: string;
+  datePublished: string;
+  license: string;
+  verificationStatus: VerificationStatus;
+  excerpt: string;
+  fullText?: string;
+  analysisPrompts: {
+    reflects: string;
+    period: string;
+    origin: string;
+    commentary: string;
+    limitations: string;
+  };
+  isCustom?: boolean;
+}
+
+export interface TimelineEvent {
+  id: string;
+  year: number; // negative for BCE
+  yearDisplay: string; // e.g., "Khoảng thế kỉ VII TCN" or "02/09/1945"
+  isApproximate?: boolean;
+  century: string;
+  period: string;
+  scope: 'vietnam' | 'world';
+  grade: GradeLevel;
+  lessonId: string;
+  title: string;
+  summary: string;
+  significance: string;
+  locationName?: string;
+  coordinates?: [number, number]; // [lng, lat]
+  characterIds?: string[];
+  scene3DId?: string;
+  sourceRef: string;
+}
+
+export interface HistoricalCharacter {
+  id: string;
+  name: string;
+  years: string;
+  scope: 'vietnam' | 'world';
+  period: string;
+  grade: GradeLevel;
+  role: string;
+  biography: string;
+  historicalRole: string;
+  contributions: string[];
+  relatedEventIds: string[];
+  timeline: { year: string; detail: string }[];
+  sourceNote: string;
+  verificationStatus: VerificationStatus;
+  quizQuestion: {
+    prompt: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  };
+}
+
+export interface FlashcardItem {
+  id: string;
+  category:
+    | 'nhan_vat'
+    | 'nien_dai'
+    | 'su_kien'
+    | 'dia_danh'
+    | 'hien_vat'
+    | 'khai_niem'
+    | 'thanh_tuu'
+    | 'y_nghia';
+  grade: GradeLevel;
+  lessonId: string;
+  front: string;
+  back: string;
+  hint?: string;
+  sourceRef: string;
+}
+
+export interface MindMapNode {
+  id: string;
+  label: string;
+  note?: string;
+  color?: string;
+  children?: MindMapNode[];
+}
+
+export interface Activity2DConfig {
+  id: string;
+  type:
+    | 'timeline_sort'
+    | 'event_date_match'
+    | 'character_event_match'
+    | 'cause_effect_diagram'
+    | 'source_analysis'
+    | 'period_comparison'
+    | 'map_pinpoint';
+  title: string;
+  instruction: string;
+  items: Array<{
+    id: string;
+    label: string;
+    matchTarget?: string;
+    order?: number;
+    detail?: string;
+    coords?: [number, number];
+  }>;
+  explanation: string;
+}
+
+export interface Lesson3DHotspot {
+  id: string;
+  title: string;
+  position: [number, number, number];
+  cameraPos: [number, number, number];
+  cameraTarget: [number, number, number];
+  shortLabel: string;
+  description: string;
+  historicalContext: string;
+  narrationText: string;
+  stage?: number;
+  quiz?: {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  };
+}
+
+export type Scene3DKind =
+  | 'egypt_giza'
+  | 'mesopotamia_ziggurat'
+  | 'greece_parthenon'
+  | 'rome_colosseum'
+  | 'china_great_wall'
+  | 'india_sanchi'
+  | 'dong_son_drum'
+  | 'co_loa_citadel'
+  | 'my_son_champa'
+  | 'thang_long_citadel'
+  | 'van_mieu_hanoi'
+  | 'hue_imperial_city'
+  | 'industrial_steam_factory'
+  | 'bach_dang_sandtable'
+  | 'chi_lang_sandtable'
+  | 'ngoc_hoi_dong_da'
+  | 'dien_bien_phu_sandtable'
+  | 'spring_1975_sandtable'
+  | 'un_asean_exhibition'
+  | 'ho_chi_minh_gallery';
+
+export interface HistoricalLayer {
+  id: string;
+  number: number;
+  name: string;
+  shortName: string;
+  color: string;
+  badge: string;
+  legend: string;
+  description: string;
+  narrationText: string;
+  sourceRef: string;
+  /** Optional stage index when this layer becomes primary (undefined = available on all stages) */
+  stageIndex?: number;
+  defaultVisible?: boolean;
+  focusCamera?: {
+    pos: [number, number, number];
+    target: [number, number, number];
+  };
+  quiz?: {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  };
+}
+
+export interface Scene3DStage {
+  id: number;
+  title: string;
+  yearLabel: string;
+  description: string;
+  cameraPos?: [number, number, number];
+  cameraTarget?: [number, number, number];
+  focusHotspotId?: string;
+  narrationText?: string;
+}
+
+export interface Scene3DConfig {
+  id: string;
+  kind: Scene3DKind;
+  title: string;
+  subtitle: string;
+  category:
+    | 'van_minh_the_gioi'
+    | 'van_minh_viet_nam'
+    | 'cach_mang_cong_nghiep'
+    | 'su_kien_sa_ban'
+    | 'lich_su_hien_dai';
+  grade: GradeLevel;
+  lessonIds: string[];
+  objective: string;
+  verificationNote: string;
+  verificationStatus: VerificationStatus;
+  defaultCamera: { pos: [number, number, number]; target: [number, number, number] };
+  stages: Scene3DStage[];
+  hotspots: Lesson3DHotspot[];
+  tasks: { id: string; description: string; targetHotspotId: string }[];
+  layers?: HistoricalLayer[];
+  historicalDistinctionNote?: string;
+  sourceRef: string;
+}
+
+export interface MuseumExhibit {
+  id: string;
+  galleryId:
+    | 'van_minh_the_gioi'
+    | 'van_minh_viet_nam'
+    | 'khao_co_hoc'
+    | 'di_san_van_hoa'
+    | 'lich_su_can_dai'
+    | 'lich_su_hien_dai'
+    | 'ho_chi_minh'
+    | 'thanh_tuu_dat_nuoc';
+  name: string;
+  era: string;
+  origin: string;
+  material: string;
+  characteristics: string;
+  historicalValue: string;
+  sourceRef: string;
+  narration: string;
+  verificationStatus: VerificationStatus;
+  scene3DId?: string;
+  imageUrl?: string;
+  discoveryQuestion: {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  };
+}
+
+export interface LessonData {
+  id: string;
+  grade: GradeLevel;
+  isTopicSpecial?: boolean; // Chuyên đề học tập
+  themeNumber: number;
+  themeTitle: string;
+  lessonNumber: number;
+  title: string;
+  textbookRef: string; // e.g., "SGK Lịch sử 10 – Kết nối tri thức với cuộc sống"
+  objectives: string[];
+  learningOutcomes: string[]; // Yêu cầu cần đạt GDPT 2018
+  keyKnowledge: Array<{
+    heading: string;
+    points: string[];
+    highlight?: string;
+  }>;
+  keyFiguresAndEvents: Array<{ name: string; time: string; role: string }>;
+  historicalSources: Array<{ title: string; quote: string; origin: string; question: string; guideAnswer: string }>;
+  visualCaption: string;
+  mapFocus: {
+    region: 'vietnam' | 'sea' | 'asia' | 'europe' | 'world';
+    center: [number, number];
+    zoom: number;
+    label: string;
+    description: string;
+  };
+  timelineIds: string[];
+  activity2D: Activity2DConfig;
+  scene3DId: string;
+  interactiveQuestions: Array<{
+    id: string;
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  }>;
+  mindMap: MindMapNode;
+  flashcards: FlashcardItem[];
+  references: string[];
+  verificationStatus: VerificationStatus;
+}
+
+export interface TrueFalseStatement {
+  key: 'a' | 'b' | 'c' | 'd';
+  text: string;
+  isTrue: boolean;
+  level: CognitiveLevel;
+}
+
+export interface QuestionItem {
+  id: string;
+  code: string;
+  grade: GradeLevel;
+  themeTitle: string;
+  lessonId: string;
+  knowledgeUnit: string;
+  learningOutcome: string;
+  competency: HistoryCompetency;
+  level: CognitiveLevel;
+  type: QuestionType;
+  content: string;
+  sourcePassage?: string;
+  sourceCitation?: string;
+  imageCaption?: string;
+  mapLabel?: string;
+  options?: { key: 'A' | 'B' | 'C' | 'D'; text: string; lockPosition?: boolean }[];
+  correctOption?: 'A' | 'B' | 'C' | 'D';
+  statements?: TrueFalseStatement[]; // For true_false_4
+  essayRubric?: string;
+  explanation: string;
+  points: number;
+  source: string;
+  verificationStatus: VerificationStatus;
+  groupId?: string; // Keeps shared-source questions together when shuffling
+  lockOrder?: boolean;
+}
+
+export interface ExamPolicy {
+  id: string;
+  documentName: string;
+  documentNumber: string;
+  issueDate: string;
+  effectiveDate: string;
+  applicableYear: string;
+  examCategory:
+    | 'thuong_xuyen'
+    | 'giua_ky'
+    | 'cuoi_ky'
+    | 'khao_sat'
+    | 'on_tap'
+    | 'tot_nghiep_thpt'
+    | 'tuy_chinh';
+  durationMinutes: number;
+  totalPoints: number;
+  structureSummary: string;
+  part1McqCount: number;
+  part1PointEach: number;
+  part2TfCount: number; // each has 4 statements with non-linear scoring
+  part3EssayCount: number;
+  part3Points: number;
+  sourceUrlOrRef: string;
+  version: string;
+  note: string;
+}
+
+export interface MatrixRow {
+  id: string;
+  themeTitle: string;
+  lessonId: string;
+  knowledgeUnit: string;
+  mcqNB: number;
+  mcqTH: number;
+  mcqVD: number;
+  tfQuestionCount: number; // Number of TF questions (each 4 statements)
+  tfStmtNB: number;
+  tfStmtTH: number;
+  tfStmtVD: number;
+  essayNB: number;
+  essayTH: number;
+  essayVD: number;
+  essayPoints: number;
+  learningOutcome: string;
+  competency: HistoryCompetency;
+}
+
+export interface ExamMatrix {
+  id: string;
+  title: string;
+  grade: GradeLevel;
+  semester: 'HK1' | 'HK2' | 'CA_NAM' | 'ON_THI_TN';
+  policyId: string;
+  durationMinutes: number;
+  totalPoints: number;
+  mcqPointEach: number;
+  tfMaxPointEach: number;
+  scoringConventionNote: string;
+  rows: MatrixRow[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExamDocument {
+  id: string;
+  title: string;
+  schoolName: string;
+  departmentName: string;
+  schoolYear: string;
+  semester: string;
+  grade: GradeLevel;
+  policyId: string;
+  matrixId?: string;
+  durationMinutes: number;
+  totalPoints: number;
+  examCode: string;
+  questions: QuestionItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShuffledExamVariant {
+  examCode: string;
+  seed: number;
+  questions: QuestionItem[];
+  answerKey: Array<{
+    questionNumber: number;
+    originalCode: string;
+    type: QuestionType;
+    correctAnswer: string;
+  }>;
+}
+
+export interface StudentRecord {
+  id: string;
+  studentCode: string;
+  fullName: string;
+  classId: string;
+  notes?: string;
+}
+
+export interface ClassroomRecord {
+  id: string;
+  name: string;
+  grade: GradeLevel;
+  schoolYear: string;
+  teacherName: string;
+  createdAt: string;
+}
+
+export interface AssignmentRecord {
+  id: string;
+  classId: string;
+  examId: string;
+  title: string;
+  durationMinutes: number;
+  dueDate: string;
+  status: 'active' | 'closed';
+  createdAt: string;
+}
+
+export interface SubmissionRecord {
+  id: string;
+  assignmentId: string;
+  classId: string;
+  studentId: string;
+  studentName: string;
+  examId: string;
+  mcqAnswers: Record<string, string>;
+  tfAnswers: Record<string, Record<'a' | 'b' | 'c' | 'd', boolean | null>>;
+  essayAnswers: Record<string, string>;
+  essayScores: Record<string, number>;
+  teacherComment: string;
+  autoScore: number;
+  totalScore: number;
+  submittedAt: string;
+  graded: boolean;
+}
+
+export type AppRoute =
+  | 'home'
+  | 'grade-10'
+  | 'grade-11'
+  | 'grade-12'
+  | 'topics'
+  | 'review'
+  | 'lesson'
+  | 'explore-2d'
+  | 'explore-3d'
+  | 'sandtable'
+  | 'atlas'
+  | 'timeline'
+  | 'museum'
+  | 'characters'
+  | 'sources'
+  | 'mindmap'
+  | 'flashcards'
+  | 'games'
+  | 'question-bank'
+  | 'exam-builder'
+  | 'exam-shuffle'
+  | 'matrix'
+  | 'specification'
+  | 'graduation-prep'
+  | 'grading-stats'
+  | 'classroom'
+  | 'guide'
+  | 'offline-settings';
