@@ -308,11 +308,49 @@ export interface LessonData {
   verificationStatus: VerificationStatus;
 }
 
+export type QuestionLifecycleStatus = 'active' | 'quarantined' | 'archived' | 'trashed';
+
+export type DuplicateGroupClass =
+  | 'A_exact'
+  | 'B_shuffled_options'
+  | 'C_near_duplicate'
+  | 'D_same_topic_diff_goal'
+  | 'E_conflicting_answer';
+
+export interface QuestionOption {
+  id?: string;
+  key: 'A' | 'B' | 'C' | 'D';
+  text: string;
+  html?: string;
+  lockPosition?: boolean;
+}
+
 export interface TrueFalseStatement {
+  id?: string;
   key: 'a' | 'b' | 'c' | 'd';
   text: string;
+  html?: string;
   isTrue: boolean;
   level: CognitiveLevel;
+  explanation?: string;
+}
+
+export interface EssaySubItem {
+  id: string;
+  label: string; // e.g., "a)", "b)", "c)"
+  prompt: string;
+  promptHtml?: string;
+  rubric: string;
+  points: number;
+  level: CognitiveLevel;
+}
+
+export interface QuestionMediaItem {
+  id: string;
+  kind: 'image' | 'map' | 'diagram' | 'table';
+  url?: string;
+  caption: string;
+  alt?: string;
 }
 
 export interface QuestionItem {
@@ -327,20 +365,98 @@ export interface QuestionItem {
   level: CognitiveLevel;
   type: QuestionType;
   content: string;
+  contentHtml?: string;
   sourcePassage?: string;
+  sourcePassageHtml?: string;
   sourceCitation?: string;
+  stimulusId?: string;
   imageCaption?: string;
   mapLabel?: string;
-  options?: { key: 'A' | 'B' | 'C' | 'D'; text: string; lockPosition?: boolean }[];
+  mediaItems?: QuestionMediaItem[];
+  options?: QuestionOption[];
   correctOption?: 'A' | 'B' | 'C' | 'D';
+  correctOptionId?: string;
   statements?: TrueFalseStatement[]; // For true_false_4
   essayRubric?: string;
+  essayRubricHtml?: string;
+  essayItems?: EssaySubItem[];
   explanation: string;
+  explanationHtml?: string;
   points: number;
   source: string;
   verificationStatus: VerificationStatus;
+  lifecycleStatus?: QuestionLifecycleStatus;
+  answerUnverified?: boolean;
+  relatedKnowledgeGroupId?: string;
   groupId?: string; // Keeps shared-source questions together when shuffling
   lockOrder?: boolean;
+  usageCount?: number;
+  version?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface HistoricalStimulus {
+  id: string;
+  title: string;
+  kind:
+    | 'van_kien'
+    | 'tu_lieu'
+    | 'hinh_anh'
+    | 'ban_do'
+    | 'luoc_do'
+    | 'bang_so_lieu'
+    | 'dong_thoi_gian'
+    | 'tranh_minh_hoa'
+    | 'hien_vat';
+  grade: GradeLevel;
+  themeTitle: string;
+  lessonId?: string;
+  contentText: string;
+  contentHtml?: string;
+  imageUrl?: string;
+  sourceAuthor: string;
+  sourceTime: string;
+  sourcePublication: string;
+  verificationStatus: VerificationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuestionVersionRecord {
+  id: string;
+  questionId: string;
+  version: number;
+  savedAt: string;
+  summary: string;
+  snapshot: QuestionItem;
+}
+
+export interface DeduplicationAuditRecord {
+  id: string;
+  primaryQuestionId: string;
+  primaryCode: string;
+  relatedQuestionId: string;
+  relatedCode: string;
+  groupClass: DuplicateGroupClass;
+  similarityScore: number;
+  reason: string;
+  resolutionAction: string;
+  verificationStatus: 'verified' | 'pending_review';
+  beforePrimary?: QuestionItem;
+  beforeRelated?: QuestionItem;
+  afterPrimary?: QuestionItem;
+  afterRelated?: QuestionItem;
+  restorable: boolean;
+  restored?: boolean;
+  processedAt: string;
+}
+
+export interface QuestionDraftRecord {
+  draftKey: string;
+  questionId?: string;
+  savedAt: string;
+  data: Partial<QuestionItem>;
 }
 
 export interface ExamPolicy {
@@ -425,6 +541,17 @@ export interface ExamDocument {
   updatedAt: string;
 }
 
+export interface ShuffleVerificationRow {
+  questionNumber: number;
+  originalQuestionNumber: number;
+  originalCode: string;
+  type: QuestionType;
+  originalAnswer: string;
+  shuffledAnswer: string;
+  stimulusIntact: boolean;
+  answerIntegrityOk: boolean;
+}
+
 export interface ShuffledExamVariant {
   examCode: string;
   seed: number;
@@ -435,6 +562,7 @@ export interface ShuffledExamVariant {
     type: QuestionType;
     correctAnswer: string;
   }>;
+  verificationRows?: ShuffleVerificationRow[];
 }
 
 export interface StudentRecord {

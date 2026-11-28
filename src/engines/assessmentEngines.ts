@@ -1,5 +1,3 @@
-import mammoth from 'mammoth';
-import ExcelJS from 'exceljs';
 import type {
   CognitiveLevel,
   ExamDocument,
@@ -8,11 +6,13 @@ import type {
   MatrixRow,
   QuestionItem,
   ShuffledExamVariant,
-  TrueFalseStatement,
+  ShuffleVerificationRow,
 } from '../types/history';
-import { DEFAULT_QUESTION_BANK } from '../questions/questionBankData';
 import { CurriculumRegistry } from '../curriculum/CurriculumRegistry';
-import { db } from '../storage/db';
+import { QuestionBankManager } from '../questions/questionStorageManager';
+import { QuestionDeduplicationEngine } from '../questions/questionDeduplicationEngine';
+import { QuestionQualityEngine } from '../questions/questionQualityEngine';
+import { QuestionImportEngine } from '../questions/questionImportEngine';
 
 // ==================== DETERMINISTIC SEEDED PRNG (Mulberry32) ====================
 function createPRNG(seed: number) {
@@ -141,35 +141,25 @@ export const ScoringEngine = {
 
 // ==================== 2. QUESTION BANK ENGINE ====================
 export const QuestionBankEngine = {
-  async getAllQuestions(): Promise<QuestionItem[]> {
-    const custom = await db.customQuestions.toArray();
-    const map = new Map<string, QuestionItem>();
-    for (const q of DEFAULT_QUESTION_BANK) map.set(q.id, q);
-    for (const q of custom) map.set(q.id, q);
-    return Array.from(map.values());
+  async getAllQuestions(includeInactive = false): Promise<QuestionItem[]> {
+    return QuestionBankManager.getAllQuestions(includeInactive);
   },
 
-  async saveQuestion(item: QuestionItem): Promise<void> {
-    await db.customQuestions.put(item);
+  async getEligibleForExam(grade?: GradeLevel): Promise<QuestionItem[]> {
+    return QuestionBankManager.getEligibleForExamGeneration(grade);
+  },
+
+  async saveQuestion(item: QuestionItem, summary = 'Lưu câu hỏi'): Promise<QuestionItem> {
+    return QuestionBankManager.saveQuestion(item, summary);
   },
 
   async deleteCustomQuestion(id: string): Promise<void> {
-    await db.customQuestions.delete(id);
+    await QuestionBankManager.setLifecycleStatus(id, 'trashed', 'Chuyển vào thùng rác');
   },
 
+  /** Delegates to multi-signal QuestionDeduplicationEngine (replaces naive legacy substring check) */
   findPossibleDuplicates(all: QuestionItem[]): Array<[QuestionItem, QuestionItem]> {
-    const pairs: Array<[QuestionItem, QuestionItem]> = [];
-    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-    for (let i = 0; i < all.length; i++) {
-      for (let j = i + 1; j < all.length; j++) {
-        const a = norm(all[i].content);
-        const b = norm(all[j].content);
-        if (a.length > 20 && (a === b || a.includes(b) || b.includes(a))) {
-          pairs.push([all[i], all[j]]);
-        }
-      }
-    }
-    return pairs;
+    return QuestionDeduplicationEngine.analyzeBank(all).map((c) => [c.primary, c.related]);
   },
 };
 
@@ -269,6 +259,96 @@ export const MatrixEngine = {
         'Tách bạch số câu Đúng/Sai và số ý (mỗi câu 4 ý). Điểm câu Đúng/Sai tính theo thang lũy tiến 0,10 – 0,25 – 0,50 – 1,00 điểm.',
       rows,
       createdAt: now,
+      updatedAt: now,
+    };
+  },
+
+  /**
+   * Live two-way sync: recomputes an ExamMatrix directly from an ExamDocument's actual questions
+   * so any edit/add/delete/replace/point change in the Exam Editor immediately updates the Matrix.
+   */
+  syncMatrixFromExam(exam: ExamDocument, baseMatrix?: ExamMatrix): ExamMatrix {
+    const now = new Date().toISOString();
+    const rowMap = new Map<string, MatrixRow>();
+    const unitSets = new Map<string, Set<string>>();
+
+    for (const q of exam.questions) {
+      const key = q.themeTitle || 'Chủ đề chung';
+      if (!rowMap.has(key)) {
+        rowMap.set(key, {
+          id: `sync-${key.slice(0, 12)}-${rowMap.size + 1}`,
+          themeTitle: key,
+          lessonId: q.lessonId,
+          knowledgeUnit: q.knowledgeUnit,
+          mcqNB: 0,
+          mcqTH: 0,
+          mcqVD: 0,
+          tfQuestionCount: 0,
+          tfStmtNB: 0,
+          tfStmtTH: 0,
+          tfStmtVD: 0,
+          essayNB: 0,
+          essayTH: 0,
+          essayVD: 0,
+          essayPoints: 0,
+          learningOutcome: q.learningOutcome,
+          competency: q.competency,
+        });
+        unitSets.set(key, new Set([q.knowledgeUnit]));
+      } else {
+        unitSets.get(key)?.add(q.knowledgeUnit);
+      }
+
+      const row = rowMap.get(key)!;
+      if (q.type === 'true_false_4') {
+        row.tfQuestionCount += 1;
+        for (const st of q.statements ?? []) {
+          if (st.level === 'nhan_biet') row.tfStmtNB += 1;
+          else if (st.level === 'thong_hieu') row.tfStmtTH += 1;
+          else row.tfStmtVD += 1;
+        }
+      } else if (q.type === 'essay') {
+        if (q.level === 'nhan_biet') row.essayNB += 1;
+        else if (q.level === 'thong_hieu') row.essayTH += 1;
+        else row.essayVD += 1;
+        row.essayPoints = Number((row.essayPoints + (Number(q.points) || 0)).toFixed(2));
+      } else {
+        if (q.level === 'nhan_biet') row.mcqNB += 1;
+        else if (q.level === 'thong_hieu') row.mcqTH += 1;
+        else row.mcqVD += 1;
+      }
+    }
+
+    const rows = Array.from(rowMap.entries()).map(([k, r]) => ({
+      ...r,
+      knowledgeUnit: Array.from(unitSets.get(k) ?? [r.knowledgeUnit])
+        .filter(Boolean)
+        .slice(0, 3)
+        .join('; '),
+    }));
+
+    const firstMcq = exam.questions.find((q) => q.type !== 'true_false_4' && q.type !== 'essay');
+    const firstTf = exam.questions.find((q) => q.type === 'true_false_4');
+    const mcqPointEach = firstMcq?.points ?? baseMatrix?.mcqPointEach ?? 0.25;
+    const tfMaxPointEach = firstTf?.points ?? baseMatrix?.tfMaxPointEach ?? 1.0;
+
+    return {
+      id: baseMatrix?.id ?? `matrix-sync-${exam.id}`,
+      title: `Ma trận đồng bộ – ${exam.title}`,
+      grade: exam.grade,
+      semester: (['HK1', 'HK2', 'CA_NAM', 'ON_THI_TN'].includes(exam.semester)
+        ? exam.semester
+        : 'HK2') as ExamMatrix['semester'],
+      policyId: exam.policyId,
+      durationMinutes: exam.durationMinutes,
+      totalPoints: exam.totalPoints || 10,
+      mcqPointEach,
+      tfMaxPointEach,
+      scoringConventionNote:
+        baseMatrix?.scoringConventionNote ??
+        'Ma trận tự động đồng bộ 2 chiều từ Đề thi hiện tại. Điểm Đúng/Sai tính theo thang lũy tiến 0,10 – 0,25 – 0,50 – 1,00 điểm.',
+      rows,
+      createdAt: baseMatrix?.createdAt ?? now,
       updatedAt: now,
     };
   },
@@ -386,25 +466,53 @@ export const SpecificationEngine = {
       };
     });
   },
+
+  buildFromExam(exam: ExamDocument, baseMatrix?: ExamMatrix): SpecificationRow[] {
+    const syncedMatrix = MatrixEngine.syncMatrixFromExam(exam, baseMatrix);
+    return this.buildFromMatrix(syncedMatrix, exam);
+  },
 };
 
-// ==================== 5. EXAM GENERATOR (3 PHƯƠNG THỨC) ====================
+// ==================== 5. EXAM GENERATOR (CHẶT CHẼ §16) ====================
 export const ExamGenerator = {
   /**
-   * Cách 1: Sinh đề từ Ma trận & Ngân hàng câu hỏi (báo rõ ô thiếu câu hỏi thay vì bịa dữ liệu)
+   * Sinh đề từ Ma trận & Ngân hàng câu hỏi.
+   * Áp dụng quy tắc kiểm định chất lượng §16:
+   * - Chỉ chọn câu active, không bị cách ly/lưu trữ/thùng rác, đã xác nhận đáp án, không có lỗi chất lượng nghiêm trọng.
+   * - Không chọn 2 câu cùng relatedKnowledgeGroupId vào chung một đề.
+   * - Báo cáo minh bạch số câu bị loại trừ và số ô còn thiếu.
    */
   generateFromMatrix(
     matrix: ExamMatrix,
     bank: QuestionItem[],
     meta: { title: string; schoolName: string; departmentName: string; schoolYear: string; examCode: string },
-  ): { exam: ExamDocument; missingReport: string[] } {
+  ): { exam: ExamDocument; missingReport: string[]; excludedCount: number } {
     const usedIds = new Set<string>();
+    const usedRelatedGroups = new Set<string>();
     const pickedMcq: QuestionItem[] = [];
     const pickedTf: QuestionItem[] = [];
     const pickedEssay: QuestionItem[] = [];
     const missingReport: string[] = [];
 
-    const gradeBank = bank.filter((q) => q.grade === matrix.grade);
+    const gradeRaw = bank.filter((q) => q.grade === matrix.grade);
+    const gradeBank = gradeRaw.filter((q) => {
+      if ((q.lifecycleStatus ?? 'active') !== 'active') return false;
+      if (q.answerUnverified) return false;
+      return QuestionQualityEngine.validateQuestion(q).eligibleForAutoExam;
+    });
+    const excludedCount = gradeRaw.length - gradeBank.length;
+
+    const canPick = (q: QuestionItem) => {
+      if (usedIds.has(q.id)) return false;
+      if (q.relatedKnowledgeGroupId && usedRelatedGroups.has(q.relatedKnowledgeGroupId)) return false;
+      return true;
+    };
+
+    const registerPick = (q: QuestionItem, targetArr: QuestionItem[]) => {
+      usedIds.add(q.id);
+      if (q.relatedKnowledgeGroupId) usedRelatedGroups.add(q.relatedKnowledgeGroupId);
+      targetArr.push(structuredClone(q));
+    };
 
     const pickBy = (
       type: QuestionItem['type'],
@@ -415,45 +523,43 @@ export const ExamGenerator = {
       label: string,
     ) => {
       if (count <= 0) return;
-      // Ưu tiên đúng chủ đề + đúng mức độ
-      const strict = gradeBank.filter(
-        (q) =>
-          !usedIds.has(q.id) &&
-          q.type === type &&
-          q.themeTitle === themeTitle &&
-          (level === 'any' || q.level === level),
-      );
+      const matchesType = (q: QuestionItem) =>
+        type === 'mcq'
+          ? q.type === 'mcq' || q.type === 'map_reading' || q.type === 'source_analysis' || q.type === 'data_analysis'
+          : q.type === type;
+
       let taken = 0;
-      for (const q of strict) {
+      // 1. Strict: same theme + same level
+      for (const q of gradeBank) {
         if (taken >= count) break;
-        usedIds.add(q.id);
-        targetArr.push(q);
-        taken++;
-      }
-      // Nếu thiếu trong chủ đề, lấy tiếp cùng lớp & cùng loại (và ghi chú báo cáo rõ ràng)
-      if (taken < count) {
-        const sameGrade = gradeBank.filter(
-          (q) => !usedIds.has(q.id) && q.type === type && (level === 'any' || q.level === level),
-        );
-        for (const q of sameGrade) {
-          if (taken >= count) break;
-          usedIds.add(q.id);
-          targetArr.push(q);
+        if (canPick(q) && matchesType(q) && q.themeTitle === themeTitle && (level === 'any' || q.level === level)) {
+          registerPick(q, targetArr);
           taken++;
         }
       }
+      // 2. Fallback: same grade + same level
       if (taken < count) {
-        const fallbackType = gradeBank.filter((q) => !usedIds.has(q.id) && q.type === type);
-        for (const q of fallbackType) {
+        for (const q of gradeBank) {
           if (taken >= count) break;
-          usedIds.add(q.id);
-          targetArr.push(q);
-          taken++;
+          if (canPick(q) && matchesType(q) && (level === 'any' || q.level === level)) {
+            registerPick(q, targetArr);
+            taken++;
+          }
+        }
+      }
+      // 3. Fallback: same grade + same type
+      if (taken < count) {
+        for (const q of gradeBank) {
+          if (taken >= count) break;
+          if (canPick(q) && matchesType(q)) {
+            registerPick(q, targetArr);
+            taken++;
+          }
         }
       }
       if (taken < count) {
         missingReport.push(
-          `Chủ đề "${themeTitle}" thiếu ${count - taken} câu ${label} trong Ngân hàng câu hỏi lớp ${matrix.grade}. Giáo viên vui lòng bổ sung thêm câu hỏi.`,
+          `Chủ đề "${themeTitle}" thiếu ${count - taken} câu ${label} đạt chuẩn trong Ngân hàng lớp ${matrix.grade}. Vui lòng bổ sung hoặc duyệt câu đang cách ly.`,
         );
       }
     };
@@ -486,214 +592,43 @@ export const ExamGenerator = {
       updatedAt: now,
     };
 
-    return { exam, missingReport };
+    return { exam, missingReport, excludedCount };
   },
 
-  /**
-   * Cách 3: Phân tích văn bản đề thi (từ Word .docx qua Mammoth, dán trực tiếp) -> rà soát trước khi lưu
-   */
   parsePlainTextExam(rawText: string, grade: GradeLevel): { questions: QuestionItem[]; warnings: string[] } {
-    const lines = rawText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const questions: QuestionItem[] = [];
-    const warnings: string[] = [];
-
-    let current: {
-      stem: string[];
-      options: Array<{ key: 'A' | 'B' | 'C' | 'D'; text: string }>;
-      tfStatements: Array<{ key: 'a' | 'b' | 'c' | 'd'; text: string }>;
-      correctHint?: 'A' | 'B' | 'C' | 'D';
-    } | null = null;
-
-    const flush = () => {
-      if (!current) return;
-      const content = current.stem.join(' ').trim();
-      if (!content) return;
-      const idx = questions.length + 1;
-      if (current.tfStatements.length >= 2) {
-        const padded: TrueFalseStatement[] = (['a', 'b', 'c', 'd'] as const).map((k) => {
-          const found = current!.tfStatements.find((s) => s.key === k);
-          return {
-            key: k,
-            text: found?.text ?? `(Chưa nhận diện ý ${k} – giáo viên kiểm tra lại)`,
-            isTrue: true,
-            level: 'thong_hieu',
-          };
-        });
-        questions.push({
-          id: `imp-${Date.now()}-${idx}`,
-          code: `IMP-TF-${String(idx).padStart(3, '0')}`,
-          grade,
-          themeTitle: 'Đề nhập từ tệp / văn bản',
-          lessonId: `ls${grade}-b1`,
-          knowledgeUnit: 'Chờ phân loại bài học',
-          learningOutcome: 'Giáo viên rà soát yêu cầu cần đạt.',
-          competency: 'nhan_thuc_tu_duy_lich_su',
-          level: 'thong_hieu',
-          type: 'true_false_4',
-          content,
-          statements: padded,
-          explanation: 'Giáo viên kiểm tra và cập nhật đáp án Đúng/Sai cho từng ý.',
-          points: 1.0,
-          source: 'Nhập từ tệp giáo viên',
-          verificationStatus: 'pending_review',
-        });
-        warnings.push(`Câu ${idx} (Đúng/Sai): Hệ thống không tự đoán đáp án; vui lòng đánh dấu Đúng/Sai trước khi lưu.`);
-      } else if (current.options.length >= 2) {
-        questions.push({
-          id: `imp-${Date.now()}-${idx}`,
-          code: `IMP-MCQ-${String(idx).padStart(3, '0')}`,
-          grade,
-          themeTitle: 'Đề nhập từ tệp / văn bản',
-          lessonId: `ls${grade}-b1`,
-          knowledgeUnit: 'Chờ phân loại bài học',
-          learningOutcome: 'Giáo viên rà soát yêu cầu cần đạt.',
-          competency: 'tim_hieu_lich_su',
-          level: 'nhan_biet',
-          type: 'mcq',
-          content,
-          options: current.options,
-          correctOption: current.correctHint ?? 'A',
-          explanation: current.correctHint
-            ? 'Đã nhận diện gợi ý đáp án từ văn bản gốc.'
-            : 'Chưa thấy dòng đáp án — tạm đặt A, vui lòng kiểm tra lại.',
-          points: 0.25,
-          source: 'Nhập từ tệp giáo viên',
-          verificationStatus: current.correctHint ? 'verified' : 'pending_review',
-        });
-        if (!current.correctHint) {
-          warnings.push(`Câu ${idx}: Chưa phát hiện đáp án trong tệp, cần giáo viên xác nhận đáp án đúng.`);
-        }
-      } else {
-        questions.push({
-          id: `imp-${Date.now()}-${idx}`,
-          code: `IMP-ES-${String(idx).padStart(3, '0')}`,
-          grade,
-          themeTitle: 'Đề nhập từ tệp / văn bản',
-          lessonId: `ls${grade}-b1`,
-          knowledgeUnit: 'Chờ phân loại bài học',
-          learningOutcome: 'Giáo viên rà soát yêu cầu cần đạt.',
-          competency: 'van_dung_kien_thuc_ki_nang',
-          level: 'van_dung',
-          type: 'essay',
-          content,
-          essayRubric: 'Giáo viên nhập hướng dẫn chấm chi tiết.',
-          explanation: 'Câu hỏi tự luận nhập từ văn bản.',
-          points: 2.0,
-          source: 'Nhập từ tệp giáo viên',
-          verificationStatus: 'pending_review',
-        });
-      }
-      current = null;
+    const res = QuestionImportEngine.importFromPastedText(rawText, grade);
+    return {
+      questions: res.drafts.map((d) => d.question),
+      warnings: [...res.warnings, ...res.drafts.flatMap((d) => d.importWarnings)],
     };
-
-    for (const line of lines) {
-      const qMatch = line.match(/^(?:Câu|Bài)\s*\d+\s*[:.)-]?\s*(.*)$/i);
-      if (qMatch) {
-        flush();
-        current = { stem: [qMatch[1] || line], options: [], tfStatements: [] };
-        continue;
-      }
-      if (!current) continue;
-
-      const ansMatch = line.match(/^(?:Đáp án|ĐA|Answer)\s*[:.-]?\s*([ABCD])\b/i);
-      if (ansMatch) {
-        current.correctHint = ansMatch[1].toUpperCase() as 'A' | 'B' | 'C' | 'D';
-        continue;
-      }
-
-      const optMatch = line.match(/^([ABCD])\s*[.)]\s*(.+)$/);
-      if (optMatch) {
-        const key = optMatch[1] as 'A' | 'B' | 'C' | 'D';
-        current.options.push({ key, text: optMatch[2].trim() });
-        continue;
-      }
-
-      const tfMatch = line.match(/^([abcd])\s*[.)]\s*(.+)$/);
-      if (tfMatch) {
-        const key = tfMatch[1] as 'a' | 'b' | 'c' | 'd';
-        current.tfStatements.push({ key, text: tfMatch[2].trim() });
-        continue;
-      }
-
-      current.stem.push(line);
-    }
-    flush();
-
-    if (questions.length === 0) {
-      warnings.push('Không nhận diện được câu hỏi nào. Hãy đảm bảo mỗi câu bắt đầu bằng "Câu 1:", "Câu 2:" và các phương án "A.", "B.", "C.", "D." hoặc "a)", "b)", "c)", "d)".');
-    }
-
-    return { questions, warnings };
   },
 
   async importFromDocx(file: File, grade: GradeLevel) {
-    const buffer = await file.arrayBuffer();
-    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
-    return this.parsePlainTextExam(result.value, grade);
+    const res = await QuestionImportEngine.importFromDocx(file, grade);
+    return {
+      questions: res.drafts.map((d) => d.question),
+      warnings: [...res.warnings, ...res.drafts.flatMap((d) => d.importWarnings)],
+    };
+  },
+
+  async importFromPdf(file: File, grade: GradeLevel) {
+    const res = await QuestionImportEngine.importFromPdf(file, grade);
+    return {
+      questions: res.drafts.map((d) => d.question),
+      warnings: [...res.warnings, ...res.drafts.flatMap((d) => d.importWarnings)],
+    };
   },
 
   async importFromExcel(file: File, grade: GradeLevel): Promise<{ questions: QuestionItem[]; warnings: string[] }> {
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(await file.arrayBuffer());
-    const ws = wb.worksheets[0];
-    const questions: QuestionItem[] = [];
-    const warnings: string[] = [];
-    if (!ws) return { questions, warnings: ['Tệp Excel không có trang tính nào.'] };
-
-    ws.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return; // header
-      const content = String(row.getCell(1).value ?? '').trim();
-      if (!content) return;
-      const optA = String(row.getCell(2).value ?? '').trim();
-      const optB = String(row.getCell(3).value ?? '').trim();
-      const optC = String(row.getCell(4).value ?? '').trim();
-      const optD = String(row.getCell(5).value ?? '').trim();
-      const correct = String(row.getCell(6).value ?? 'A').trim().toUpperCase() as 'A' | 'B' | 'C' | 'D';
-      const levelRaw = String(row.getCell(7).value ?? 'nhan_biet').trim().toLowerCase();
-      const level: CognitiveLevel =
-        levelRaw.includes('vận') || levelRaw === 'van_dung'
-          ? 'van_dung'
-          : levelRaw.includes('hiểu') || levelRaw === 'thong_hieu'
-            ? 'thong_hieu'
-            : 'nhan_biet';
-
-      questions.push({
-        id: `xls-${Date.now()}-${rowNumber}`,
-        code: `XLS-${grade}-${String(rowNumber - 1).padStart(3, '0')}`,
-        grade,
-        themeTitle: String(row.getCell(8).value ?? 'Nhập từ Excel').trim(),
-        lessonId: `ls${grade}-b1`,
-        knowledgeUnit: 'Nhập từ bảng tính Excel',
-        learningOutcome: 'Giáo viên rà soát yêu cầu cần đạt.',
-        competency: 'tim_hieu_lich_su',
-        level,
-        type: 'mcq',
-        content,
-        options: [
-          { key: 'A', text: optA || 'Phương án A' },
-          { key: 'B', text: optB || 'Phương án B' },
-          { key: 'C', text: optC || 'Phương án C' },
-          { key: 'D', text: optD || 'Phương án D' },
-        ],
-        correctOption: ['A', 'B', 'C', 'D'].includes(correct) ? correct : 'A',
-        explanation: String(row.getCell(9).value ?? 'Nhập từ tệp Excel.').trim(),
-        points: 0.25,
-        source: 'Excel giáo viên nhập',
-        verificationStatus: 'pending_review',
-      });
-    });
-
-    if (questions.length === 0) {
-      warnings.push('Không đọc được dòng câu hỏi nào. Định dạng cột: Nội dung | A | B | C | D | Đáp án | Mức độ | Chủ đề | Giải thích.');
-    }
-    return { questions, warnings };
+    const res = await QuestionImportEngine.importFromExcel(file, grade);
+    return {
+      questions: res.drafts.map((d) => d.question),
+      warnings: [...res.warnings, ...res.drafts.flatMap((d) => d.importWarnings)],
+    };
   },
 };
 
-// ==================== 6. EXAM SHUFFLE ENGINE (TRỘN 2–100 MÃ ĐỀ AN TOÀN NGỮ LIỆU) ====================
+// ==================== 6. EXAM SHUFFLE ENGINE (TRỘN 2–100 MÃ ĐỀ AN TOÀN + BẢNG ĐỐI CHIẾU KIỂM CHỨNG) ====================
 export interface ShuffleOptions {
   variantCount: number; // 2..100
   startCode: number; // e.g., 101
@@ -701,6 +636,14 @@ export interface ShuffleOptions {
   shuffleQuestionOrder: boolean;
   shuffleMcqOptions: boolean;
   shuffleTfStatements: boolean;
+}
+
+function formatAnswerLabel(q: QuestionItem): string {
+  if (q.type === 'true_false_4' && q.statements) {
+    return q.statements.map((s) => `${s.key}) ${s.isTrue ? 'Đ' : 'S'}`).join(' | ');
+  }
+  if (q.type === 'essay') return `Tự luận (${q.points}đ)`;
+  return q.correctOption ?? '—';
 }
 
 export const ExamShuffleEngine = {
@@ -712,20 +655,28 @@ export const ExamShuffleEngine = {
     const tfList = exam.questions.filter((q) => q.type === 'true_false_4');
     const essayList = exam.questions.filter((q) => q.type === 'essay');
 
+    // Original ordered reference for verification table
+    const originalOrdered = [...mcqList, ...tfList, ...essayList];
+    const originalIndexMap = new Map<string, { num: number; q: QuestionItem }>();
+    originalOrdered.forEach((q, idx) => originalIndexMap.set(q.id, { num: idx + 1, q }));
+
     const groupPreserveShuffle = (items: QuestionItem[], rand: () => number): QuestionItem[] => {
-      if (!options.shuffleQuestionOrder) return [...items];
-      // Tách các câu khóa vị trí hoặc nhóm ngữ liệu chung (groupId)
-      const blocks: Array<{ locked: boolean; index: number; items: QuestionItem[] }> = [];
+      if (!options.shuffleQuestionOrder) return items.map((x) => structuredClone(x));
+      const blocks: Array<{ locked: boolean; items: QuestionItem[] }> = [];
       const seenGroups = new Set<string>();
 
-      items.forEach((q, idx) => {
-        if (q.groupId) {
-          if (seenGroups.has(q.groupId)) return;
-          seenGroups.add(q.groupId);
-          const groupItems = items.filter((item) => item.groupId === q.groupId);
-          blocks.push({ locked: Boolean(q.lockOrder), index: idx, items: groupItems });
+      items.forEach((q) => {
+        // Keep shared stimulusId or groupId questions strictly together
+        const grpKey = q.groupId || (q.stimulusId ? `stim::${q.stimulusId}` : undefined);
+        if (grpKey) {
+          if (seenGroups.has(grpKey)) return;
+          seenGroups.add(grpKey);
+          const groupItems = items
+            .filter((item) => (item.groupId || (item.stimulusId ? `stim::${item.stimulusId}` : undefined)) === grpKey)
+            .map((x) => structuredClone(x));
+          blocks.push({ locked: Boolean(q.lockOrder), items: groupItems });
         } else {
-          blocks.push({ locked: Boolean(q.lockOrder), index: idx, items: [q] });
+          blocks.push({ locked: Boolean(q.lockOrder), items: [structuredClone(q)] });
         }
       });
 
@@ -736,11 +687,8 @@ export const ExamShuffleEngine = {
       const result: QuestionItem[] = [];
       let uPtr = 0;
       for (const b of blocks) {
-        if (b.locked) {
-          result.push(...b.items);
-        } else {
-          result.push(...unlocked[uPtr++].items);
-        }
+        if (b.locked) result.push(...b.items);
+        else result.push(...unlocked[uPtr++].items);
       }
       return result;
     };
@@ -752,31 +700,45 @@ export const ExamShuffleEngine = {
 
       const orderedMcq = groupPreserveShuffle(mcqList, rand).map((q) => {
         if (!options.shuffleMcqOptions || !q.options || q.options.length < 2) {
-          return { ...q };
+          return q;
         }
-        const hasPositionLocked = q.options.some((o) => o.lockPosition || /tất cả.*đáp án|cả\s+[abc]\s+và/i.test(o.text));
-        const originalCorrectText = q.options.find((o) => o.key === q.correctOption)?.text;
 
-        const movable = q.options.filter((o) => !(hasPositionLocked && (o.lockPosition || /tất cả.*đáp án|cả\s+[abc]\s+và/i.test(o.text))));
+        // Ensure stable IDs for every option before shuffling
+        const withIds = q.options.map((o, idx) => ({
+          ...o,
+          id: o.id || `${q.id}-opt-${idx}`,
+        }));
+        const correctId =
+          q.correctOptionId ??
+          withIds.find((o) => o.key === q.correctOption)?.id;
+
+        const isPosLocked = (text: string, lockFlag?: boolean) =>
+          Boolean(lockFlag) || /tất cả.*(?:đáp án|phương án)|cả\s+[abc]\s+và/i.test(text);
+
+        const movable = withIds.filter((o) => !isPosLocked(o.text, o.lockPosition));
         const shuffledMovable = seededShuffle(movable, rand);
         let mPtr = 0;
         const keys: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
-        const newOptions = q.options.map((o, idx) => {
-          const locked = hasPositionLocked && (o.lockPosition || /tất cả.*đáp án|cả\s+[abc]\s+và/i.test(o.text));
-          const chosen = locked ? o : shuffledMovable[mPtr++];
-          return { key: keys[idx], text: chosen.text, lockPosition: chosen.lockPosition };
+
+        const newOptions = withIds.map((o, idx) => {
+          const chosen = isPosLocked(o.text, o.lockPosition) ? o : shuffledMovable[mPtr++];
+          return {
+            ...chosen,
+            key: keys[idx] ?? chosen.key,
+          };
         });
 
-        const newCorrect = newOptions.find((o) => o.text === originalCorrectText)?.key ?? q.correctOption;
+        const matchedCorrect = newOptions.find((o) => o.id === correctId);
         return {
           ...q,
           options: newOptions,
-          correctOption: newCorrect,
+          correctOption: matchedCorrect?.key ?? q.correctOption,
+          correctOptionId: matchedCorrect?.id ?? correctId,
         };
       });
 
       const orderedTf = groupPreserveShuffle(tfList, rand).map((q) => {
-        if (!options.shuffleTfStatements || !q.statements) return { ...q };
+        if (!options.shuffleTfStatements || !q.statements) return q;
         const shuffledStmts = seededShuffle(q.statements, rand);
         const keys: Array<'a' | 'b' | 'c' | 'd'> = ['a', 'b', 'c', 'd'];
         return {
@@ -785,21 +747,44 @@ export const ExamShuffleEngine = {
         };
       });
 
-      const finalQuestions = [...orderedMcq, ...orderedTf, ...essayList];
-      const answerKey = finalQuestions.map((q, idx) => {
-        let correctAnswer = '';
-        if (q.type === 'true_false_4' && q.statements) {
-          correctAnswer = q.statements.map((s) => `${s.key}) ${s.isTrue ? 'Đ' : 'S'}`).join(' | ');
-        } else if (q.type === 'essay') {
-          correctAnswer = `Tự luận (${q.points}đ)`;
-        } else {
-          correctAnswer = q.correctOption ?? '—';
+      const finalQuestions = [...orderedMcq, ...orderedTf, ...essayList.map((e) => structuredClone(e))];
+
+      const answerKey = finalQuestions.map((q, idx) => ({
+        questionNumber: idx + 1,
+        originalCode: q.code,
+        type: q.type,
+        correctAnswer: formatAnswerLabel(q),
+      }));
+
+      const verificationRows: ShuffleVerificationRow[] = finalQuestions.map((q, idx) => {
+        const orig = originalIndexMap.get(q.id);
+        const origQ = orig?.q ?? q;
+
+        // Verify answer integrity: correct option text/id still matches original correct option text
+        let answerIntegrityOk = true;
+        if (q.type === 'true_false_4' && q.statements && origQ.statements) {
+          answerIntegrityOk =
+            q.statements.length === origQ.statements.length &&
+            q.statements.every((st) => origQ.statements!.some((o) => o.text === st.text && o.isTrue === st.isTrue));
+        } else if (q.options && origQ.options && q.correctOption && origQ.correctOption) {
+          const newAnsText = q.options.find((o) => o.key === q.correctOption)?.text;
+          const origAnsText = origQ.options.find((o) => o.key === origQ.correctOption)?.text;
+          answerIntegrityOk = Boolean(newAnsText && origAnsText && newAnsText === origAnsText);
         }
+
+        const stimulusIntact =
+          (q.sourcePassage ?? '') === (origQ.sourcePassage ?? '') &&
+          (q.stimulusId ?? '') === (origQ.stimulusId ?? '');
+
         return {
           questionNumber: idx + 1,
+          originalQuestionNumber: orig?.num ?? idx + 1,
           originalCode: q.code,
           type: q.type,
-          correctAnswer,
+          originalAnswer: formatAnswerLabel(origQ),
+          shuffledAnswer: formatAnswerLabel(q),
+          stimulusIntact,
+          answerIntegrityOk,
         };
       });
 
@@ -808,6 +793,7 @@ export const ExamShuffleEngine = {
         seed: variantSeed,
         questions: finalQuestions,
         answerKey,
+        verificationRows,
       });
     }
 

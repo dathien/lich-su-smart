@@ -1,991 +1,709 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
+  Award,
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
-  Gamepad2,
+  Compass,
+  Crown,
+  Flame,
+  Gem,
+  Landmark,
+  Map as MapIcon,
+  Play,
+  Presentation,
   RotateCcw,
+  Search,
+  Star,
   Trophy,
+  Users,
 } from 'lucide-react';
 import {
-  BUCKET_SORT_SET,
-  CROSSWORD_ROWS,
+  CATEGORY_LABELS,
+  DIFFICULTY_LABELS,
   GAMES_CATALOG,
-  HISTORIAN_CRITIC_CASES,
-  MAP_QUIZ_TARGETS,
-  ODD_ONE_OUT_SETS,
+  type GameCategory,
   type GameDefinition,
+  type GameDifficulty,
 } from '../games/gamesCatalog';
-import { HISTORICAL_CHARACTERS } from '../data/charactersData';
-import { TIMELINE_EVENTS } from '../data/timelineData';
-import { MUSEUM_EXHIBITS } from '../data/museumData';
-import { HISTORICAL_SOURCES } from '../data/sourcesData';
-import { DEFAULT_QUESTION_BANK } from '../questions/questionBankData';
-import { db, type GameScoreRecord } from '../storage/db';
+import {
+  AchievementManager,
+  GAME_BADGES,
+  GameAudioManager,
+  GameStorageManager,
+  type GameBadgeDefinition,
+  type GamePlayMode,
+  type GameResultPayload,
+} from '../games/gameEngine';
+import { GameCard } from '../games/components/GameCard';
+import { GameResultScreen } from '../games/components/GameResultScreen';
+import type { GameScoreRecord } from '../storage/db';
+import type { GradeLevel } from '../types/history';
 
-function GamePlayer({
-  game,
-  onExit,
-  onSaveScore,
-}: {
-  game: GameDefinition;
-  onExit: () => void;
-  onSaveScore: (score: number, maxScore: number, durationSec: number) => void;
-}) {
-  const [startTime] = useState(() => Date.now());
-  const [finished, setFinished] = useState(false);
-  const [finalScore, setFinalScore] = useState({ score: 0, max: 100 });
+// Lazy-loaded interactive play engines for fast initial catalog render
+const ConnectionPastGame = lazy(() =>
+  import('../games/play/ConnectionPastGame').then((m) => ({ default: m.ConnectionPastGame })),
+);
+const PortraitMysteryGame = lazy(() =>
+  import('../games/play/PortraitMysteryGame').then((m) => ({ default: m.PortraitMysteryGame })),
+);
+const TimelineDragGame = lazy(() =>
+  import('../games/play/TimelineDragGame').then((m) => ({ default: m.TimelineDragGame })),
+);
+const HistoricalMapGame = lazy(() =>
+  import('../games/play/HistoricalMapGame').then((m) => ({ default: m.HistoricalMapGame })),
+);
+const CrosswordAndMemoryGame = lazy(() =>
+  import('../games/play/CrosswordAndMemoryGame').then((m) => ({ default: m.CrosswordAndMemoryGame })),
+);
+const ClassificationAndSourceGame = lazy(() =>
+  import('../games/play/ClassificationAndSourceGame').then((m) => ({
+    default: m.ClassificationAndSourceGame,
+  })),
+);
+const ArenaQuizGames = lazy(() =>
+  import('../games/play/ArenaQuizGames').then((m) => ({ default: m.ArenaQuizGames })),
+);
 
-  const finishGame = (score: number, max: number) => {
-    const dur = Math.max(1, Math.round((Date.now() - startTime) / 1000));
-    setFinalScore({ score, max });
-    setFinished(true);
-    onSaveScore(score, max, dur);
-  };
+const BADGE_ICON_MAP: Record<GameBadgeDefinition['iconKey'], typeof Award> = {
+  award: Award,
+  clock: Clock,
+  map: MapIcon,
+  gem: Gem,
+  users: Users,
+  landmark: Landmark,
+  crown: Crown,
+};
 
-  // ---- MECHANIC 1: CLUE DEDUCTION (Games 1, 2, 10) ----
-  const cluePool = useMemo(() => {
-    if (game.id === 'g01-ai-la-nhan-vat') {
-      return HISTORICAL_CHARACTERS.slice(0, 5).map((c) => ({
-        title: c.name,
-        clues: [
-          `Thời kì: ${c.period} (${c.years})`,
-          `Vai trò: ${c.role}`,
-          `Đóng góp: ${c.contributions[0]}`,
-        ],
-        options: [
-          c.name,
-          ...HISTORICAL_CHARACTERS.filter((o) => o.id !== c.id)
-            .slice(0, 3)
-            .map((o) => o.name),
-        ].sort(),
-        explanation: c.historicalRole,
-      }));
-    }
-    return MUSEUM_EXHIBITS.slice(0, 5).map((ex) => ({
-      title: ex.name,
-      clues: [
-        `Niên đại: ${ex.era} · Chất liệu: ${ex.material}`,
-        `Xuất xứ: ${ex.origin}`,
-        `Đặc điểm: ${ex.characteristics}`,
-      ],
-      options: [
-        ex.name,
-        ...MUSEUM_EXHIBITS.filter((o) => o.id !== ex.id)
-          .slice(0, 3)
-          .map((o) => o.name),
-      ].sort(),
-      explanation: ex.historicalValue,
-    }));
-  }, [game.id]);
+const MODE_OPTIONS: {
+  id: GamePlayMode;
+  label: string;
+  desc: string;
+  icon: typeof BookOpen;
+}[] = [
+  {
+    id: 'study',
+    label: 'Học tập cá nhân',
+    desc: 'Không áp lực thời gian, hiển thị giải thích đầy đủ sau mỗi lượt.',
+    icon: BookOpen,
+  },
+  {
+    id: 'challenge',
+    label: 'Thử thách',
+    desc: 'Bật đồng hồ bấm giờ, tính chuỗi thắng và lưu kỷ lục cá nhân.',
+    icon: Flame,
+  },
+  {
+    id: 'classroom',
+    label: 'Trình chiếu lớp học',
+    desc: 'Phóng to chữ 28–36px rõ nét trên máy chiếu kèm bảng điểm Đội A / Đội B.',
+    icon: Presentation,
+  },
+];
 
-  const [stepIdx, setStepIdx] = useState(0);
-  const [revealedClues, setRevealedClues] = useState(1);
-  const [runningScore, setRunningScore] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
-
-  // ---- MECHANIC 2: PAIR MATCH (Games 3, 8) ----
-  const pairItems = useMemo(() => {
-    if (game.id === 'g08-noi-nhan-vat-su-kien') {
-      return HISTORICAL_CHARACTERS.slice(0, 5).map((c) => ({
-        id: c.id,
-        left: c.name,
-        right: c.contributions[0],
-      }));
-    }
-    return TIMELINE_EVENTS.slice(0, 5).map((e) => ({
-      id: e.id,
-      left: e.title,
-      right: e.yearDisplay,
-    }));
-  }, [game.id]);
-
-  const shuffledRights = useMemo(
-    () => [...pairItems].sort((a, b) => a.right.localeCompare(b.right, 'vi')),
-    [pairItems],
-  );
-  const [pickedLeft, setPickedLeft] = useState<string | null>(null);
-  const [matchedIds, setMatchedIds] = useState<string[]>([]);
-  const [pairMistakes, setPairMistakes] = useState(0);
-
-  // ---- MECHANIC 3: TIMELINE SORT (Games 4, 12) ----
-  const sortBase = useMemo(() => {
-    const slice = game.id === 'g12-hanh-trinh-xuyen-thoi-gian' ? TIMELINE_EVENTS.slice(2, 7) : TIMELINE_EVENTS.slice(6, 11);
-    return [...slice].sort((a, b) => a.year - b.year);
-  }, [game.id]);
-  const [sortArr, setSortArr] = useState(() =>
-    [...sortBase].sort((a, b) => a.title.localeCompare(b.title, 'vi')),
-  );
-
-  // ---- MECHANIC 4: MAP CLICK (Games 5, 19) ----
-  const [mapTargetIdx, setMapTargetIdx] = useState(0);
-  const [lastClickPt, setLastClickPt] = useState<{ x: number; y: number; ok: boolean } | null>(null);
-
-  // ---- MECHANIC 5: CROSSWORD (Game 6) ----
-  const [cwInputs, setCwInputs] = useState<string[]>(() => CROSSWORD_ROWS.map(() => ''));
-
-  // ---- MECHANIC 6: MEMORY FLIP (Game 7) ----
-  const memDeck = useMemo(() => {
-    const pairs = [
-      { pairId: 'm1', a: 'Ngô Quyền', b: 'Bạch Đằng 938' },
-      { pairId: 'm2', a: 'Lý Thái Tổ', b: 'Chiếu dời đô 1010' },
-      { pairId: 'm3', a: 'Quang Trung', b: 'Ngọc Hồi – Đống Đa 1789' },
-      { pairId: 'm4', a: 'Hồ Chí Minh', b: 'Tuyên ngôn Độc lập 1945' },
-      { pairId: 'm5', a: 'Võ Nguyên Giáp', b: 'Điện Biên Phủ 1954' },
-      { pairId: 'm6', a: 'Đại hội VI', b: 'Đổi mới 1986' },
-    ];
-    return pairs
-      .flatMap((p) => [
-        { uid: `${p.pairId}-a`, pairId: p.pairId, text: p.a },
-        { uid: `${p.pairId}-b`, pairId: p.pairId, text: p.b },
-      ])
-      .sort((x, y) => x.text.localeCompare(y.text, 'vi'));
-  }, []);
-  const [flippedUids, setFlippedUids] = useState<string[]>([]);
-  const [solvedPairs, setSolvedPairs] = useState<string[]>([]);
-  const [flipMoves, setFlipMoves] = useState(0);
-
-  // ---- MECHANIC 7: BLITZ 60S & SPEED STREAK (Games 9, 15, 20) ----
-  const mcqPool = useMemo(
-    () => DEFAULT_QUESTION_BANK.filter((q) => q.type === 'mcq' && q.options && q.correctOption),
-    [],
-  );
-  const [timeLeft, setTimeLeft] = useState(60);
-  const [streak, setStreak] = useState(0);
-
-  useEffect(() => {
-    if (game.mechanic !== 'blitz_60s' || finished) return;
-    const t = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          finishGame(runningScore, 100);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [game.mechanic, finished, runningScore]);
-
-  // ---- MECHANIC 8: 3x3 HERITAGE IMAGE PUZZLE (Game 13) ----
-  const [tiles, setTiles] = useState<number[]>([2, 0, 5, 3, 8, 1, 6, 4, 7]);
-  const [pickedTileIdx, setPickedTileIdx] = useState<number | null>(null);
-  const [puzzleMoves, setPuzzleMoves] = useState(0);
-
-  // ---- MECHANIC 9: TRUE/FALSE (Game 14) ----
-  const tfStatements = useMemo(
-    () =>
-      DEFAULT_QUESTION_BANK.filter((q) => q.type === 'true_false_4')
-        .flatMap((q) => (q.statements ?? []).map((s) => ({ text: s.text, isTrue: s.isTrue, exp: q.explanation })))
-        .slice(0, 8),
-    [],
-  );
-
-  // ---- MECHANIC 10: BUCKET SORT (Game 17) ----
-  const [bucketChoice, setBucketChoice] = useState<Record<string, 'A' | 'B'>>({});
-
-  if (finished) {
-    return (
-      <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center max-w-xl mx-auto space-y-5">
-        <div className="w-16 h-16 rounded-2xl bg-[#FAF8F4] border border-[#C49A4C] mx-auto flex items-center justify-center text-[#A67C37]">
-          <Trophy className="w-8 h-8" />
-        </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">Hoàn thành trò chơi</p>
-          <h2 className="font-serif text-2xl font-bold text-[#15294B] mt-1">{game.title}</h2>
-          <p className="text-4xl font-bold text-[#15294B] tabular-nums mt-3">
-            {finalScore.score} <span className="text-lg text-slate-500">/ {finalScore.max} điểm</span>
-          </p>
-          <p className="text-sm text-slate-600 mt-1">Điểm số đã được lưu tự động vào lịch sử trò chơi trên thiết bị.</p>
-        </div>
-        <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={onExit}
-            className="px-5 py-2.5 rounded-xl bg-[#15294B] text-white font-semibold text-sm hover:bg-[#1f3b6b]"
-          >
-            Chọn trò chơi khác
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+function GameStageLoader() {
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
-      {/* Top Game Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onExit}
-            className="p-2 rounded-lg border border-stone-200 text-slate-700 hover:bg-stone-50"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-              Trò chơi #{game.number} · {game.subtitle}
-            </p>
-            <h2 className="text-xl font-bold text-[#15294B]">{game.title}</h2>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 text-sm font-bold text-[#15294B] tabular-nums">
-          {game.mechanic === 'blitz_60s' && (
-            <span className="flex items-center gap-1 text-rose-700">
-              <Clock className="w-4 h-4" /> {timeLeft}s
-            </span>
-          )}
-          <span>Điểm: {runningScore}</span>
-        </div>
+    <div className="bg-[#F8F6F0] border border-[#795C3A]/25 rounded-2xl p-12 text-center space-y-3">
+      <div className="w-12 h-12 rounded-2xl bg-[#142644] text-[#E8CB91] flex items-center justify-center mx-auto">
+        <Compass className="w-6 h-6 animate-spin" />
       </div>
-
-      {/* 1. CLUE DEDUCTION (Games 1, 2, 10) */}
-      {game.mechanic === 'clue_deduction' && (() => {
-        const cur = cluePool[stepIdx];
-        const ptsForCurrent = revealedClues === 1 ? 20 : revealedClues === 2 ? 15 : 10;
-        return (
-          <div className="space-y-4 max-w-2xl">
-            <p className="text-sm font-semibold text-slate-500 tabular-nums">
-              Vòng {stepIdx + 1}/{cluePool.length} · Đoán đúng lúc này nhận <strong>+{ptsForCurrent} điểm</strong>
-            </p>
-            <div className="space-y-2">
-              {cur.clues.slice(0, revealedClues).map((c, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[15px] text-slate-800">
-                  <strong className="text-[#A67C37]">Gợi ý {idx + 1}:</strong> {c}
-                </div>
-              ))}
-            </div>
-            {revealedClues < 3 && (
-              <button
-                type="button"
-                onClick={() => setRevealedClues((r) => Math.min(3, r + 1))}
-                className="text-sm font-semibold text-[#2A527A] hover:underline"
-              >
-                + Mở thêm gợi ý tiếp theo
-              </button>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-              {cur.options.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => {
-                    const ok = opt === cur.title;
-                    const nextScore = runningScore + (ok ? ptsForCurrent : 0);
-                    setRunningScore(nextScore);
-                    setFeedback(ok ? `Chính xác! ${cur.explanation}` : `Chưa đúng. Đáp án là ${cur.title}. ${cur.explanation}`);
-                    setTimeout(() => {
-                      setFeedback(null);
-                      setRevealedClues(1);
-                      if (stepIdx + 1 >= cluePool.length) finishGame(nextScore, cluePool.length * 20);
-                      else setStepIdx((s) => s + 1);
-                    }, 1200);
-                  }}
-                  className="p-3.5 rounded-xl border border-stone-200 bg-white hover:border-[#15294B] text-left font-semibold text-sm text-[#15294B]"
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-            {feedback && <p className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-slate-700">{feedback}</p>}
-          </div>
-        );
-      })()}
-
-      {/* 2. PAIR MATCH (Games 3, 8) */}
-      {game.mechanic === 'pair_match' && (
-        <div className="space-y-4">
-          <p className="text-sm text-slate-600">
-            Chọn một thẻ cột trái rồi chọn thẻ tương ứng ở cột phải để ghép cặp. Đã ghép: <strong>{matchedIds.length}/{pairItems.length}</strong> (Sai: {pairMistakes})
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              {pairItems.map((it) => {
-                const done = matchedIds.includes(it.id);
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    disabled={done}
-                    onClick={() => setPickedLeft(it.id)}
-                    className={`w-full text-left p-3.5 rounded-xl border text-sm font-semibold ${
-                      done
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800 opacity-60'
-                        : pickedLeft === it.id
-                          ? 'bg-[#15294B] text-white border-[#15294B]'
-                          : 'bg-[#FAF8F4] border-stone-200 text-[#15294B]'
-                    }`}
-                  >
-                    {it.left}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="space-y-2">
-              {shuffledRights.map((it) => {
-                const done = matchedIds.includes(it.id);
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    disabled={done || !pickedLeft}
-                    onClick={() => {
-                      if (pickedLeft === it.id) {
-                        const nextMatched = [...matchedIds, it.id];
-                        const nextScore = runningScore + 20;
-                        setMatchedIds(nextMatched);
-                        setRunningScore(nextScore);
-                        setPickedLeft(null);
-                        if (nextMatched.length === pairItems.length) {
-                          finishGame(Math.max(20, 100 - pairMistakes * 10), 100);
-                        }
-                      } else {
-                        setPairMistakes((m) => m + 1);
-                        setFeedback('Chưa khớp cặp! Thử lại nhé.');
-                      }
-                    }}
-                    className={`w-full text-left p-3.5 rounded-xl border text-sm ${
-                      done
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800 opacity-60'
-                        : 'bg-white border-stone-200 hover:border-[#A67C37] text-slate-800'
-                    }`}
-                  >
-                    {it.right}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {feedback && <p className="text-sm text-rose-700 font-medium">{feedback}</p>}
-        </div>
-      )}
-
-      {/* 3. TIMELINE SORT (Games 4, 12) */}
-      {game.mechanic === 'timeline_sort' && (
-        <div className="space-y-4 max-w-2xl">
-          <p className="text-sm text-slate-600">
-            Sắp xếp 5 sự kiện theo đúng trình tự từ sớm nhất (1) đến muộn nhất (5):
-          </p>
-          <div className="space-y-2">
-            {sortArr.map((ev, idx) => (
-              <div key={ev.id} className="p-3.5 rounded-xl bg-[#FAF8F4] border border-stone-200 flex items-center justify-between gap-3">
-                <span className="font-semibold text-[#15294B] text-[15px]">
-                  {idx + 1}. {ev.title}
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    disabled={idx === 0}
-                    onClick={() => {
-                      const next = [...sortArr];
-                      [next[idx], next[idx - 1]] = [next[idx - 1], next[idx]];
-                      setSortArr(next);
-                    }}
-                    className="p-2 rounded-lg bg-white border border-stone-200 disabled:opacity-35"
-                  >
-                    <ArrowUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === sortArr.length - 1}
-                    onClick={() => {
-                      const next = [...sortArr];
-                      [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                      setSortArr(next);
-                    }}
-                    className="p-2 rounded-lg bg-white border border-stone-200 disabled:opacity-35"
-                  >
-                    <ArrowDown className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const ok = sortArr.filter((ev, i) => ev.id === sortBase[i].id).length;
-              finishGame(ok * 20, sortBase.length * 20);
-            }}
-            className="px-5 py-2.5 rounded-xl bg-[#15294B] text-white font-semibold text-sm"
-          >
-            Chốt thứ tự & Chấm điểm
-          </button>
-        </div>
-      )}
-
-      {/* 4. MAP CLICK CHALLENGE (Games 5, 19) */}
-      {game.mechanic === 'map_click' && (() => {
-        const target = MAP_QUIZ_TARGETS[mapTargetIdx];
-        return (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-            <div className="md:col-span-5 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-                Địa danh {mapTargetIdx + 1}/{MAP_QUIZ_TARGETS.length}
-              </p>
-              <h3 className="text-xl font-bold text-[#15294B]">{target.name}</h3>
-              <p className="text-[15px] text-slate-600">{target.hint}</p>
-              <p className="text-xs text-slate-500">Nhấn trực tiếp lên vị trí tương ứng trên bản đồ lược đồ Việt Nam & Biển Đông.</p>
-              {lastClickPt && (
-                <p className={`text-sm font-semibold ${lastClickPt.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {lastClickPt.ok ? 'Định vị chuẩn xác! +20 điểm' : 'Gần đúng khu vực! Đã hiển thị vị trí chuẩn.'}
-                </p>
-              )}
-            </div>
-            <div className="md:col-span-7">
-              <svg
-                viewBox="0 0 100 100"
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / rect.width) * 100;
-                  const y = ((e.clientY - rect.top) / rect.height) * 100;
-                  const dist = Math.hypot(x - target.x, y - target.y);
-                  const ok = dist <= 14;
-                  const nextScore = runningScore + (ok ? 20 : dist <= 24 ? 10 : 0);
-                  setRunningScore(nextScore);
-                  setLastClickPt({ x, y, ok });
-                  setTimeout(() => {
-                    setLastClickPt(null);
-                    if (mapTargetIdx + 1 >= MAP_QUIZ_TARGETS.length) {
-                      finishGame(nextScore, MAP_QUIZ_TARGETS.length * 20);
-                    } else {
-                      setMapTargetIdx((i) => i + 1);
-                    }
-                  }, 950);
-                }}
-                className="w-full max-w-md mx-auto bg-[#d8e8f4] border border-stone-300 rounded-xl cursor-crosshair"
-              >
-                {/* Stylized Vietnam S-shape landmass & Hoang Sa / Truong Sa guides */}
-                <path
-                  d="M22,12 L48,14 L56,22 L46,28 L49,40 L58,52 L60,68 L52,84 L38,88 L35,76 L45,65 L48,50 L40,35 L26,24 Z"
-                  fill="#e7d3a0"
-                  stroke="#8b6523"
-                  strokeWidth={1}
-                />
-                <circle cx={76} cy={48} r={3.5} fill="#c0392b" opacity={0.35} />
-                <text x={68} y={55} fontSize={3.5} fill="#15294B">Hoàng Sa</text>
-                <circle cx={80} cy={76} r={3.5} fill="#c0392b" opacity={0.35} />
-                <text x={72} y={83} fontSize={3.5} fill="#15294B">Trường Sa</text>
-                {lastClickPt && (
-                  <>
-                    <circle cx={lastClickPt.x} cy={lastClickPt.y} r={2.5} fill="#15294B" />
-                    <circle cx={target.x} cy={target.y} r={3.2} fill="#16a34a" stroke="#fff" strokeWidth={0.8} />
-                  </>
-                )}
-              </svg>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* 5. CROSSWORD PUZZLE (Game 6) */}
-      {game.mechanic === 'crossword' && (
-        <div className="space-y-4 max-w-2xl">
-          <p className="text-sm text-slate-600">
-            Nhập từ khóa hàng ngang (viết liền không dấu). Ô tô màu vàng đồng ghép thành từ khóa dọc lịch sử!
-          </p>
-          <div className="space-y-3">
-            {CROSSWORD_ROWS.map((row, rIdx) => (
-              <div key={rIdx} className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-2">
-                <p className="text-sm font-semibold text-[#15294B]">
-                  Hàng ngang {rIdx + 1} ({row.answer.length} chữ cái): {row.clue}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    maxLength={row.answer.length}
-                    value={cwInputs[rIdx]}
-                    onChange={(e) => {
-                      const val = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
-                      setCwInputs((prev) => prev.map((x, i) => (i === rIdx ? val : x)));
-                    }}
-                    placeholder={`Nhập ${row.answer.length} chữ cái...`}
-                    className="px-3 py-2 rounded-lg border border-stone-300 font-mono tracking-widest uppercase text-sm bg-white w-48"
-                  />
-                  <div className="flex gap-1">
-                    {row.answer.split('').map((_ch, cIdx) => (
-                      <span
-                        key={cIdx}
-                        className={`w-7 h-8 rounded border flex items-center justify-center font-mono font-bold text-sm ${
-                          cIdx === row.highlightIndex
-                            ? 'bg-[#C49A4C]/25 border-[#A67C37] text-[#15294B]'
-                            : 'bg-white border-stone-300 text-slate-800'
-                        }`}
-                      >
-                        {cwInputs[rIdx][cIdx] ?? ''}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const ok = CROSSWORD_ROWS.filter((r, i) => cwInputs[i] === r.answer).length;
-              finishGame(ok * 20, CROSSWORD_ROWS.length * 20);
-            }}
-            className="px-5 py-2.5 rounded-xl bg-[#15294B] text-white font-semibold text-sm"
-          >
-            Kiểm tra ô chữ
-          </button>
-        </div>
-      )}
-
-      {/* 6. MEMORY CARD FLIP (Game 7) */}
-      {game.mechanic === 'memory_flip' && (
-        <div className="space-y-4">
-          <p className="text-sm text-slate-600 tabular-nums">
-            Lật 2 thẻ để tìm cặp Nhân vật/Sự kiện khớp nhau. Đã mở: <strong>{solvedPairs.length}/6 cặp</strong> · Số lượt: {flipMoves}
-          </p>
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-w-2xl">
-            {memDeck.map((card) => {
-              const isOpen = flippedUids.includes(card.uid) || solvedPairs.includes(card.pairId);
-              return (
-                <button
-                  key={card.uid}
-                  type="button"
-                  disabled={isOpen || flippedUids.length >= 2}
-                  onClick={() => {
-                    const nextFlipped = [...flippedUids, card.uid];
-                    setFlippedUids(nextFlipped);
-                    if (nextFlipped.length === 2) {
-                      setFlipMoves((m) => m + 1);
-                      const [c1, c2] = nextFlipped.map((u) => memDeck.find((d) => d.uid === u)!);
-                      if (c1.pairId === c2.pairId) {
-                        const nextSolved = [...solvedPairs, c1.pairId];
-                        setSolvedPairs(nextSolved);
-                        setRunningScore((s) => s + 15);
-                        setFlippedUids([]);
-                        if (nextSolved.length === 6) {
-                          finishGame(Math.max(40, 100 - Math.max(0, flipMoves - 6) * 5), 100);
-                        }
-                      } else {
-                        setTimeout(() => setFlippedUids([]), 750);
-                      }
-                    }
-                  }}
-                  className={`h-24 p-2 rounded-xl border text-xs sm:text-sm font-bold transition-all flex items-center justify-center text-center ${
-                    solvedPairs.includes(card.pairId)
-                      ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                      : isOpen
-                        ? 'bg-white border-[#15294B] text-[#15294B]'
-                        : 'bg-[#15294B] border-[#15294B] text-[#E5C57B] hover:bg-[#1f3b6b]'
-                  }`}
-                >
-                  {isOpen ? card.text : 'HS 3D'}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 7. 3x3 HERITAGE IMAGE PUZZLE (Game 13) */}
-      {game.mechanic === 'image_puzzle' && (
-        <div className="space-y-4 max-w-md">
-          <p className="text-sm text-slate-600">
-            Nhấn lần lượt 2 mảnh ảnh bất kì để hoán đổi vị trí cho đến khi bức ảnh <strong>Trống đồng Đông Sơn</strong> hoàn chỉnh! Số nước đi: <strong>{puzzleMoves}</strong>
-          </p>
-          <div className="grid grid-cols-3 gap-1.5 bg-stone-200 p-1.5 rounded-xl aspect-[4/3]">
-            {tiles.map((tileNum, posIdx) => {
-              const row = Math.floor(tileNum / 3);
-              const col = tileNum % 3;
-              const isSelected = pickedTileIdx === posIdx;
-              const isRightPlace = tileNum === posIdx;
-              return (
-                <button
-                  key={posIdx}
-                  type="button"
-                  onClick={() => {
-                    if (pickedTileIdx === null) {
-                      setPickedTileIdx(posIdx);
-                    } else {
-                      const next = [...tiles];
-                      [next[pickedTileIdx], next[posIdx]] = [next[posIdx], next[pickedTileIdx]];
-                      setTiles(next);
-                      setPickedTileIdx(null);
-                      setPuzzleMoves((m) => m + 1);
-                      if (next.every((v, i) => v === i)) {
-                        finishGame(Math.max(50, 100 - puzzleMoves * 3), 100);
-                      }
-                    }
-                  }}
-                  style={{
-                    backgroundImage: 'url(/src/assets/images/museum_dong_son_drum_1795784435163.jpg)',
-                    backgroundSize: '300% 300%',
-                    backgroundPosition: `${col * 50}% ${row * 50}%`,
-                  }}
-                  className={`rounded-lg relative overflow-hidden border-2 transition-transform ${
-                    isSelected ? 'border-[#C49A4C] scale-95' : isRightPlace ? 'border-emerald-400' : 'border-white'
-                  }`}
-                >
-                  <span className="absolute top-1 left-1 bg-black/55 text-white text-[10px] font-bold px-1.5 rounded">
-                    {tileNum + 1}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            onClick={() => setTiles([0, 1, 2, 3, 4, 5, 6, 7, 8])}
-            className="text-xs text-slate-500 hover:underline flex items-center gap-1"
-          >
-            <RotateCcw className="w-3.5 h-3.5" /> Xem ảnh hoàn chỉnh
-          </button>
-        </div>
-      )}
-
-      {/* 8. TRUE / FALSE RAPID VERIFY (Game 14) */}
-      {game.mechanic === 'true_false' && (() => {
-        const cur = tfStatements[stepIdx];
-        return (
-          <div className="space-y-4 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-              Nhận định {stepIdx + 1}/{tfStatements.length}
-            </p>
-            <div className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-lg font-bold text-[#15294B]">
-              “{cur.text}”
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[true, false].map((val) => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  onClick={() => {
-                    const ok = val === cur.isTrue;
-                    const nextScore = runningScore + (ok ? 12.5 : 0);
-                    setRunningScore(nextScore);
-                    setFeedback(ok ? `Chính xác! ${cur.exp}` : `Chưa đúng. Nhận định này là ${cur.isTrue ? 'ĐÚNG' : 'SAI'}. ${cur.exp}`);
-                    setTimeout(() => {
-                      setFeedback(null);
-                      if (stepIdx + 1 >= tfStatements.length) finishGame(Math.round(nextScore), 100);
-                      else setStepIdx((s) => s + 1);
-                    }, 1100);
-                  }}
-                  className={`py-4 rounded-xl font-bold text-base border ${
-                    val
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
-                      : 'bg-rose-50 border-rose-300 text-rose-900 hover:bg-rose-100'
-                  }`}
-                >
-                  {val ? 'ĐÚNG' : 'SAI'}
-                </button>
-              ))}
-            </div>
-            {feedback && <p className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-slate-700">{feedback}</p>}
-          </div>
-        );
-      })()}
-
-      {/* 9. ODD ONE OUT (Game 16) */}
-      {game.mechanic === 'odd_one_out' && (() => {
-        const cur = ODD_ONE_OUT_SETS[stepIdx];
-        return (
-          <div className="space-y-4 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-              Bộ {stepIdx + 1}/{ODD_ONE_OUT_SETS.length}
-            </p>
-            <h3 className="text-lg font-bold text-[#15294B]">{cur.prompt}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {cur.items.map((item, idx) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => {
-                    const ok = idx === cur.oddIndex;
-                    const nextScore = runningScore + (ok ? 25 : 0);
-                    setRunningScore(nextScore);
-                    setFeedback(ok ? `Chuẩn xác! ${cur.explanation}` : `Chưa đúng. ${cur.explanation}`);
-                    setTimeout(() => {
-                      setFeedback(null);
-                      if (stepIdx + 1 >= ODD_ONE_OUT_SETS.length) finishGame(nextScore, 100);
-                      else setStepIdx((s) => s + 1);
-                    }, 1200);
-                  }}
-                  className="p-4 rounded-xl bg-[#FAF8F4] hover:border-[#15294B] border border-stone-200 text-left font-semibold text-[#15294B]"
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-            {feedback && <p className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-sm">{feedback}</p>}
-          </div>
-        );
-      })()}
-
-      {/* 10. BUCKET SORT PERIOD COMPARISON (Game 17) */}
-      {game.mechanic === 'bucket_sort' && (
-        <div className="space-y-4 max-w-3xl">
-          <p className="text-sm text-slate-600">Phân loại từng sự kiện dưới đây vào đúng cuộc kháng chiến:</p>
-          <div className="space-y-2.5">
-            {BUCKET_SORT_SET.items.map((it) => (
-              <div key={it.id} className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="font-semibold text-[#15294B] text-[15px]">{it.text}</span>
-                <div className="flex gap-2 shrink-0">
-                  {(['A', 'B'] as const).map((b) => (
-                    <button
-                      key={b}
-                      type="button"
-                      onClick={() => setBucketChoice((p) => ({ ...p, [it.id]: b }))}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                        bucketChoice[it.id] === b
-                          ? 'bg-[#15294B] text-white border-[#15294B]'
-                          : 'bg-white text-slate-700 border-stone-300'
-                      }`}
-                    >
-                      {b === 'A' ? 'Chống Pháp (45–54)' : 'Chống Mỹ (54–75)'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const ok = BUCKET_SORT_SET.items.filter((i) => bucketChoice[i.id] === i.target).length;
-              finishGame(Math.round((ok / BUCKET_SORT_SET.items.length) * 100), 100);
-            }}
-            className="px-5 py-2.5 rounded-xl bg-[#15294B] text-white font-semibold text-sm"
-          >
-            Kiểm tra phân loại
-          </button>
-        </div>
-      )}
-
-      {/* 11. HISTORIAN CRITIC & SOURCE DECODE (Games 11, 18) */}
-      {(game.mechanic === 'historian_critic' || game.mechanic === 'source_decode') && (() => {
-        const cases =
-          game.mechanic === 'historian_critic'
-            ? HISTORIAN_CRITIC_CASES
-            : HISTORICAL_SOURCES.slice(0, 4).map((s) => ({
-                statement: `“${s.excerpt}”`,
-                errorOptions: [
-                  `${s.title} (${s.authorOrOrg})`,
-                  ...HISTORICAL_SOURCES.filter((o) => o.id !== s.id)
-                    .slice(0, 3)
-                    .map((o) => `${o.title} (${o.authorOrOrg})`),
-                ].sort(),
-                correctIndex: -1, // compute below
-                correctText: `${s.title} (${s.authorOrOrg})`,
-                explanation: s.analysisPrompts.reflects,
-              }));
-        const cur = cases[stepIdx];
-        const rightIdx =
-          cur.correctIndex >= 0
-            ? cur.correctIndex
-            : cur.errorOptions.indexOf((cur as { correctText?: string }).correctText ?? '');
-
-        return (
-          <div className="space-y-4 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-              Hồ sơ {stepIdx + 1}/{cases.length}
-            </p>
-            <blockquote className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 italic text-[15px] text-slate-800 leading-relaxed">
-              {cur.statement}
-            </blockquote>
-            <div className="space-y-2">
-              {cur.errorOptions.map((opt, idx) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => {
-                    const ok = idx === rightIdx;
-                    const nextScore = runningScore + (ok ? 25 : 0);
-                    setRunningScore(nextScore);
-                    setFeedback(ok ? `Chính xác! ${cur.explanation}` : `Chưa đúng. ${cur.explanation}`);
-                    setTimeout(() => {
-                      setFeedback(null);
-                      if (stepIdx + 1 >= cases.length) finishGame(nextScore, cases.length * 25);
-                      else setStepIdx((s) => s + 1);
-                    }, 1200);
-                  }}
-                  className="w-full text-left p-3.5 rounded-xl bg-white hover:border-[#15294B] border border-stone-200 text-sm font-medium text-slate-800"
-                >
-                  {String.fromCharCode(65 + idx)}. {opt}
-                </button>
-              ))}
-            </div>
-            {feedback && <p className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-sm">{feedback}</p>}
-          </div>
-        );
-      })()}
-
-      {/* 12. BLITZ 60S / SPEED STREAK / MIXED GAUNTLET (Games 9, 15, 20) */}
-      {(game.mechanic === 'blitz_60s' || game.mechanic === 'speed_streak' || game.mechanic === 'mixed_gauntlet') && (() => {
-        const q = mcqPool[stepIdx % mcqPool.length];
-        const totalRounds = game.mechanic === 'blitz_60s' ? 12 : 8;
-        return (
-          <div className="space-y-4 max-w-2xl">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Câu {stepIdx + 1}/{totalRounds} · Lớp {q.grade}</span>
-              {streak >= 2 && <span className="text-[#A67C37]">Chuỗi đúng liên tiếp: x{streak}</span>}
-            </div>
-            <p className="text-lg font-bold text-[#15294B]">{q.content}</p>
-            <div className="grid grid-cols-1 gap-2.5">
-              {q.options?.map((o) => (
-                <button
-                  key={o.key}
-                  type="button"
-                  onClick={() => {
-                    const ok = o.key === q.correctOption;
-                    const nextStreak = ok ? streak + 1 : 0;
-                    const pts = ok ? (game.mechanic === 'speed_streak' ? 10 + nextStreak * 5 : 12) : 0;
-                    const nextScore = runningScore + pts;
-                    setStreak(nextStreak);
-                    setRunningScore(nextScore);
-                    setFeedback(ok ? `Đúng (+${pts}đ)! ${q.explanation}` : `Đáp án đúng là ${q.correctOption}. ${q.explanation}`);
-                    setTimeout(() => {
-                      setFeedback(null);
-                      if (stepIdx + 1 >= totalRounds) finishGame(Math.min(100, nextScore), 100);
-                      else setStepIdx((s) => s + 1);
-                    }, 850);
-                  }}
-                  className="text-left p-3.5 rounded-xl bg-[#FAF8F4] hover:border-[#15294B] border border-stone-200 text-sm text-slate-800"
-                >
-                  <strong>{o.key}.</strong> {o.text}
-                </button>
-              ))}
-            </div>
-            {feedback && <p className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-sm">{feedback}</p>}
-          </div>
-        );
-      })()}
+      <p className="font-serif text-xl font-bold text-[#142644]">Đang khởi tạo không gian trò chơi lịch sử...</p>
+      <p className="text-sm text-slate-600">Đang nạp tư liệu, đồ họa tương tác và học liệu SGK GDPT 2018.</p>
     </div>
   );
 }
 
 export function GamesPage() {
-  const [activeGame, setActiveGame] = useState<GameDefinition | null>(null);
-  const [catFilter, setCatFilter] = useState<string>('all');
   const [scores, setScores] = useState<GameScoreRecord[]>([]);
+  const [playMode, setPlayMode] = useState<GamePlayMode>('study');
+  const [activeGame, setActiveGame] = useState<GameDefinition | null>(null);
+  const [playKey, setPlayKey] = useState(0);
+  const [lastResult, setLastResult] = useState<GameResultPayload | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Catalog Filters
+  const [gradeFilter, setGradeFilter] = useState<'all' | GradeLevel>('all');
+  const [catFilter, setCatFilter] = useState<'all' | GameCategory>('all');
+  const [diffFilter, setDiffFilter] = useState<'all' | GameDifficulty>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showBadges, setShowBadges] = useState(false);
+  const [showAuditTable, setShowAuditTable] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    db.gameScores.toArray().then(setScores).catch(() => {});
+    void GameStorageManager.loadAllScores().then(setScores);
   }, []);
 
-  const bestScoreMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const s of scores) {
-      map[s.gameId] = Math.max(map[s.gameId] ?? 0, s.score);
-    }
-    return map;
-  }, [scores]);
-
-  const filtered = useMemo(() => {
-    if (catFilter === 'all') return GAMES_CATALOG;
-    return GAMES_CATALOG.filter((g) => g.category === catFilter);
-  }, [catFilter]);
-
-  const handleSaveScore = async (game: GameDefinition, score: number, maxScore: number, durationSec: number) => {
-    const rec: GameScoreRecord = {
-      gameId: game.id,
-      gameName: game.title,
-      grade: game.grades[0],
-      score,
-      maxScore,
-      durationSec,
-      playedAt: new Date().toISOString(),
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
     };
-    await db.gameScores.add(rec);
-    setScores((prev) => [...prev, rec]);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const el = stageRef.current;
+    if (!document.fullscreenElement) {
+      if (el && typeof el.requestFullscreen === 'function') {
+        el.requestFullscreen()
+          .then(() => setIsFullscreen(true))
+          .catch(() => setIsFullscreen((prev) => !prev));
+      } else {
+        setIsFullscreen((prev) => !prev);
+      }
+    } else {
+      document
+        .exitFullscreen()
+        .then(() => setIsFullscreen(false))
+        .catch(() => setIsFullscreen(false));
+    }
+  }, []);
+
+  const exitGame = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    setIsFullscreen(false);
+    setActiveGame(null);
+    setLastResult(null);
+  }, []);
+
+  const statsMap = useMemo(() => AchievementManager.buildStatsMap(scores), [scores]);
+  const unlockedBadges = useMemo(
+    () => AchievementManager.getUnlockedBadges(statsMap, scores),
+    [statsMap, scores],
+  );
+
+  const conqueredCount = useMemo(
+    () => GAMES_CATALOG.filter((g) => (statsMap[g.id]?.playCount ?? 0) > 0).length,
+    [statsMap],
+  );
+  const totalStars = useMemo(
+    () => GAMES_CATALOG.reduce((sum, g) => sum + (statsMap[g.id]?.stars ?? 0), 0),
+    [statsMap],
+  );
+
+  const distinctGameTypes = useMemo(() => {
+    const unique = new Set<string>();
+    for (const g of GAMES_CATALOG) unique.add(g.gameTypeLabel);
+    return Array.from(unique);
+  }, []);
+
+  const filteredGames = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return GAMES_CATALOG.filter((g) => {
+      if (gradeFilter !== 'all' && !g.grades.includes(gradeFilter)) return false;
+      if (catFilter !== 'all' && g.category !== catFilter) return false;
+      if (diffFilter !== 'all' && g.difficulty !== diffFilter) return false;
+      if (typeFilter !== 'all' && g.gameTypeLabel !== typeFilter) return false;
+      if (q) {
+        const hay = `${g.title} ${g.subtitle} ${g.topicLabel} ${g.gameTypeLabel} ${g.rulesSummary}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [gradeFilter, catFilter, diffFilter, typeFilter, searchQuery]);
+
+  const hasActiveFilters =
+    gradeFilter !== 'all' ||
+    catFilter !== 'all' ||
+    diffFilter !== 'all' ||
+    typeFilter !== 'all' ||
+    searchQuery.trim().length > 0;
+
+  const resetFilters = () => {
+    setGradeFilter('all');
+    setCatFilter('all');
+    setDiffFilter('all');
+    setTypeFilter('all');
+    setSearchQuery('');
   };
 
+  const handleStartGame = (game: GameDefinition) => {
+    setActiveGame(game);
+    setLastResult(null);
+    setPlayKey((k) => k + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGameComplete = async (result: GameResultPayload) => {
+    if (!activeGame) return;
+    GameAudioManager.playVictory();
+    setLastResult(result);
+    try {
+      const saved = await GameStorageManager.saveScore(activeGame, result);
+      setScores((prev) => [...prev, saved]);
+    } catch {
+      // Still display result screen even if storage quota is constrained
+    }
+  };
+
+  // ==================== ACTIVE PLAY OR RESULT VIEW ====================
   if (activeGame) {
+    const currentIdx = GAMES_CATALOG.findIndex((g) => g.id === activeGame.id);
+    const nextGame = GAMES_CATALOG[(currentIdx + 1) % GAMES_CATALOG.length];
+
+    const renderEngine = () => {
+      const commonProps = {
+        game: activeGame,
+        playMode,
+        isFullscreen,
+        onToggleFullscreen: toggleFullscreen,
+        onExit: exitGame,
+        onComplete: handleGameComplete,
+      };
+
+      switch (activeGame.mechanic) {
+        case 'pair_match':
+          return <ConnectionPastGame key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+        case 'clue_deduction':
+          return <PortraitMysteryGame key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+        case 'timeline_sort':
+          return <TimelineDragGame key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+        case 'map_click':
+          return <HistoricalMapGame key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+        case 'crossword':
+        case 'memory_flip':
+        case 'image_puzzle':
+          return <CrosswordAndMemoryGame key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+        case 'source_decode':
+        case 'odd_one_out':
+        case 'bucket_sort':
+        case 'historian_critic':
+          return <ClassificationAndSourceGame key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+        case 'blitz_60s':
+        case 'true_false':
+        case 'speed_streak':
+        case 'mixed_gauntlet':
+        default:
+          return <ArenaQuizGames key={`${activeGame.id}-${playKey}`} {...commonProps} />;
+      }
+    };
+
     return (
-      <GamePlayer
-        game={activeGame}
-        onExit={() => setActiveGame(null)}
-        onSaveScore={(score, max, dur) => handleSaveScore(activeGame, score, max, dur)}
-      />
+      <div
+        ref={stageRef}
+        className={
+          isFullscreen
+            ? 'fixed inset-0 z-50 bg-[#F8F6F0] overflow-y-auto p-3 sm:p-6'
+            : 'space-y-4'
+        }
+      >
+        {lastResult ? (
+          <GameResultScreen
+            game={activeGame}
+            result={lastResult}
+            unlockedBadges={unlockedBadges}
+            nextGame={nextGame}
+            onReplay={() => {
+              setLastResult(null);
+              setPlayKey((k) => k + 1);
+            }}
+            onNextGame={() => {
+              setActiveGame(nextGame);
+              setLastResult(null);
+              setPlayKey((k) => k + 1);
+            }}
+            onExit={exitGame}
+          />
+        ) : (
+          <Suspense fallback={<GameStageLoader />}>{renderEngine()}</Suspense>
+        )}
+      </div>
     );
   }
 
+  // ==================== 20-GAME MUSEUM CATALOG HUB ====================
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-            Học mà chơi – Khắc sâu kiến thức lịch sử THPT
-          </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
-            20 Trò chơi Lịch sử Tương tác
-          </h1>
-          <p className="text-[15px] text-slate-600 mt-1">
-            Mỗi trò chơi có cơ chế tương tác riêng (ô chữ, lật thẻ trí nhớ, ghép ảnh di sản 3×3, định vị bản đồ, thử thách 60s, nhà sử học nhí...) và tự động lưu kỷ lục điểm số.
-          </p>
-        </div>
+      {/* 1. Museum Gamification Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-[#142644] text-white border border-[#B28A43]/40 p-6 sm:p-8">
+        {/* Subtle Dong Son compass ornament */}
+        <svg
+          viewBox="0 0 260 260"
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 w-64 h-64 opacity-15 text-[#E8CB91]"
+        >
+          <circle cx="130" cy="130" r="112" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="6 6" />
+          <circle cx="130" cy="130" r="78" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <polygon points="130,22 142,118 238,130 142,142 130,238 118,142 22,130 118,118" fill="currentColor" opacity="0.5" />
+          <circle cx="130" cy="130" r="18" fill="none" stroke="currentColor" strokeWidth="2.5" />
+        </svg>
 
-        <div className="bg-[#FAF8F4] border border-stone-200 rounded-xl px-4 py-3 text-sm tabular-nums">
-          <p className="text-xs text-slate-500">Đã chinh phục</p>
-          <p className="text-xl font-bold text-[#15294B]">
-            {Object.keys(bestScoreMap).length} / 20 trò chơi
-          </p>
-        </div>
-      </div>
+        <div className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
+          <div className="space-y-2 max-w-3xl">
+            <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-[#E8CB91]">
+              Không gian Gamification Lịch sử THPT · Chương trình GDPT 2018
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+              20 Trò chơi Lịch sử Tương tác
+            </h1>
+            <p className="text-base text-slate-200 leading-relaxed max-w-2xl">
+              Hệ thống 20 trò chơi giáo dục chuyên biệt với đồ họa bảo tàng, cơ chế kéo – thả – nối dây – định vị bản đồ – xoay mô hình 3D và chế độ trình chiếu lớp học.
+            </p>
+          </div>
 
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'all', label: 'Tất cả 20 trò chơi' },
-          { id: 'tu_duy', label: 'Tư duy & Giải mã' },
-          { id: 'nien_dai', label: 'Niên đại & Sự kiện' },
-          { id: 'di_san', label: 'Di sản & Bản đồ' },
-          { id: 'toc_do', label: 'Tốc độ & Tổng hợp' },
-        ].map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setCatFilter(c.id)}
-            className={`px-3.5 py-2 rounded-xl text-sm font-semibold border ${
-              catFilter === c.id ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-white text-slate-700 border-stone-200'
-            }`}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {filtered.map((game) => {
-          const best = bestScoreMap[game.id];
-          return (
+          {/* Real Personal Progress Metrics (Strictly Computed from Local Records) */}
+          <div className="grid grid-cols-3 gap-3 shrink-0">
+            <div className="bg-white/10 border border-white/15 rounded-xl px-4 py-3 tabular-nums">
+              <p className="text-xs text-slate-300">Đã chinh phục</p>
+              <p className="text-2xl font-bold text-white mt-0.5">
+                {conqueredCount}
+                <span className="text-sm font-normal text-[#E8CB91]">/20</span>
+              </p>
+            </div>
+            <div className="bg-white/10 border border-white/15 rounded-xl px-4 py-3 tabular-nums">
+              <p className="text-xs text-slate-300">Sao tích lũy</p>
+              <p className="text-2xl font-bold text-white mt-0.5 flex items-center gap-1">
+                {totalStars}
+                <Star className="w-4 h-4 text-[#E8CB91] fill-[#E8CB91]" />
+              </p>
+            </div>
             <button
-              key={game.id}
               type="button"
-              onClick={() => setActiveGame(game)}
-              className="group text-left bg-white border border-stone-200 hover:border-[#A67C37] rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all hover:shadow-md"
+              onClick={() => setShowBadges((s) => !s)}
+              className="text-left bg-white/10 hover:bg-white/15 border border-[#E8CB91]/40 rounded-xl px-4 py-3 tabular-nums transition-colors cursor-pointer"
             >
-              <div>
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span className="text-[#A67C37]">Trò chơi #{game.number}</span>
-                  {best !== undefined ? (
-                    <span className="text-emerald-700 flex items-center gap-1 tabular-nums">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> {best}đ
-                    </span>
-                  ) : (
-                    <span>Lớp {game.grades.join('–')}</span>
-                  )}
-                </div>
-                <h3 className="text-base font-bold text-[#15294B] mt-2 group-hover:text-[#2A527A]">
-                  {game.title}
-                </h3>
-                <p className="text-sm text-slate-600 mt-1">{game.subtitle}</p>
-              </div>
-              <div className="flex items-center gap-1.5 text-sm font-semibold text-[#15294B]">
-                <Gamepad2 className="w-4 h-4 text-[#A67C37]" />
-                Chơi ngay
-              </div>
+              <p className="text-xs text-[#E8CB91]">Huy hiệu đạt</p>
+              <p className="text-2xl font-bold text-white mt-0.5">
+                {unlockedBadges.length}
+                <span className="text-sm font-normal text-slate-300">/{GAME_BADGES.length}</span>
+              </p>
             </button>
-          );
-        })}
-      </div>
+          </div>
+        </div>
+
+        {/* 3-Way Play Mode Selector */}
+        <div className="relative z-10 mt-6 pt-5 border-t border-white/15 grid grid-cols-1 md:grid-cols-3 gap-3">
+          {MODE_OPTIONS.map((m) => {
+            const Icon = m.icon;
+            const active = playMode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPlayMode(m.id)}
+                className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+                  active
+                    ? 'bg-[#F8F6F0] text-[#142644] border-[#E8CB91] shadow-sm'
+                    : 'bg-white/5 hover:bg-white/10 text-white border-white/15'
+                }`}
+              >
+                <div
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                    active ? 'bg-[#142644] text-[#E8CB91]' : 'bg-white/10 text-[#E8CB91]'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-sm sm:text-base">{m.label}</p>
+                  <p className={`text-xs mt-0.5 leading-relaxed ${active ? 'text-slate-600' : 'text-slate-300'}`}>
+                    {m.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. Real 7-Badge Achievement Showcase (Collapsible) */}
+      <section className="bg-white border border-[#795C3A]/20 rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowBadges((s) => !s)}
+          className="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8F6F0]/70 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 text-left">
+            <div className="w-10 h-10 rounded-xl bg-[#F8F6F0] border border-[#B28A43]/35 flex items-center justify-center text-[#B28A43]">
+              <Trophy className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-serif text-lg font-bold text-[#142644]">
+                Bộ sưu tập 7 Huy hiệu Sử học ({unlockedBadges.length}/{GAME_BADGES.length} đã mở khóa)
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600">
+                Huy hiệu được tự động cấp dựa trên thành tích thực tế của bạn trên thiết bị.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#142644]">
+            {showBadges ? 'Thu gọn' : 'Xem huy hiệu'}
+            {showBadges ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
+
+        {showBadges && (
+          <div className="px-5 pb-5 pt-2 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-[#F8F6F0]/60">
+            {GAME_BADGES.map((badge) => {
+              const Icon = BADGE_ICON_MAP[badge.iconKey] ?? Award;
+              const isUnlocked = unlockedBadges.some((u) => u.id === badge.id);
+              return (
+                <div
+                  key={badge.id}
+                  className={`p-4 rounded-xl border flex items-start gap-3 ${
+                    isUnlocked
+                      ? 'bg-white border-[#B28A43] shadow-xs'
+                      : 'bg-stone-50/70 border-stone-200 opacity-75'
+                  }`}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      isUnlocked
+                        ? 'bg-[#142644] text-[#E8CB91]'
+                        : 'bg-stone-200 text-slate-400'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#142644] flex items-center gap-1.5">
+                      {badge.title}
+                      {isUnlocked && <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0" />}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{badge.description}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 3. Multi-Dimensional Filter Bar */}
+      <section className="bg-white border border-[#795C3A]/20 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+          {/* Search */}
+          <div className="lg:col-span-4 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm trò chơi theo tên, chủ đề, kỹ năng..."
+              className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-xl border border-stone-300 bg-[#F8F6F0]/60 focus:bg-white focus:border-[#142644] focus:outline-none text-sm text-[#142644]"
+            />
+          </div>
+
+          {/* Grade Filter */}
+          <div className="lg:col-span-3 flex items-center gap-1.5 overflow-x-auto">
+            {(['all', 10, 11, 12] as const).map((gr) => (
+              <button
+                key={String(gr)}
+                type="button"
+                onClick={() => setGradeFilter(gr)}
+                className={`min-h-[44px] px-3.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  gradeFilter === gr
+                    ? 'bg-[#142644] text-white border-[#142644]'
+                    : 'bg-white text-slate-700 border-stone-200 hover:border-[#B28A43]'
+                }`}
+              >
+                {gr === 'all' ? 'Cả 3 khối' : `Lớp ${gr}`}
+              </button>
+            ))}
+          </div>
+
+          {/* Difficulty Select */}
+          <div className="lg:col-span-2">
+            <select
+              aria-label="Lọc theo mức độ khó"
+              value={diffFilter}
+              onChange={(e) => setDiffFilter(e.target.value as 'all' | GameDifficulty)}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-[#142644]"
+            >
+              <option value="all">Mọi độ khó</option>
+              <option value="co_ban">{DIFFICULTY_LABELS.co_ban}</option>
+              <option value="trung_binh">{DIFFICULTY_LABELS.trung_binh}</option>
+              <option value="nang_cao">{DIFFICULTY_LABELS.nang_cao}</option>
+            </select>
+          </div>
+
+          {/* Game Type Select */}
+          <div className="lg:col-span-3">
+            <select
+              aria-label="Lọc theo dạng trò chơi"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-[#142644]"
+            >
+              <option value="all">Tất cả dạng tương tác</option>
+              {distinctGameTypes.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Category Row + Result Count */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-stone-100">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'all', label: 'Tất cả 20 trò chơi' },
+                { id: 'tu_duy', label: CATEGORY_LABELS.tu_duy },
+                { id: 'nien_dai', label: CATEGORY_LABELS.nien_dai },
+                { id: 'di_san', label: CATEGORY_LABELS.di_san },
+                { id: 'toc_do', label: CATEGORY_LABELS.toc_do },
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCatFilter(cat.id)}
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  catFilter === cat.id
+                    ? 'bg-[#B28A43] text-white border-[#B28A43]'
+                    : 'bg-[#F8F6F0] text-[#142644] border-stone-200 hover:border-[#B28A43]'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3 text-sm text-slate-600 tabular-nums">
+            <span>
+              Đang hiển thị <strong className="text-[#142644]">{filteredGames.length}</strong> / 20 trò chơi
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 text-[#795C3A] hover:text-[#142644] font-semibold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Đặt lại lọc
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Responsive 20-Game Museum Card Grid */}
+      {filteredGames.length > 0 ? (
+        <section
+          aria-label="Danh sách 20 trò chơi lịch sử"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+        >
+          {filteredGames.map((game) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              stats={statsMap[game.id]}
+              onStart={handleStartGame}
+            />
+          ))}
+        </section>
+      ) : (
+        <div className="bg-white border border-stone-200 rounded-2xl p-10 text-center space-y-3">
+          <p className="font-serif text-xl font-bold text-[#142644]">
+            Không tìm thấy trò chơi phù hợp với bộ lọc hiện tại
+          </p>
+          <p className="text-sm text-slate-600">
+            Hãy thử đặt lại bộ lọc để xem toàn bộ 20 trò chơi lịch sử lớp 10 – 11 – 12.
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#142644] text-white text-sm font-semibold cursor-pointer"
+          >
+            Xem toàn bộ 20 trò chơi
+          </button>
+        </div>
+      )}
+
+      {/* 5. Collapsible 20/20 Acceptance Audit Table */}
+      <section className="bg-white border border-[#795C3A]/20 rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowAuditTable((s) => !s)}
+          className="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8F6F0]/70 transition-colors cursor-pointer"
+        >
+          <div className="text-left">
+            <h2 className="font-serif text-lg font-bold text-[#142644]">
+              Bảng kiểm kê & Nghiệm thu chi tiết 20/20 trò chơi lịch sử
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600">
+              Tra cứu đầy đủ khối lớp, cơ chế tương tác riêng, luật tính điểm, ảnh đại diện độc lập và kỷ lục của từng trò chơi.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#142644]">
+            {showAuditTable ? 'Ẩn bảng kiểm kê' : 'Mở bảng kiểm kê 20/20'}
+            {showAuditTable ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
+
+        {showAuditTable && (
+          <div className="border-t border-stone-200 overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-[#142644] text-white">
+                  <th className="py-3 px-4 font-semibold">#</th>
+                  <th className="py-3 px-4 font-semibold">Tên trò chơi</th>
+                  <th className="py-3 px-4 font-semibold">Khối</th>
+                  <th className="py-3 px-4 font-semibold">Dạng tương tác</th>
+                  <th className="py-3 px-4 font-semibold">Mức độ</th>
+                  <th className="py-3 px-4 font-semibold">Cách tính điểm</th>
+                  <th className="py-3 px-4 font-semibold">Kỷ lục</th>
+                  <th className="py-3 px-4 font-semibold text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200">
+                {GAMES_CATALOG.map((g) => {
+                  const st = statsMap[g.id];
+                  return (
+                    <tr key={g.id} className="hover:bg-[#F8F6F0]/70">
+                      <td className="py-3 px-4 font-bold text-[#B28A43] tabular-nums">
+                        {g.number < 10 ? `0${g.number}` : g.number}
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="font-bold text-[#142644]">{g.title}</p>
+                        <p className="text-xs text-slate-500">{g.topicLabel}</p>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-slate-700">
+                        Lớp {g.grades.join('–')}
+                      </td>
+                      <td className="py-3 px-4 text-slate-700">{g.gameTypeLabel}</td>
+                      <td className="py-3 px-4 whitespace-nowrap text-[#795C3A] font-medium">
+                        {DIFFICULTY_LABELS[g.difficulty]}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-600 max-w-xs">{g.scoringSummary}</td>
+                      <td className="py-3 px-4 whitespace-nowrap tabular-nums">
+                        {st && st.playCount > 0 ? (
+                          <span className="font-bold text-emerald-700">
+                            {st.bestScore}/{st.maxScore}đ ({st.stars}★)
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">Chưa chơi</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleStartGame(g)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#142644] hover:bg-[#1e3761] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 text-[#E8CB91]" />
+                          Chơi
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

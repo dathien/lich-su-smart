@@ -1,20 +1,26 @@
-import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, Download, FileSpreadsheet, FileText, Save } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, ArrowRight, Download, FileSpreadsheet, FileText, RefreshCw, Save } from 'lucide-react';
 import { MatrixEngine, SpecificationEngine } from '../engines/assessmentEngines';
 import { ExportEngine } from '../engines/exportEngine';
 import { ExamPolicyRegistry } from '../exams/examPolicyRegistry';
 import { db } from '../storage/db';
 import { useAppStore } from '../store/useAppStore';
-import type { ExamMatrix, GradeLevel, MatrixRow } from '../types/history';
+import type { ExamDocument, ExamMatrix, GradeLevel, MatrixRow } from '../types/history';
 
 export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix' | 'specification' }) {
   const { navigate } = useAppStore();
   const [tab, setTab] = useState<'matrix' | 'specification'>(defaultTab);
   const [matrix, setMatrix] = useState<ExamMatrix>(() => MatrixEngine.createDefaultMatrix(12, 'tot_nghiep'));
+  const [savedExams, setSavedExams] = useState<ExamDocument[]>([]);
+  const [linkedExam, setLinkedExam] = useState<ExamDocument | undefined>(undefined);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    db.exams.toArray().then((list) => setSavedExams(list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))));
+  }, []);
+
   const summary = useMemo(() => MatrixEngine.summarizeMatrix(matrix), [matrix]);
-  const specRows = useMemo(() => SpecificationEngine.buildFromMatrix(matrix), [matrix]);
+  const specRows = useMemo(() => SpecificationEngine.buildFromMatrix(matrix, linkedExam), [matrix, linkedExam]);
   const policy = ExamPolicyRegistry.getById(matrix.policyId);
 
   const updateRow = (rowId: string, field: keyof MatrixRow, value: number | string) => {
@@ -107,10 +113,35 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {savedExams.length > 0 && (
+            <div className="inline-flex items-center gap-1.5">
+              <RefreshCw className="w-4 h-4 text-[#A67C37]" />
+              <select
+                aria-label="Đồng bộ từ đề thi đã lưu"
+                value={linkedExam?.id ?? ''}
+                onChange={(e) => {
+                  const found = savedExams.find((ex) => ex.id === e.target.value);
+                  setLinkedExam(found);
+                  if (found) {
+                    setMatrix(MatrixEngine.syncMatrixFromExam(found));
+                    setSavedNotice(`Đã đồng bộ Ma trận & Bản đặc tả trực tiếp từ đề "${found.title}" (${found.questions.length} câu).`);
+                  }
+                }}
+                className="h-10 rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium text-[#15294B] max-w-[230px]"
+              >
+                <option value="">Đồng bộ từ Đề đã lưu...</option>
+                {savedExams.map((ex) => (
+                  <option key={ex.id} value={ex.id}>
+                    [L{ex.grade}] {ex.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             type="button"
             onClick={handleSave}
-            className="px-3.5 py-2 rounded-xl bg-[#15294B] text-white text-sm font-semibold flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-[#15294B] text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             Lưu ma trận
@@ -118,15 +149,23 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
           <button
             type="button"
             onClick={() => ExportEngine.exportMatrixWord(matrix)}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
           >
             <FileText className="w-4 h-4 text-[#2A527A]" />
-            Xuất Word
+            Ma trận Word
           </button>
           <button
             type="button"
-            onClick={() => ExportEngine.exportMatrixExcel(matrix)}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5"
+            onClick={() => ExportEngine.exportSpecificationWord(matrix, linkedExam)}
+            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileText className="w-4 h-4 text-[#A67C37]" />
+            Đặc tả Word
+          </button>
+          <button
+            type="button"
+            onClick={() => ExportEngine.exportMatrixExcel(matrix, linkedExam)}
+            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
             Xuất Excel

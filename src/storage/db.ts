@@ -2,10 +2,14 @@ import Dexie, { type Table } from 'dexie';
 import type {
   AssignmentRecord,
   ClassroomRecord,
+  DeduplicationAuditRecord,
   ExamDocument,
   ExamMatrix,
   HistoricalSource,
+  HistoricalStimulus,
+  QuestionDraftRecord,
   QuestionItem,
+  QuestionVersionRecord,
   StudentRecord,
   SubmissionRecord,
 } from '../types/history';
@@ -60,6 +64,10 @@ class HistorySmartDB extends Dexie {
   flashcardSRS!: Table<FlashcardSRSRecord, string>;
   customSources!: Table<HistoricalSource, string>;
   offlinePacks!: Table<OfflinePackRecord, string>;
+  questionVersions!: Table<QuestionVersionRecord, string>;
+  stimulusLibrary!: Table<HistoricalStimulus, string>;
+  dedupAuditLog!: Table<DeduplicationAuditRecord, string>;
+  questionDrafts!: Table<QuestionDraftRecord, string>;
 
   constructor() {
     super('HistorySmart3D_DB_v1');
@@ -76,6 +84,24 @@ class HistorySmartDB extends Dexie {
       flashcardSRS: 'cardId, box, nextReviewAt',
       customSources: 'id, type, grade',
       offlinePacks: 'packId, downloadedAt',
+    });
+    this.version(2).stores({
+      lessonProgress: 'lessonId, completed, lastVisitedAt',
+      customQuestions: 'id, grade, lessonId, type, level, verificationStatus, lifecycleStatus, stimulusId',
+      exams: 'id, grade, updatedAt',
+      matrices: 'id, grade, updatedAt',
+      classrooms: 'id, grade, name',
+      students: 'id, classId, studentCode',
+      assignments: 'id, classId, examId, status',
+      submissions: 'id, assignmentId, classId, studentId, submittedAt',
+      gameScores: '++id, gameId, grade, playedAt',
+      flashcardSRS: 'cardId, box, nextReviewAt',
+      customSources: 'id, type, grade',
+      offlinePacks: 'packId, downloadedAt',
+      questionVersions: 'id, questionId, version, savedAt',
+      stimulusLibrary: 'id, grade, kind, updatedAt',
+      dedupAuditLog: 'id, primaryQuestionId, relatedQuestionId, groupClass, processedAt',
+      questionDrafts: 'draftKey, questionId, savedAt',
     });
   }
 }
@@ -101,7 +127,7 @@ export const StorageManager = {
   async exportFullBackup(): Promise<string> {
     const backup = {
       app: 'HISTORY SMART 3D',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       data: {
         lessonProgress: await db.lessonProgress.toArray(),
@@ -115,6 +141,9 @@ export const StorageManager = {
         gameScores: await db.gameScores.toArray(),
         flashcardSRS: await db.flashcardSRS.toArray(),
         customSources: await db.customSources.toArray(),
+        questionVersions: await db.questionVersions.toArray(),
+        stimulusLibrary: await db.stimulusLibrary.toArray(),
+        dedupAuditLog: await db.dedupAuditLog.toArray(),
       },
     };
     return JSON.stringify(backup, null, 2);
@@ -141,6 +170,9 @@ export const StorageManager = {
           db.gameScores,
           db.flashcardSRS,
           db.customSources,
+          db.questionVersions,
+          db.stimulusLibrary,
+          db.dedupAuditLog,
         ],
         async () => {
           if (Array.isArray(d.lessonProgress)) await db.lessonProgress.bulkPut(d.lessonProgress);
@@ -154,6 +186,9 @@ export const StorageManager = {
           if (Array.isArray(d.gameScores)) await db.gameScores.bulkPut(d.gameScores);
           if (Array.isArray(d.flashcardSRS)) await db.flashcardSRS.bulkPut(d.flashcardSRS);
           if (Array.isArray(d.customSources)) await db.customSources.bulkPut(d.customSources);
+          if (Array.isArray(d.questionVersions)) await db.questionVersions.bulkPut(d.questionVersions);
+          if (Array.isArray(d.stimulusLibrary)) await db.stimulusLibrary.bulkPut(d.stimulusLibrary);
+          if (Array.isArray(d.dedupAuditLog)) await db.dedupAuditLog.bulkPut(d.dedupAuditLog);
         },
       );
       return { ok: true, message: 'Khôi phục dữ liệu thành công.' };
