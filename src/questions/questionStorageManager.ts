@@ -40,6 +40,11 @@ export const QuestionVersionManager = {
     return rows.sort((a, b) => b.version - a.version);
   },
 
+  async getAllVersions(): Promise<QuestionVersionRecord[]> {
+    const rows = await db.questionVersions.toArray();
+    return rows.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  },
+
   async restoreVersion(versionRecord: QuestionVersionRecord): Promise<QuestionItem> {
     const restored: QuestionItem = {
       ...structuredClone(versionRecord.snapshot),
@@ -71,6 +76,39 @@ export const QuestionStorageManager = {
     return this.getAllQuestions(false);
   },
 
+  /**
+   * Automatic non-destructive deduplication (§6):
+   * - Group A (exact), Group B (shuffled options), Group D (same topic diff goal): resolved automatically with full audit log.
+   * - Group C (near duplicate without conclusive evidence) & Group E (conflicting answer): safely quarantined out of exam generation without deleting or altering historical facts.
+   */
+  async runAutomaticDeduplication(): Promise<{ autoResolved: number; quarantined: number }> {
+    const active = await this.getActiveQuestions();
+    const candidates = QuestionDeduplicationEngine.analyzeBank(active);
+    if (candidates.length === 0) return { autoResolved: 0, quarantined: 0 };
+
+    const processedIds = new Set<string>();
+    let autoResolved = 0;
+    let quarantined = 0;
+
+    for (const cand of candidates) {
+      if (processedIds.has(cand.primary.id) || processedIds.has(cand.related.id)) continue;
+      if (
+        cand.groupClass === 'A_exact' ||
+        cand.groupClass === 'B_shuffled_options' ||
+        cand.groupClass === 'D_same_topic_diff_goal'
+      ) {
+        await this.applyDuplicateResolution(cand);
+        processedIds.add(cand.related.id);
+        autoResolved++;
+      } else if (cand.groupClass === 'C_near_duplicate' || cand.groupClass === 'E_conflicting_answer') {
+        await this.applyDuplicateResolution(cand);
+        processedIds.add(cand.related.id);
+        quarantined++;
+      }
+    }
+    return { autoResolved, quarantined };
+  },
+
   /** Strict §16 filter: ONLY clean, verified, non-quarantined, non-archived, answer-confirmed items enter auto exam generation */
   async getEligibleForExamGeneration(grade?: GradeLevel): Promise<QuestionItem[]> {
     const all = await this.getActiveQuestions();
@@ -82,7 +120,11 @@ export const QuestionStorageManager = {
     });
   },
 
-  async saveQuestion(item: QuestionItem, versionSummary = 'Cập nhật nội dung câu hỏi'): Promise<QuestionItem> {
+  async saveQuestion(
+    item: QuestionItem,
+    versionSummary = 'Cập nhật nội dung câu hỏi',
+    options?: { skipAutoDedup?: boolean },
+  ): Promise<QuestionItem> {
     const cleaned = QuestionQualityEngine.autoFixFormatting(item);
     const existing = await db.customQuestions.get(cleaned.id);
     const seed = DEFAULT_QUESTION_BANK.find((q) => q.id === cleaned.id);
@@ -98,13 +140,17 @@ export const QuestionStorageManager = {
 
     await db.customQuestions.put(record);
     await QuestionVersionManager.recordVersion(record, versionSummary);
+    if (!options?.skipAutoDedup && record.lifecycleStatus === 'active') {
+      await this.runAutomaticDeduplication();
+    }
     return record;
   },
 
-  async saveMany(items: QuestionItem[], summary = 'Nhập hàng loạt câu hỏi'): Promise<void> {
+  async saveMany(items: QuestionItem[], summary = 'Nhập hàng loạt câu hỏi'): Promise<{ autoResolved: number; quarantined: number }> {
     for (const item of items) {
-      await this.saveQuestion(item, summary);
+      await this.saveQuestion(item, summary, { skipAutoDedup: true });
     }
+    return this.runAutomaticDeduplication();
   },
 
   /** Non-destructive status change (trash, archive, quarantine, restore to active) */

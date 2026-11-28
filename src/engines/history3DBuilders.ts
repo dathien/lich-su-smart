@@ -5,7 +5,10 @@ import type { EnvironmentPreset, GraphicsQuality } from './environmentManager';
 import {
   buildEgyptGizaScene,
   buildGreatWallScene,
+  buildIndiaSanchiScene,
+  buildMesopotamiaZigguratScene,
   buildParthenonScene,
+  buildRomeColosseumScene,
 } from './builders/worldBuilders';
 import {
   buildCoLoaScene,
@@ -25,8 +28,8 @@ import {
 import {
   buildHoChiMinhGalleryScene,
   buildSteamFactoryScene,
-  buildUnAseanExhibitionScene,
 } from './builders/modernBuilders';
+import { buildUnAseanMuseum3DScene } from './builders/unAseanMuseum3D';
 
 export interface BuiltHistoricalScene {
   root: THREE.Group;
@@ -39,6 +42,7 @@ export interface BuiltHistoricalScene {
   setLayerVisible?: (layer: 'contours' | 'routes', visible: boolean) => void;
   setHistoricalLayerVisible?: (layerId: string, visible: boolean) => void;
   setHighlightedLayer?: (layerId: string | null) => void;
+  setSelectedHotspot?: (hotspotId: string | null) => void;
   onStageChange?: (stageIndex: number) => void;
   update?: (elapsed: number, stageIndex: number, isPlaying: boolean, speed: number) => void;
 }
@@ -58,10 +62,13 @@ export function buildHistorical3DScene(
     case 'egypt_giza':
       return buildEgyptGizaScene(mats, segs);
     case 'greece_parthenon':
-    case 'rome_colosseum':
-    case 'india_sanchi':
-    case 'mesopotamia_ziggurat':
       return buildParthenonScene(mats, segs);
+    case 'rome_colosseum':
+      return buildRomeColosseumScene(mats, segs);
+    case 'india_sanchi':
+      return buildIndiaSanchiScene(mats, segs);
+    case 'mesopotamia_ziggurat':
+      return buildMesopotamiaZigguratScene(mats, segs);
     case 'china_great_wall':
       return buildGreatWallScene(mats, segs);
     case 'my_son_champa':
@@ -85,7 +92,7 @@ export function buildHistorical3DScene(
     case 'spring_1975_sandtable':
       return buildSpring1975Sandtable(mats, segs);
     case 'un_asean_exhibition':
-      return buildUnAseanExhibitionScene(mats);
+      return buildUnAseanMuseum3DScene(mats);
     case 'ho_chi_minh_gallery':
       return buildHoChiMinhGalleryScene(mats, segs);
   }

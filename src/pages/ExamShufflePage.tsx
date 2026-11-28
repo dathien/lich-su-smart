@@ -3,6 +3,7 @@ import { Archive, CheckCircle2, FileText, ShieldCheck, Shuffle } from 'lucide-re
 import { ExamGenerator, ExamShuffleEngine, MatrixEngine, QuestionBankEngine } from '../engines/assessmentEngines';
 import { ExportEngine } from '../engines/exportEngine';
 import { SafeRichHtml } from '../questions/htmlSanitizer';
+import { shouldUseSingleColumnOptions } from '../questions/questionDisplayUtils';
 import { db } from '../storage/db';
 import type { ExamDocument, ShuffledExamVariant } from '../types/history';
 
@@ -28,7 +29,7 @@ export function ExamShufflePage() {
         const bank = await QuestionBankEngine.getAllQuestions();
         const defaultMatrix = MatrixEngine.createDefaultMatrix(12, 'tot_nghiep');
         const { exam } = ExamGenerator.generateFromMatrix(defaultMatrix, bank, {
-          title: 'Đề luyện thi Tốt nghiệp THPT môn Lịch sử (Chuẩn 2025 – 2026)',
+          title: 'Đề luyện thi Tốt nghiệp THPT môn Lịch sử',
           schoolName: 'TRƯỜNG THPT',
           departmentName: 'SỞ GIÁO DỤC VÀ ĐÀO TẠO',
           schoolYear: '2025 – 2026',
@@ -73,27 +74,24 @@ export function ExamShufflePage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-          Đảo đề chuyên sâu theo seed cố định · Khóa đáp án theo ID phương án & Bảo toàn ngữ liệu
-        </p>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
-          Trộn đề thi thông minh & Bảng đối chiếu kiểm chứng (2 – 100 mã đề)
+      <header className="bg-white border border-stone-200/90 rounded-2xl p-6 space-y-1.5">
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] tracking-tight leading-tight">
+          TRỘN ĐỀ THI LỊCH SỬ
         </h1>
-        <p className="text-[15px] text-slate-600 mt-1">
-          Tự động giữ liền mạch các nhóm câu chung tư liệu, khóa phương án phụ thuộc vị trí (“Cả A và B”, “Tất cả đều đúng”), kiểm chứng đối chiếu đáp án 100% và xuất trọn bộ ZIP.
+        <p className="text-base text-slate-600">
+          Tạo từ 2 đến 100 mã đề tự động, giữ nguyên tư liệu dẫn và đối chiếu đáp án chuẩn xác.
         </p>
-      </div>
+      </header>
 
       {/* Configuration Panel */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
+      <section className="bg-white border border-stone-200/90 rounded-2xl p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="lg:col-span-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn đề gốc để trộn</label>
+            <label className="block text-[15px] font-semibold text-slate-700 mb-1.5">Chọn đề gốc để trộn</label>
             <select
               value={selectedExam?.id ?? ''}
               onChange={(e) => setSelectedExamId(e.target.value)}
-              className="w-full mt-1 px-3 py-2.5 rounded-lg border border-stone-300 text-sm bg-white"
+              className="w-full min-h-[46px] px-3.5 rounded-xl border border-stone-300 text-base bg-white text-[#15294B]"
             >
               {exams.map((ex) => (
                 <option key={ex.id} value={ex.id}>
@@ -104,66 +102,66 @@ export function ExamShufflePage() {
           </div>
 
           <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Số mã đề (2–100)</label>
+            <label className="block text-[15px] font-semibold text-slate-700 mb-1.5">Số mã đề (2–100)</label>
             <input
               type="number"
               min={2}
               max={100}
               value={variantCount}
               onChange={(e) => setVariantCount(Math.max(2, Math.min(100, Number(e.target.value))))}
-              className="w-full mt-1 px-3 py-2.5 rounded-lg border border-stone-300 text-sm tabular-nums font-bold"
+              className="w-full min-h-[46px] px-3.5 rounded-xl border border-stone-300 text-base tabular-nums font-bold text-[#15294B]"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Mã bắt đầu</label>
+              <label className="block text-[15px] font-semibold text-slate-700 mb-1.5">Mã bắt đầu</label>
               <input
                 type="number"
                 value={startCode}
                 onChange={(e) => setStartCode(Number(e.target.value))}
-                className="w-full mt-1 px-3 py-2.5 rounded-lg border border-stone-300 text-sm tabular-nums"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-stone-300 text-base tabular-nums"
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Seed trộn</label>
+              <label className="block text-[15px] font-semibold text-slate-700 mb-1.5">Mã cố định</label>
               <input
                 type="number"
                 value={seed}
                 onChange={(e) => setSeed(Number(e.target.value))}
-                className="w-full mt-1 px-3 py-2.5 rounded-lg border border-stone-300 text-sm tabular-nums"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-stone-300 text-base tabular-nums"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 text-sm text-slate-700 pt-1">
-          <label className="flex items-center gap-2 cursor-pointer">
+        <div className="flex flex-wrap items-center gap-6 text-[15px] text-slate-800 pt-1">
+          <label className="flex items-center gap-2.5 cursor-pointer min-h-[40px]">
             <input
               type="checkbox"
               checked={shuffleQuestionOrder}
               onChange={(e) => setShuffleQuestionOrder(e.target.checked)}
-              className="accent-[#15294B]"
+              className="w-5 h-5 accent-[#15294B]"
             />
-            Trộn thứ tự câu hỏi trong từng phần (giữ nguyên nhóm chung tư liệu)
+            Trộn thứ tự câu hỏi (giữ nguyên nhóm chung tư liệu)
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex items-center gap-2.5 cursor-pointer min-h-[40px]">
             <input
               type="checkbox"
               checked={shuffleMcqOptions}
               onChange={(e) => setShuffleMcqOptions(e.target.checked)}
-              className="accent-[#15294B]"
+              className="w-5 h-5 accent-[#15294B]"
             />
-            Hoán vị phương án A, B, C, D & cập nhật đáp án theo ID phương án
+            Hoán vị phương án A, B, C, D và tự cập nhật đáp án
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex items-center gap-2.5 cursor-pointer min-h-[40px]">
             <input
               type="checkbox"
               checked={shuffleTfStatements}
               onChange={(e) => setShuffleTfStatements(e.target.checked)}
-              className="accent-[#15294B]"
+              className="w-5 h-5 accent-[#15294B]"
             />
-            Hoán vị các ý a, b, c, d trong câu Đúng/Sai
+            Hoán vị các ý a, b, c, d trong câu Đúng – Sai
           </label>
         </div>
 
@@ -171,10 +169,10 @@ export function ExamShufflePage() {
           <button
             type="button"
             onClick={handleShuffle}
-            className="h-11 px-5 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white font-semibold text-sm flex items-center gap-2 cursor-pointer"
+            className="min-h-[46px] px-6 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white font-semibold text-base flex items-center gap-2 cursor-pointer"
           >
-            <Shuffle className="w-4 h-4 text-[#E5C57B]" />
-            Thực hiện trộn {variantCount} mã đề
+            <Shuffle className="w-5 h-5 text-[#E8CB91]" />
+            Trộn {variantCount} mã đề
           </button>
 
           {variants.length > 0 && (
@@ -182,29 +180,29 @@ export function ExamShufflePage() {
               type="button"
               disabled={exporting}
               onClick={handleExportZip}
-              className="h-11 px-5 rounded-xl bg-[#A67C37] hover:bg-[#8f6829] text-white font-semibold text-sm flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+              className="min-h-[46px] px-6 rounded-xl bg-[#B4883E] hover:bg-[#9b7330] text-white font-semibold text-base flex items-center gap-2 disabled:opacity-60 cursor-pointer"
             >
-              <Archive className="w-4 h-4" />
-              {exporting ? 'Đang đóng gói ZIP...' : `Tải trọn bộ ${variants.length} mã đề + Đáp án & Kiểm chứng (.zip)`}
+              <Archive className="w-5 h-5" />
+              {exporting ? 'Đang đóng gói...' : `Tải trọn bộ ${variants.length} mã đề (.zip)`}
             </button>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Results: Answer Comparison Matrix + Verification Comparison Table + Per-Code Preview */}
+      {/* Results */}
       {variants.length > 0 && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#15294B]">
-              Bảng đáp án tổng hợp các mã đề ({variants.length} mã đề)
+          <div className="bg-white border border-stone-200/90 rounded-2xl p-6 space-y-4">
+            <h2 className="text-xl font-bold text-[#15294B]">
+              Bảng đáp án tổng hợp ({variants.length} mã đề)
             </h2>
-            <div className="overflow-x-auto max-h-[340px]">
-              <table className="w-full border-collapse text-xs sm:text-sm tabular-nums">
+            <div className="overflow-x-auto max-h-[360px]">
+              <table className="w-full border-collapse text-[15px] tabular-nums">
                 <thead>
                   <tr className="bg-[#15294B] text-white sticky top-0">
-                    <th className="p-2.5 text-left">Câu</th>
+                    <th className="p-3 text-left">Câu</th>
                     {variants.slice(0, 10).map((v) => (
-                      <th key={v.examCode} className="p-2.5 text-center">
+                      <th key={v.examCode} className="p-3 text-center">
                         Mã {v.examCode}
                       </th>
                     ))}
@@ -213,9 +211,9 @@ export function ExamShufflePage() {
                 <tbody className="divide-y divide-stone-100">
                   {variants[0].answerKey.map((row, rIdx) => (
                     <tr key={rIdx} className="hover:bg-[#FAF8F4]">
-                      <td className="p-2 font-bold text-[#15294B]">Câu {row.questionNumber}</td>
+                      <td className="p-2.5 font-bold text-[#15294B]">Câu {row.questionNumber}</td>
                       {variants.slice(0, 10).map((v) => (
-                        <td key={v.examCode} className="p-2 text-center text-slate-700">
+                        <td key={v.examCode} className="p-2.5 text-center text-slate-800">
                           {v.answerKey[rIdx]?.correctAnswer}
                         </td>
                       ))}
@@ -225,27 +223,26 @@ export function ExamShufflePage() {
               </table>
             </div>
             {variants.length > 10 && (
-              <p className="text-xs text-slate-500">
-                Đang hiển thị nhanh 10 mã đề đầu tiên trên bảng. Toàn bộ {variants.length} mã đề và sheet đối chiếu kiểm chứng có đầy đủ trong tệp Excel khi tải gói ZIP.
+              <p className="text-[15px] text-slate-600">
+                Đang hiển thị 10 mã đề đầu tiên. Toàn bộ {variants.length} mã đề nằm đầy đủ trong gói ZIP khi tải về.
               </p>
             )}
           </div>
 
-          {/* Individual Code Verification & Preview */}
           {activeVariant && selectedExam && (
-            <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
+            <div className="bg-white border border-stone-200/90 rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-[#15294B]">Chọn mã đề kiểm chứng:</span>
+                  <span className="text-base font-bold text-[#15294B]">Chọn mã đề xem:</span>
                   {variants.slice(0, 12).map((v) => (
                     <button
                       key={v.examCode}
                       type="button"
                       onClick={() => setPreviewCode(v.examCode)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums border cursor-pointer ${
+                      className={`min-h-[44px] px-4 rounded-xl text-[15px] font-bold tabular-nums border cursor-pointer ${
                         v.examCode === activeVariant.examCode
                           ? 'bg-[#15294B] text-white border-[#15294B]'
-                          : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
+                          : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
                       }`}
                     >
                       {v.examCode}
@@ -261,9 +258,9 @@ export function ExamShufflePage() {
                         false,
                       )
                     }
-                    className="px-3.5 py-2 rounded-xl border border-stone-200 text-sm font-semibold text-[#15294B] hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl border border-stone-300 text-[15px] font-semibold text-[#15294B] hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
                   >
-                    <FileText className="w-4 h-4 text-[#2A527A]" />
+                    <FileText className="w-4 h-4 text-[#15294B]" />
                     Đề Mã {activeVariant.examCode} (.docx)
                   </button>
                   <button
@@ -275,7 +272,7 @@ export function ExamShufflePage() {
                         questions: activeVariant.questions,
                       })
                     }
-                    className="px-3.5 py-2 rounded-xl border border-stone-200 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl border border-stone-300 text-[15px] font-semibold text-emerald-800 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
                   >
                     <FileText className="w-4 h-4 text-emerald-700" />
                     Đáp án Mã {activeVariant.examCode} (.docx)
@@ -283,69 +280,60 @@ export function ExamShufflePage() {
                 </div>
               </div>
 
-              {/* Verification Status & View Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
-                  <ShieldCheck className="w-5 h-5 text-emerald-700" />
+                <div className="flex items-center gap-2 text-[15px] font-semibold text-emerald-800">
+                  <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0" />
                   {allVerifiedOk
-                    ? `Kiểm chứng Mã ${activeVariant.examCode}: 100% đáp án khớp phương án gốc & nguyên vẹn ngữ liệu dẫn.`
-                    : `Cần rà soát lại một số dòng trong Mã ${activeVariant.examCode}.`}
+                    ? `Mã ${activeVariant.examCode}: Đáp án khớp chính xác 100% với đề gốc.`
+                    : `Cần xem lại một số dòng trong Mã ${activeVariant.examCode}.`}
                 </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setPreviewTab('verify')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                    className={`min-h-[44px] px-4 rounded-xl text-[15px] font-semibold border whitespace-nowrap cursor-pointer ${
                       previewTab === 'verify'
                         ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-white text-slate-700 border-stone-200'
+                        : 'bg-white text-[#15294B] border-stone-200'
                     }`}
                   >
-                    Bảng đối chiếu kiểm chứng
+                    Bảng đối chiếu đáp án
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewTab('questions')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                    className={`min-h-[44px] px-4 rounded-xl text-[15px] font-semibold border whitespace-nowrap cursor-pointer ${
                       previewTab === 'questions'
                         ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-white text-slate-700 border-stone-200'
+                        : 'bg-white text-[#15294B] border-stone-200'
                     }`}
                   >
-                    Xem nội dung Mã {activeVariant.examCode}
+                    Nội dung Mã {activeVariant.examCode}
                   </button>
                 </div>
               </div>
 
               {previewTab === 'verify' && activeVariant.verificationRows ? (
                 <div className="overflow-x-auto max-h-[420px]">
-                  <table className="w-full border-collapse text-xs sm:text-sm tabular-nums">
+                  <table className="w-full border-collapse text-[15px] tabular-nums">
                     <thead>
-                      <tr className="bg-slate-100 text-slate-800 sticky top-0">
-                        <th className="p-2.5 text-left">Câu mới (Mã {activeVariant.examCode})</th>
-                        <th className="p-2.5 text-left">Câu gốc</th>
-                        <th className="p-2.5 text-left">Mã câu hỏi</th>
-                        <th className="p-2.5 text-center">Đáp án gốc</th>
-                        <th className="p-2.5 text-center">Đáp án sau trộn</th>
-                        <th className="p-2.5 text-center">Tư liệu nguyên vẹn</th>
-                        <th className="p-2.5 text-center">Khớp đáp án</th>
+                      <tr className="bg-stone-100 text-[#15294B] sticky top-0">
+                        <th className="p-3 text-left">Câu mới (Mã {activeVariant.examCode})</th>
+                        <th className="p-3 text-left">Câu gốc</th>
+                        <th className="p-3 text-center">Đáp án gốc</th>
+                        <th className="p-3 text-center">Đáp án sau trộn</th>
+                        <th className="p-3 text-center">Kết quả đối chiếu</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100">
                       {activeVariant.verificationRows.map((row) => (
                         <tr key={row.questionNumber} className="hover:bg-[#FAF8F4]">
-                          <td className="p-2.5 font-bold text-[#15294B]">Câu {row.questionNumber}</td>
-                          <td className="p-2.5 text-slate-700">Câu {row.originalQuestionNumber}</td>
-                          <td className="p-2.5 font-mono text-xs text-slate-700">{row.originalCode}</td>
-                          <td className="p-2.5 text-center text-slate-600">{row.originalAnswer}</td>
-                          <td className="p-2.5 text-center font-bold text-[#15294B]">{row.shuffledAnswer}</td>
-                          <td className="p-2.5 text-center">
-                            <span className={row.stimulusIntact ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'}>
-                              {row.stimulusIntact ? 'Đạt' : 'Lỗi'}
-                            </span>
-                          </td>
-                          <td className="p-2.5 text-center">
-                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                          <td className="p-3 font-bold text-[#15294B]">Câu {row.questionNumber}</td>
+                          <td className="p-3 text-slate-700">Câu {row.originalQuestionNumber}</td>
+                          <td className="p-3 text-center text-slate-600">{row.originalAnswer}</td>
+                          <td className="p-3 text-center font-bold text-[#15294B]">{row.shuffledAnswer}</td>
+                          <td className="p-3 text-center">
+                            <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
                               <CheckCircle2 className="w-4 h-4" /> {row.answerIntegrityOk ? 'Khớp 100%' : 'Sai lệch'}
                             </span>
                           </td>
@@ -355,38 +343,41 @@ export function ExamShufflePage() {
                   </table>
                 </div>
               ) : (
-                <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
-                  {activeVariant.questions.map((q, idx) => (
-                    <div key={q.id + idx} className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[16px] space-y-2">
-                      {(q.sourcePassage || q.sourcePassageHtml) && (
-                        <div className="text-sm italic text-slate-700 bg-white border border-stone-200 rounded-lg p-3">
-                          <SafeRichHtml html={q.sourcePassageHtml} fallbackText={q.sourcePassage} />
+                <div className="space-y-4 max-h-[520px] overflow-y-auto pr-1">
+                  {activeVariant.questions.map((q, idx) => {
+                    const singleCol = shouldUseSingleColumnOptions(q.options);
+                    return (
+                      <div key={q.id + idx} className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-2.5">
+                        {(q.sourcePassage || q.sourcePassageHtml) && (
+                          <div className="text-[16px] italic text-slate-800 bg-white border border-stone-200 rounded-xl p-4">
+                            <SafeRichHtml html={q.sourcePassageHtml} fallbackText={q.sourcePassage} />
+                          </div>
+                        )}
+                        <div className="text-[18px] font-semibold text-[#15294B] leading-relaxed">
+                          <span className="mr-1.5">Câu {idx + 1}.</span>
+                          <SafeRichHtml html={q.contentHtml} fallbackText={q.content} className="inline" />
                         </div>
-                      )}
-                      <div className="font-bold text-[#15294B]">
-                        <span className="mr-1.5">Câu {idx + 1}.</span>
-                        <SafeRichHtml html={q.contentHtml} fallbackText={q.content} className="inline" />
+                        {q.options && (
+                          <div className={`grid gap-2 pl-2 text-[16px] sm:text-[17px] text-slate-800 ${singleCol ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                            {q.options.map((o) => (
+                              <div key={o.key} className={o.key === q.correctOption ? 'font-semibold text-emerald-800' : ''}>
+                                <strong>{o.key}.</strong> <SafeRichHtml html={o.html} fallbackText={o.text} className="inline" />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {q.statements && (
+                          <div className="space-y-1.5 pl-2 text-[16px] sm:text-[17px] text-slate-800">
+                            {q.statements.map((st) => (
+                              <p key={st.key}>
+                                <strong>{st.key})</strong> {st.text} ({st.isTrue ? 'Đúng' : 'Sai'})
+                              </p>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      {q.options && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-2 text-slate-700">
-                          {q.options.map((o) => (
-                            <div key={o.key} className={o.key === q.correctOption ? 'font-semibold text-emerald-800' : ''}>
-                              <strong>{o.key}.</strong> <SafeRichHtml html={o.html} fallbackText={o.text} className="inline" />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {q.statements && (
-                        <div className="space-y-1 pl-2 text-slate-700">
-                          {q.statements.map((st) => (
-                            <p key={st.key}>
-                              <strong>{st.key})</strong> {st.text} ({st.isTrue ? 'Đ' : 'S'})
-                            </p>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -396,4 +387,3 @@ export function ExamShufflePage() {
     </div>
   );
 }
-

@@ -681,3 +681,151 @@ export function buildParthenonScene(mats: MaterialLibrary, segs: number): BuiltH
     },
   };
 }
+
+/** Đấu trường La Mã (Colosseum) — Multi-tier elliptical travertine arches & arena */
+export function buildRomeColosseumScene(mats: MaterialLibrary, segs: number): BuiltHistoricalScene {
+  const root = new THREE.Group();
+  const terrain = createNaturalTerrain('heritage_courtyard', segs);
+  root.add(terrain.group);
+
+  const travertine = mats.getStoneMasonry('sandstone', [4, 2]);
+  const arenaSand = mats.getSimplePBR('arena_sand', '#d9c39b', 0.92);
+
+  const arena = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.14, 36), arenaSand);
+  arena.scale.set(1.22, 1, 0.88);
+  arena.position.y = 0.08;
+  arena.receiveShadow = true;
+  root.add(arena);
+
+  // 3 stepped elliptical colonnade tiers
+  const pillarsPerRing = 28;
+  for (let tier = 0; tier < 3; tier++) {
+    const ry = 0.55 + tier * 0.85;
+    const rx = 3.55 + tier * 0.16;
+    const rz = 2.65 + tier * 0.14;
+    for (let i = 0; i < pillarsPerRing; i++) {
+      // Authentic preserved south/north profile: outer upper tier partially open
+      if (tier === 2 && i > 17) continue;
+      const a = (i / pillarsPerRing) * Math.PI * 2;
+      const px = Math.cos(a) * rx;
+      const pz = Math.sin(a) * rz;
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.78, 0.36), travertine);
+      pier.position.set(px, ry, pz);
+      pier.rotation.y = -a;
+      pier.castShadow = true;
+      root.add(pier);
+    }
+    const cornice = new THREE.Mesh(new THREE.TorusGeometry(rx, 0.16, 8, 44), travertine);
+    cornice.rotation.x = Math.PI / 2;
+    cornice.scale.set(1, rz / rx, 1);
+    cornice.position.y = ry + 0.42;
+    root.add(cornice);
+  }
+
+  return {
+    root,
+    environmentPreset: 'daylight_heritage',
+    heightAt: terrain.heightAt,
+    contourLines: terrain.contourLines,
+  };
+}
+
+/** Đại Bảo tháp Sanchi (Ấn Độ cổ đại) — Hemispherical Anda dome, Medhi terrace & 4 Torana gateways */
+export function buildIndiaSanchiScene(mats: MaterialLibrary, segs: number): BuiltHistoricalScene {
+  const root = new THREE.Group();
+  const terrain = createNaturalTerrain('heritage_courtyard', segs);
+  root.add(terrain.group);
+
+  const sandstone = mats.getStoneMasonry('sandstone', [3, 2]);
+  const gold = mats.getGoldApex();
+
+  const medhi = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.35, 0.65, 36), sandstone);
+  medhi.position.y = 0.325;
+  medhi.castShadow = true;
+  medhi.receiveShadow = true;
+  root.add(medhi);
+
+  const anda = new THREE.Mesh(
+    new THREE.SphereGeometry(2.75, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2),
+    sandstone,
+  );
+  anda.position.y = 0.65;
+  anda.castShadow = true;
+  root.add(anda);
+
+  const harmika = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.95), sandstone);
+  harmika.position.y = 3.45;
+  const yashti = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 10), gold);
+  yashti.position.y = 3.95;
+  root.add(harmika, yashti);
+  [0.42, 0.34, 0.26].forEach((r, idx) => {
+    const ch = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.05, 18), gold);
+    ch.position.y = 3.85 + idx * 0.2;
+    root.add(ch);
+  });
+
+  // 4 Cardinal Torana stone gateways
+  [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].forEach((ang) => {
+    const g = new THREE.Group();
+    g.rotation.y = ang;
+    g.position.set(Math.sin(ang) * 3.85, 0, Math.cos(ang) * 3.85);
+    const pL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 0.22), sandstone);
+    pL.position.set(-0.55, 1.1, 0);
+    const pR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 0.22), sandstone);
+    pR.position.set(0.55, 1.1, 0);
+    g.add(pL, pR);
+    [1.65, 1.98, 2.3].forEach((by) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.18), sandstone);
+      bar.position.set(0, by, 0);
+      g.add(bar);
+    });
+    root.add(g);
+  });
+
+  return {
+    root,
+    environmentPreset: 'daylight_heritage',
+    heightAt: terrain.heightAt,
+    contourLines: terrain.contourLines,
+  };
+}
+
+/** Đền tháp Ziggurat thành bang Ur (Văn minh Lưỡng Hà cổ đại) */
+export function buildMesopotamiaZigguratScene(mats: MaterialLibrary, segs: number): BuiltHistoricalScene {
+  const root = new THREE.Group();
+  const terrain = createNaturalTerrain('giza_desert', segs);
+  root.add(terrain.group);
+
+  const mudBrick = mats.getStoneMasonry('sandstone', [4, 2]);
+  const levels = [
+    { w: 6.4, d: 4.8, h: 1.25, y: 0.625 },
+    { w: 4.5, d: 3.4, h: 1.05, y: 1.775 },
+    { w: 2.8, d: 2.1, h: 0.85, y: 2.725 },
+  ];
+  levels.forEach((lv) => {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(lv.w, lv.h, lv.d), mudBrick);
+    box.position.y = lv.y;
+    box.castShadow = true;
+    box.receiveShadow = true;
+    root.add(box);
+  });
+
+  // Top shrine of Nanna
+  const shrine = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.72, 1.1), mats.getSimplePBR('ur_shrine', '#2563EB', 0.5));
+  shrine.position.y = 3.5;
+  shrine.castShadow = true;
+  root.add(shrine);
+
+  // Triple monumental front staircases
+  const centerStair = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.25, 3.2), mudBrick);
+  centerStair.position.set(0, 0.88, 3.3);
+  centerStair.rotation.x = 0.48;
+  root.add(centerStair);
+
+  return {
+    root,
+    environmentPreset: 'desert',
+    heightAt: terrain.heightAt,
+    contourLines: terrain.contourLines,
+  };
+}

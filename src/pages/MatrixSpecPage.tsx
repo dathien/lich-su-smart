@@ -33,35 +33,35 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
 
   const applyTemplate = (grade: GradeLevel, mode: 'tot_nghiep' | 'dinh_ki') => {
     setMatrix(MatrixEngine.createDefaultMatrix(grade, mode));
+    setLinkedExam(undefined);
     setSavedNotice(null);
   };
 
   const handleSave = async () => {
     await db.matrices.put(matrix);
-    setSavedNotice('Đã lưu Ma trận & Bản đặc tả vào IndexedDB. Bạn có thể chuyển sang mục Tạo đề để sinh đề tự động từ ma trận này.');
+    setSavedNotice('Đã lưu Ma trận và Bản đặc tả. Thầy cô có thể chuyển sang mục Tạo đề để sinh đề ngay.');
   };
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
-            Chuẩn Công văn 7991/BGDĐT-GDTrH & Cấu trúc TN THPT 2025 – 2026
-          </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
-            Xây dựng Ma trận & Bản đặc tả Đề kiểm tra
+      <header className="bg-white border border-stone-200/90 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] tracking-tight leading-tight">
+            MA TRẬN VÀ BẢN ĐẶC TẢ ĐỀ THI
           </h1>
-          <p className="text-[15px] text-slate-600 mt-1">
-            Đồng bộ 2 chiều giữa Ma trận và Bản đặc tả; tách bạch rõ số câu Đúng/Sai với số ý nhận định theo thang điểm phi tuyến của Bộ GD&ĐT.
+          <p className="text-base text-slate-600">
+            Thiết lập cấu trúc đề kiểm tra chuẩn Công văn 7991 và Tốt nghiệp THPT, đồng bộ tự động hai chiều.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setTab('matrix')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border ${
-              tab === 'matrix' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+            className={`min-h-[44px] px-5 rounded-xl text-base font-semibold border whitespace-nowrap cursor-pointer ${
+              tab === 'matrix'
+                ? 'bg-[#15294B] text-white border-[#15294B]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
             }`}
           >
             Ma trận đề thi
@@ -69,53 +69,54 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
           <button
             type="button"
             onClick={() => setTab('specification')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border ${
-              tab === 'specification' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+            className={`min-h-[44px] px-5 rounded-xl text-base font-semibold border whitespace-nowrap cursor-pointer ${
+              tab === 'specification'
+                ? 'bg-[#15294B] text-white border-[#15294B]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
             }`}
           >
-            Bản đặc tả (Đồng bộ)
+            Bản đặc tả
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Templates & Actions Bar */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Templates & Actions */}
+      <div className="bg-white border border-stone-200/90 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Mẫu chuẩn:</span>
           <button
             type="button"
             onClick={() => applyTemplate(12, 'tot_nghiep')}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#A67C37] text-[#15294B]"
+            className="min-h-[44px] px-4 rounded-xl text-[15px] font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#B4883E] text-[#15294B] cursor-pointer"
           >
-            TN THPT 12 (50p – 24 MCQ + 4 Đ/S)
+            TN THPT lớp 12
           </button>
           <button
             type="button"
             onClick={() => applyTemplate(12, 'dinh_ki')}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#A67C37] text-[#15294B]"
+            className="min-h-[44px] px-4 rounded-xl text-[15px] font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#B4883E] text-[#15294B] cursor-pointer"
           >
-            Định kì Lớp 12 (CV 7991)
+            Định kì lớp 12
           </button>
           <button
             type="button"
             onClick={() => applyTemplate(11, 'dinh_ki')}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#A67C37] text-[#15294B]"
+            className="min-h-[44px] px-4 rounded-xl text-[15px] font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#B4883E] text-[#15294B] cursor-pointer"
           >
-            Định kì Lớp 11
+            Định kì lớp 11
           </button>
           <button
             type="button"
             onClick={() => applyTemplate(10, 'dinh_ki')}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#A67C37] text-[#15294B]"
+            className="min-h-[44px] px-4 rounded-xl text-[15px] font-semibold bg-[#FAF8F4] border border-stone-200 hover:border-[#B4883E] text-[#15294B] cursor-pointer"
           >
-            Định kì Lớp 10
+            Định kì lớp 10
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {savedExams.length > 0 && (
-            <div className="inline-flex items-center gap-1.5">
-              <RefreshCw className="w-4 h-4 text-[#A67C37]" />
+            <div className="inline-flex items-center gap-2">
+              <RefreshCw className="w-4 h-4 text-[#B4883E]" />
               <select
                 aria-label="Đồng bộ từ đề thi đã lưu"
                 value={linkedExam?.id ?? ''}
@@ -124,15 +125,15 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
                   setLinkedExam(found);
                   if (found) {
                     setMatrix(MatrixEngine.syncMatrixFromExam(found));
-                    setSavedNotice(`Đã đồng bộ Ma trận & Bản đặc tả trực tiếp từ đề "${found.title}" (${found.questions.length} câu).`);
+                    setSavedNotice(`Đã đồng bộ Ma trận và Bản đặc tả từ đề "${found.title}".`);
                   }
                 }}
-                className="h-10 rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium text-[#15294B] max-w-[230px]"
+                className="min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-[15px] font-medium text-[#15294B] max-w-[230px]"
               >
                 <option value="">Đồng bộ từ Đề đã lưu...</option>
                 {savedExams.map((ex) => (
                   <option key={ex.id} value={ex.id}>
-                    [L{ex.grade}] {ex.title}
+                    [Lớp {ex.grade}] {ex.title}
                   </option>
                 ))}
               </select>
@@ -141,31 +142,31 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
           <button
             type="button"
             onClick={handleSave}
-            className="px-3.5 py-2 rounded-xl bg-[#15294B] text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold flex items-center gap-2 cursor-pointer"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-4 h-4 text-[#E8CB91]" />
             Lưu ma trận
           </button>
           <button
             type="button"
             onClick={() => ExportEngine.exportMatrixWord(matrix)}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl border border-stone-300 bg-white text-[#15294B] text-[15px] font-semibold hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
           >
-            <FileText className="w-4 h-4 text-[#2A527A]" />
+            <FileText className="w-4 h-4 text-[#15294B]" />
             Ma trận Word
           </button>
           <button
             type="button"
             onClick={() => ExportEngine.exportSpecificationWord(matrix, linkedExam)}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl border border-stone-300 bg-white text-[#15294B] text-[15px] font-semibold hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
           >
-            <FileText className="w-4 h-4 text-[#A67C37]" />
+            <FileText className="w-4 h-4 text-[#B4883E]" />
             Đặc tả Word
           </button>
           <button
             type="button"
             onClick={() => ExportEngine.exportMatrixExcel(matrix, linkedExam)}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:bg-stone-50 flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl border border-stone-300 bg-white text-[#15294B] text-[15px] font-semibold hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
             Xuất Excel
@@ -173,95 +174,87 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
         </div>
       </div>
 
-      {/* Live Summary Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Tổng điểm hiện tại</p>
-          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-0.5">
-            {summary.totalPoints} / {matrix.totalPoints}đ
+      {/* 4 Clean Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white border border-stone-200/90 rounded-2xl p-5">
+          <p className="text-[15px] text-slate-600">Tổng điểm hiện tại</p>
+          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-1">
+            {summary.totalPoints} / {matrix.totalPoints} điểm
           </p>
         </div>
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Phần I (MCQ)</p>
-          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-0.5">
-            {summary.totalMcq} câu <span className="text-sm font-normal text-slate-500">({summary.totalMcqPoints}đ)</span>
+        <div className="bg-white border border-stone-200/90 rounded-2xl p-5">
+          <p className="text-[15px] text-slate-600">Trắc nghiệm 4 lựa chọn</p>
+          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-1">
+            {summary.totalMcq} câu <span className="text-base font-normal text-slate-500">({summary.totalMcqPoints}đ)</span>
           </p>
         </div>
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Phần II (Đúng/Sai)</p>
-          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-0.5">
-            {summary.tfQuestions} câu <span className="text-sm font-normal text-slate-500">({summary.totalTfStmts} ý · {summary.totalTfPoints}đ)</span>
+        <div className="bg-white border border-stone-200/90 rounded-2xl p-5">
+          <p className="text-[15px] text-slate-600">Đúng – Sai &amp; Tự luận</p>
+          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-1">
+            {summary.tfQuestions} Đ/S · {summary.essayCount} TL
           </p>
         </div>
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Phần III (Tự luận)</p>
-          <p className="text-2xl font-bold text-[#15294B] tabular-nums mt-0.5">
-            {summary.essayCount} câu <span className="text-sm font-normal text-slate-500">({summary.essayPoints}đ)</span>
-          </p>
-        </div>
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Tỉ lệ NB – TH – VD</p>
-          <p className="text-xl font-bold text-[#A67C37] tabular-nums mt-1">
+        <div className="bg-white border border-stone-200/90 rounded-2xl p-5">
+          <p className="text-[15px] text-slate-600">Tỉ lệ NB – TH – VD</p>
+          <p className="text-2xl font-bold text-[#B4883E] tabular-nums mt-1">
             {summary.nbPercent}% – {summary.thPercent}% – {summary.vdPercent}%
           </p>
         </div>
       </div>
 
       {summary.warnings.length > 0 && (
-        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-sm text-amber-900">
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5 text-[15px] text-amber-950">
           {summary.warnings.map((w, i) => (
             <p key={i} className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" /> {w}
+              <AlertCircle className="w-5 h-5 shrink-0 text-amber-700" /> {w}
             </p>
           ))}
         </div>
       )}
 
       {savedNotice && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-[15px] text-emerald-950 flex flex-wrap items-center justify-between gap-2">
           <span>{savedNotice}</span>
           <button
             type="button"
             onClick={() => navigate('exam-builder')}
-            className="font-bold text-[#15294B] hover:underline flex items-center gap-1"
+            className="font-bold text-[#15294B] hover:underline flex items-center gap-1 cursor-pointer"
           >
             Mở trình Tạo đề ngay <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Scoring Convention & Policy Reference */}
-      <div className="bg-[#FAF8F4] border border-stone-200 rounded-xl p-4 text-sm text-slate-700 space-y-1">
+      <div className="bg-[#FAF8F4] border border-stone-200 rounded-xl p-4 text-[15px] text-slate-700 space-y-1">
         <p className="font-bold text-[#15294B]">
-          Căn cứ văn bản: {policy.documentName} ({policy.documentNumber})
+          Căn cứ: {policy.documentName} ({policy.documentNumber})
         </p>
         <p>{matrix.scoringConventionNote}</p>
       </div>
 
-      {/* Editable Matrix Table OR Synchronized Specification Table */}
       {tab === 'matrix' ? (
-        <div className="bg-white border border-stone-200 rounded-2xl overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+        <div className="bg-white border border-stone-200/90 rounded-2xl overflow-x-auto">
+          <table className="w-full border-collapse text-[15px]">
             <thead>
-              <tr className="bg-[#15294B] text-white text-xs">
-                <th className="p-3 text-left">Chủ đề / Đơn vị kiến thức</th>
-                <th className="p-2 text-center">MCQ NB</th>
-                <th className="p-2 text-center">MCQ TH</th>
-                <th className="p-2 text-center">MCQ VD</th>
-                <th className="p-2 text-center bg-[#2A527A]">Số câu Đ/S</th>
-                <th className="p-2 text-center bg-[#2A527A]">Ý Đ/S NB</th>
-                <th className="p-2 text-center bg-[#2A527A]">Ý Đ/S TH</th>
-                <th className="p-2 text-center bg-[#2A527A]">Ý Đ/S VD</th>
-                <th className="p-2 text-center">TL (VD)</th>
-                <th className="p-2 text-center">Điểm TL</th>
+              <tr className="bg-[#15294B] text-white text-sm">
+                <th className="p-3.5 text-left">Chủ đề / Đơn vị kiến thức</th>
+                <th className="p-2.5 text-center">TN NB</th>
+                <th className="p-2.5 text-center">TN TH</th>
+                <th className="p-2.5 text-center">TN VD</th>
+                <th className="p-2.5 text-center bg-[#233d6b]">Số câu Đ/S</th>
+                <th className="p-2.5 text-center bg-[#233d6b]">Ý NB</th>
+                <th className="p-2.5 text-center bg-[#233d6b]">Ý TH</th>
+                <th className="p-2.5 text-center bg-[#233d6b]">Ý VD</th>
+                <th className="p-2.5 text-center">Tự luận</th>
+                <th className="p-2.5 text-center">Điểm TL</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200">
               {matrix.rows.map((r) => (
                 <tr key={r.id} className="hover:bg-[#FAF8F4]/70">
-                  <td className="p-3 min-w-[240px]">
-                    <p className="font-bold text-[#15294B]">{r.themeTitle}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{r.knowledgeUnit}</p>
+                  <td className="p-3.5 min-w-[240px]">
+                    <p className="font-semibold text-[#15294B]">{r.themeTitle}</p>
+                    <p className="text-sm text-slate-600 mt-0.5">{r.knowledgeUnit}</p>
                   </td>
                   {(['mcqNB', 'mcqTH', 'mcqVD', 'tfQuestionCount', 'tfStmtNB', 'tfStmtTH', 'tfStmtVD', 'essayVD', 'essayPoints'] as const).map(
                     (field) => (
@@ -272,7 +265,7 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
                           step={field === 'essayPoints' ? 0.5 : 1}
                           value={r[field]}
                           onChange={(e) => updateRow(r.id, field, Math.max(0, Number(e.target.value)))}
-                          className="w-14 text-center py-1 rounded border border-stone-300 tabular-nums font-semibold"
+                          className="w-16 min-h-[40px] text-center rounded-lg border border-stone-300 tabular-nums font-semibold"
                         />
                       </td>
                     ),
@@ -280,57 +273,57 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
                 </tr>
               ))}
               <tr className="bg-[#FAF8F4] font-bold text-[#15294B] tabular-nums">
-                <td className="p-3">TỔNG CỘNG TOÀN ĐỀ</td>
-                <td className="p-2 text-center">{summary.mcqNB}</td>
-                <td className="p-2 text-center">{summary.mcqTH}</td>
-                <td className="p-2 text-center">{summary.mcqVD}</td>
-                <td className="p-2 text-center">{summary.tfQuestions} câu</td>
-                <td className="p-2 text-center">{summary.tfStmtNB}</td>
-                <td className="p-2 text-center">{summary.tfStmtTH}</td>
-                <td className="p-2 text-center">{summary.tfStmtVD}</td>
-                <td className="p-2 text-center">{summary.essayCount}</td>
-                <td className="p-2 text-center">{summary.essayPoints}đ</td>
+                <td className="p-3.5">TỔNG CỘNG</td>
+                <td className="p-2.5 text-center">{summary.mcqNB}</td>
+                <td className="p-2.5 text-center">{summary.mcqTH}</td>
+                <td className="p-2.5 text-center">{summary.mcqVD}</td>
+                <td className="p-2.5 text-center">{summary.tfQuestions} câu</td>
+                <td className="p-2.5 text-center">{summary.tfStmtNB}</td>
+                <td className="p-2.5 text-center">{summary.tfStmtTH}</td>
+                <td className="p-2.5 text-center">{summary.tfStmtVD}</td>
+                <td className="p-2.5 text-center">{summary.essayCount}</td>
+                <td className="p-2.5 text-center">{summary.essayPoints}đ</td>
               </tr>
             </tbody>
           </table>
         </div>
       ) : (
-        <div className="bg-white border border-stone-200 rounded-2xl overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+        <div className="bg-white border border-stone-200/90 rounded-2xl overflow-x-auto">
+          <table className="w-full border-collapse text-[15px]">
             <thead>
-              <tr className="bg-[#15294B] text-white text-xs">
-                <th className="p-3 text-left">TT</th>
-                <th className="p-3 text-left">Chủ đề & Nội dung</th>
-                <th className="p-3 text-left">Yêu cầu cần đạt (GDPT 2018)</th>
-                <th className="p-3 text-left">Năng lực lịch sử</th>
-                <th className="p-3 text-center">MCQ (NB/TH/VD)</th>
-                <th className="p-3 text-center">Đúng/Sai</th>
+              <tr className="bg-[#15294B] text-white text-sm">
+                <th className="p-3.5 text-left">TT</th>
+                <th className="p-3.5 text-left">Chủ đề &amp; Nội dung</th>
+                <th className="p-3.5 text-left">Yêu cầu cần đạt</th>
+                <th className="p-3.5 text-left">Năng lực lịch sử</th>
+                <th className="p-3 text-center">Trắc nghiệm</th>
+                <th className="p-3 text-center">Đúng – Sai</th>
                 <th className="p-3 text-center">Tự luận</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200">
               {specRows.map((s, idx) => (
                 <tr key={s.rowId}>
-                  <td className="p-3 font-bold tabular-nums">{idx + 1}</td>
-                  <td className="p-3 min-w-[200px]">
-                    <p className="font-bold text-[#15294B]">{s.themeTitle}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{s.knowledgeUnit}</p>
+                  <td className="p-3.5 font-bold tabular-nums">{idx + 1}</td>
+                  <td className="p-3.5 min-w-[200px]">
+                    <p className="font-semibold text-[#15294B]">{s.themeTitle}</p>
+                    <p className="text-sm text-slate-600 mt-0.5">{s.knowledgeUnit}</p>
                   </td>
-                  <td className="p-3 min-w-[260px]">
+                  <td className="p-3.5 min-w-[260px]">
                     <textarea
                       rows={2}
                       value={s.learningOutcome}
                       onChange={(e) => updateRow(s.rowId, 'learningOutcome', e.target.value)}
-                      className="w-full p-2 rounded border border-stone-200 text-xs"
+                      className="w-full p-2.5 rounded-lg border border-stone-300 text-sm"
                     />
                   </td>
-                  <td className="p-3 text-xs font-medium text-[#2A527A]">{s.competencyLabel}</td>
+                  <td className="p-3.5 text-sm font-medium text-[#15294B]">{s.competencyLabel}</td>
                   <td className="p-3 text-center tabular-nums font-semibold">
                     {s.mcqNB} / {s.mcqTH} / {s.mcqVD}
                   </td>
                   <td className="p-3 text-center tabular-nums">
                     <span className="font-semibold">{s.tfQuestionCount} câu</span>
-                    <span className="block text-xs text-slate-500">{s.tfStmtBreakdown}</span>
+                    <span className="block text-sm text-slate-500">{s.tfStmtBreakdown}</span>
                   </td>
                   <td className="p-3 text-center tabular-nums">
                     {s.essayCount} câu ({s.essayPoints}đ)
@@ -342,11 +335,11 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
           <div className="p-4 border-t border-stone-100 flex justify-end">
             <button
               type="button"
-              onClick={() => ExportEngine.exportMatrixExcel(matrix)}
-              className="px-4 py-2 rounded-xl bg-[#15294B] text-white text-sm font-semibold flex items-center gap-1.5"
+              onClick={() => ExportEngine.exportMatrixExcel(matrix, linkedExam)}
+              className="min-h-[44px] px-5 rounded-xl bg-[#15294B] text-white text-base font-semibold flex items-center gap-2 cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              Tải Bản đặc tả + Ma trận (.xlsx)
+              <Download className="w-5 h-5 text-[#E8CB91]" />
+              Tải Bản đặc tả và Ma trận (.xlsx)
             </button>
           </div>
         </div>

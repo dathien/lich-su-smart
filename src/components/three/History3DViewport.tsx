@@ -251,6 +251,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
 
       if (resolved.primaryHotspot) {
         setSelectedHotspotId(resolved.primaryHotspot.id);
+        builtSceneRef.current?.setSelectedHotspot?.(resolved.primaryHotspot.id);
         setCompletedHotspots((prev) =>
           prev.includes(resolved.primaryHotspot!.id) ? prev : [...prev, resolved.primaryHotspot!.id],
         );
@@ -313,6 +314,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
       setGuidedTour(false);
       AudioManager.stop();
       setSelectedHotspotId(hs.id);
+      builtSceneRef.current?.setSelectedHotspot?.(hs.id);
       setSelectedLayerId(null);
       setHighlightedLayerId(null);
       setQuizAnswer(null);
@@ -492,7 +494,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
       });
       const ring = new THREE.Mesh(ringGeo, mat);
       ring.position.set(hs.position[0], hs.position[1] + 0.02, hs.position[2]);
-      ring.userData = { hotspotId: hs.id };
+      ring.userData = { hotspotId: hs.id, stage: hs.stage };
       scene.add(ring);
       anchorMeshes.push(ring);
     });
@@ -523,7 +525,14 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
 
       camMgr.update(camera, controls, dt);
 
+      // §6 Strictly hide 3D reticles belonging to inactive zones/stages
+      const activeStageHasScoped = sceneConfig.hotspots.some((hs) => hs.stage === st.stageIndex);
       anchorMeshes.forEach((m, idx) => {
+        const hsStage = m.userData.stage as number | undefined;
+        const isZoneVisible =
+          !activeStageHasScoped || hsStage === undefined || hsStage === st.stageIndex;
+        m.visible = isZoneVisible;
+        if (!isZoneVisible) return;
         const isSel = m.userData.hotspotId === st.selectedHotspotId;
         const scale = isSel ? 1.38 + Math.sin(elapsed * 3.5) * 0.1 : 0.95 + Math.sin(elapsed * 2 + idx) * 0.06;
         m.scale.setScalar(scale);
@@ -546,8 +555,13 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
         const w = host.clientWidth || 720;
         const h = host.clientHeight || 480;
 
+        // §6 Filter projected 3D pins and labels strictly to the active stage/zone
+        const visibleHotspots = activeStageHasScoped
+          ? sceneConfig.hotspots.filter((hs) => hs.stage === undefined || hs.stage === st.stageIndex)
+          : sceneConfig.hotspots;
+
         const pins: ProjectedPin[] = [];
-        sceneConfig.hotspots.forEach((hs, idx) => {
+        visibleHotspots.forEach((hs, idx) => {
           tempVec.set(hs.position[0], hs.position[1], hs.position[2]);
           tempVec.project(camera);
           if (tempVec.z > 1 || tempVec.z < -1) return;
@@ -562,13 +576,13 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
             shortLabel: hs.shortLabel,
             isSelected: hs.id === st.selectedHotspotId,
             isExplored: st.completedHotspots.includes(hs.id),
-            isStageMatch: hs.stage === undefined || hs.stage === st.stageIndex,
+            isStageMatch: true,
           });
         });
         setProjectedPins(pins);
 
         const projected = labelManagerRef.current.project(
-          sceneConfig.hotspots.map((hs, idx) => ({
+          visibleHotspots.map((hs, idx) => ({
             id: hs.id,
             text: hs.shortLabel,
             worldPos: [hs.position[0], hs.position[1] + 0.45, hs.position[2]],
@@ -1412,59 +1426,67 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                   </div>
                 )}
 
-                {/* Hotspot Selector Pills */}
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-                    Các điểm khám phá ({sceneConfig.hotspots.length})
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {sceneConfig.hotspots.map((hs, idx) => {
-                      const done = completedHotspots.includes(hs.id);
-                      const active = hs.id === selectedHotspot?.id;
-                      return (
-                        <button
-                          key={hs.id}
-                          type="button"
-                          onClick={() => selectHotspot(hs)}
-                          className={`px-3 py-2 rounded-lg text-sm font-semibold border transition-colors flex items-center gap-1.5 ${
-                            active
-                              ? 'bg-[#15294B] text-white border-[#15294B]'
-                              : done
-                              ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
-                              : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
-                          }`}
-                        >
-                          <span
-                            className={`w-5 h-5 rounded-full text-xs flex items-center justify-center ${
-                              active
-                                ? 'bg-[#E5C57B] text-[#15294B]'
-                                : done
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-stone-100 text-slate-600'
-                            }`}
-                          >
-                            {done && !active ? '✓' : idx + 1}
-                          </span>
-                          <span>{hs.shortLabel}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                {/* Active-Stage / Active-Zone Scoped Hotspot Selector (§6) */}
+                {(() => {
+                  const hasStageScoped = sceneConfig.hotspots.some((h) => h.stage === stageIndex);
+                  const scopedHotspots = hasStageScoped
+                    ? sceneConfig.hotspots.filter((h) => h.stage === undefined || h.stage === stageIndex)
+                    : sceneConfig.hotspots;
+                  return (
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+                        Điểm khám phá khu vực / giai đoạn hiện tại ({scopedHotspots.length})
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {scopedHotspots.map((hs, idx) => {
+                          const done = completedHotspots.includes(hs.id);
+                          const active = hs.id === selectedHotspot?.id;
+                          return (
+                            <button
+                              key={hs.id}
+                              type="button"
+                              onClick={() => selectHotspot(hs)}
+                              className={`min-h-[44px] px-3.5 py-2 rounded-lg text-[15px] font-semibold border transition-colors flex items-center gap-1.5 ${
+                                active
+                                  ? 'bg-[#15294B] text-white border-[#15294B]'
+                                  : done
+                                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
+                                  : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
+                              }`}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-full text-xs flex items-center justify-center shrink-0 ${
+                                  active
+                                    ? 'bg-[#E5C57B] text-[#15294B]'
+                                    : done
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-stone-100 text-slate-600'
+                                }`}
+                              >
+                                {done && !active ? '✓' : idx + 1}
+                              </span>
+                              <span>{hs.shortLabel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {selectedHotspot && (
                   <div className="bg-white border border-stone-200 rounded-xl p-4 space-y-3">
-                    <h4 className="text-base font-bold text-[#15294B] leading-snug">
+                    <h4 className="text-[18px] font-bold text-[#15294B] leading-snug">
                       {selectedHotspot.title}
                     </h4>
-                    <p className="text-[15px] text-slate-700 leading-relaxed">
+                    <p className="text-[16px] text-slate-700 leading-relaxed">
                       {selectedHotspot.description}
                     </p>
                     <div className="pt-2.5 border-t border-stone-100">
                       <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37] mb-1">
                         Bối cảnh & Ghi chú sử học
                       </p>
-                      <p className="text-sm text-slate-600 leading-relaxed">
+                      <p className="text-[15px] text-slate-600 leading-relaxed">
                         {selectedHotspot.historicalContext}
                       </p>
                     </div>

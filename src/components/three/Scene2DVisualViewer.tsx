@@ -1,417 +1,1102 @@
-import { useEffect, useState } from 'react';
-import { Check, Compass, Layers, Map as MapIcon, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
-import type { HistoricalLayer, Lesson3DHotspot, Scene3DConfig, Scene3DKind } from '../../types/history';
-import type { LayerVisibilityMap } from '../../engines/historicalLayerManager';
-
-import imgDongSon from '../../assets/images/museum_dong_son_drum_1795784435163.jpg';
-import imgGreatWall from '../../assets/images/plate_great_wall_1795791730149.jpg';
-import imgGiza from '../../assets/images/plate_giza_pyramids_1795791731644.jpg';
-import imgChiLang from '../../assets/images/plate_chi_lang_pass_1795791733680.jpg';
-import imgDienBienPhu from '../../assets/images/plate_dien_bien_phu_1795791733887.jpg';
-import imgThangLong from '../../assets/images/hero_thang_long_1795784431159.jpg';
-import imgWorldCiv from '../../assets/images/hero_world_civilizations_1795784431887.jpg';
-import imgVietnamHeritage from '../../assets/images/hero_vietnam_heritage_1795784433993.jpg';
-import imgMaritime from '../../assets/images/atlas_maritime_heritage_1795784435313.jpg';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Compass,
+  Image as ImageIcon,
+  Info,
+  Layers,
+  MapPin,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import type { HistoricalLayer, Scene3DConfig, Lesson3DHotspot } from '../../types/history';
+import { getVerifiedSceneAsset, type HistoricalVisualAsset } from '../../data/historicalAssetRegistry';
 
 interface Scene2DVisualViewerProps {
   sceneConfig: Scene3DConfig;
   stageIndex: number;
   selectedHotspotId: string | null;
   completedHotspots: string[];
-  showLabels: boolean;
-  layerVisibility: LayerVisibilityMap;
+  showLabels?: boolean;
+  layerVisibility: Record<string, boolean>;
   highlightedLayerId: string | null;
-  onSelectHotspot: (hs: Lesson3DHotspot) => void;
+  onSelectHotspot: (hotspot: Lesson3DHotspot) => void;
   onSelectLayer?: (layer: HistoricalLayer) => void;
   webglError?: string | null;
 }
 
-const PLATE_BY_KIND: Record<Scene3DKind, { src: string; caption: string; isMap: boolean }> = {
-  dong_son_drum: { src: imgDongSon, caption: 'Bản ảnh tư liệu mặt & thân trống đồng Đông Sơn (Ngọc Lũ)', isMap: false },
-  china_great_wall: { src: imgGreatWall, caption: 'Ảnh tư liệu kiến trúc phân đoạn Trường Thành & Phong hỏa đài thời Minh', isMap: false },
-  egypt_giza: { src: imgGiza, caption: 'Ảnh toàn cảnh quần thể Kim tự tháp Khufu – Khafre – Menkaure trên cao nguyên Gi-za', isMap: false },
-  chi_lang_sandtable: { src: imgChiLang, caption: 'Ảnh địa hình tự nhiên thung lũng Ải Chi Lăng – vách đá vôi Cai Kinh & sông Thương', isMap: true },
-  dien_bien_phu_sandtable: { src: imgDienBienPhu, caption: 'Ảnh địa hình lòng chảo Mường Thanh – sông Nậm Rốm & dãy núi Tây Bắc', isMap: true },
-  thang_long_citadel: { src: imgThangLong, caption: 'Bản ảnh minh họa Hoàng thành Thăng Long – trục Đoan Môn & Kính Thiên', isMap: false },
-  van_mieu_hanoi: { src: imgVietnamHeritage, caption: 'Bản ảnh di sản kiến trúc truyền thống Việt Nam – Văn Miếu Quốc Tử Giám', isMap: false },
-  hue_imperial_city: { src: imgThangLong, caption: 'Bản ảnh kiến trúc cung đình Huế – Ngọ Môn & Lầu Ngũ Phụng', isMap: false },
-  my_son_champa: { src: imgVietnamHeritage, caption: 'Bản ảnh di sản đền tháp gạch nung Chăm-pa trong thung lũng Mỹ Sơn', isMap: false },
-  co_loa_citadel: { src: imgVietnamHeritage, caption: 'Bản ảnh di tích quy hoạch Cổ Loa – Kinh đô Âu Lạc', isMap: true },
-  greece_parthenon: { src: imgWorldCiv, caption: 'Bản ảnh tư liệu kiến trúc cổ điển Hy Lạp – Đền Parthenon', isMap: false },
-  mesopotamia_ziggurat: { src: imgWorldCiv, caption: 'Bản ảnh tư liệu kiến trúc văn minh phương Đông cổ đại', isMap: false },
-  rome_colosseum: { src: imgWorldCiv, caption: 'Bản ảnh tư liệu kiến trúc La Mã cổ đại', isMap: false },
-  india_sanchi: { src: imgWorldCiv, caption: 'Bản ảnh tư liệu kiến trúc Ấn Độ cổ đại', isMap: false },
-  industrial_steam_factory: { src: imgWorldCiv, caption: 'Bản ảnh minh họa cuộc Cách mạng công nghiệp & động cơ hơi nước', isMap: false },
-  bach_dang_sandtable: { src: imgMaritime, caption: 'Bản ảnh cửa sông biển Bạch Đằng & địa hình thủy triều Đông Bắc', isMap: true },
-  ngoc_hoi_dong_da: { src: imgThangLong, caption: 'Bản ảnh địa danh cửa ngõ phía Nam kinh thành Thăng Long (1789)', isMap: true },
-  spring_1975_sandtable: { src: imgMaritime, caption: 'Lược đồ dải đất miền Trung – Tây Nguyên – Nam Bộ năm 1975', isMap: true },
-  un_asean_exhibition: { src: imgWorldCiv, caption: 'Bản ảnh không gian triển lãm Liên hợp quốc & Cộng đồng ASEAN', isMap: false },
-  ho_chi_minh_gallery: { src: imgVietnamHeritage, caption: 'Bản ảnh không gian di sản Chủ tịch Hồ Chí Minh – Khu di tích Phủ Chủ tịch', isMap: false },
-};
+/** Map 3D hotspot coordinates into normalized 2D viewport percentages (10–90%) */
+function computeHotspot2DPercent(
+  hotspot: Lesson3DHotspot,
+  allHotspots: Lesson3DHotspot[],
+  sceneKind: Scene3DConfig['kind'],
+): { left: number; top: number } {
+  // Dedicated layout coordinates for the 3-Zone UN / ASEAN / Vietnam Exhibition
+  if (sceneKind === 'un_asean_exhibition') {
+    const fixed: Record<string, { left: number; top: number }> = {
+      'hs-un-emblem': { left: 22, top: 34 },
+      'hs-un-hq': { left: 53, top: 34 },
+      'hs-un-charter': { left: 78, top: 68 },
+      'hs-asean-emblem': { left: 20, top: 32 },
+      'hs-asean-map': { left: 56, top: 32 },
+      'hs-asean-pillars': { left: 50, top: 75 },
+      'hs-vn-timeline': { left: 50, top: 28 },
+      'hs-vn-peacekeeping': { left: 28, top: 68 },
+      'hs-vn-cooperation': { left: 74, top: 68 },
+    };
+    if (fixed[hotspot.id]) return fixed[hotspot.id];
+  }
 
-/** Maps 3D hotspot world [x,y,z] cleanly to normalized [pctX, pctY] over the 2D visual plate */
-function computePinPosition(hs: Lesson3DHotspot, idx: number, total: number): { x: number; y: number } {
-  const [wx, wy, wz] = hs.position;
-  const normX = 50 + Math.max(-34, Math.min(34, wx * 7.2));
-  const normY = 52 + Math.max(-28, Math.min(28, wz * 6.5 - (wy - 1.4) * 3.8));
-  const spreadX = total > 1 && Math.abs(wx) < 0.35 ? 30 + (idx / Math.max(1, total - 1)) * 40 : normX;
+  const xs = allHotspots.map((h) => h.position[0]);
+  const zs = allHotspots.map((h) => h.position[2]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minZ = Math.min(...zs);
+  const maxZ = Math.max(...zs);
+  const spanX = Math.max(2.2, maxX - minX);
+  const spanZ = Math.max(2.2, maxZ - minZ);
+
+  const nx = (hotspot.position[0] - minX) / spanX;
+  const nz = (hotspot.position[2] - minZ) / spanZ;
+  const idx = allHotspots.findIndex((h) => h.id === hotspot.id);
+
+  if (maxX - minX < 0.8 && maxZ - minZ < 0.8) {
+    const slots = [
+      { left: 28, top: 38 },
+      { left: 72, top: 44 },
+      { left: 50, top: 70 },
+    ];
+    return slots[idx % slots.length];
+  }
+
   return {
-    x: Math.max(15, Math.min(85, Math.round(spreadX))),
-    y: Math.max(20, Math.min(80, Math.round(normY))),
+    left: Math.round(16 + nx * 68),
+    top: Math.round(18 + nz * 62),
   };
 }
 
-/** Stage-Synchronized 2D Interactive Blueprint / Historical Map SVG */
+/** Rich, historically accurate, stage-synced 2D Educational Diagrams & Maps for all 20 Scene3DKind scenes */
 function StageSynced2DSVG({
   sceneConfig,
   stageIndex,
-  layerVisibility,
+  visibleLayers,
   highlightedLayerId,
   onSelectLayer,
 }: {
   sceneConfig: Scene3DConfig;
   stageIndex: number;
-  layerVisibility: LayerVisibilityMap;
+  visibleLayers: Record<string, boolean>;
   highlightedLayerId: string | null;
-  onSelectLayer?: (layer: HistoricalLayer) => void;
+  onSelectLayer?: (layerId: string) => void;
 }) {
-  const kind = sceneConfig.kind;
-  const layers = sceneConfig.layers ?? [];
-  const isLayerOn = (id: string) => layerVisibility[id] !== false;
+  const isLayerOn = (id: string) => visibleLayers[id] !== false;
   const layerOpacity = (id: string) => {
     if (!isLayerOn(id)) return 0;
-    if (highlightedLayerId && highlightedLayerId !== id) return 0.22;
+    if (highlightedLayerId && highlightedLayerId !== id) return 0.28;
     return 1;
   };
-  const findLayer = (id: string) => layers.find((l) => l.id === id);
+  const layerWidth = (id: string, base = 5) =>
+    highlightedLayerId === id ? base + 3 : base;
 
-  // 1. SPRING 1975 — FULL 3-STAGE + 5 COLOR-CODED WINGS INTERACTIVE 2D MAP
-  if (kind === 'spring_1975_sandtable') {
-    const wings: Array<{
-      id: string;
-      num: number;
-      color: string;
-      path: string;
-      badgeX: number;
-      badgeY: number;
-      short: string;
-    }> = [
-      { id: 'wing-1-nw', num: 1, color: '#DC2626', path: 'M 145 145 Q 230 200, 305 258', badgeX: 168, badgeY: 162, short: 'Tây Bắc (QĐ 3)' },
-      { id: 'wing-2-n', num: 2, color: '#2563EB', path: 'M 325 95 Q 325 180, 326 248', badgeX: 325, badgeY: 118, short: 'Bắc (QĐ 1)' },
-      { id: 'wing-3-e', num: 3, color: '#16A34A', path: 'M 505 215 Q 430 245, 355 268', badgeX: 486, badgeY: 222, short: 'Đông – ĐN (QĐ 2&4)' },
-      { id: 'wing-4-sw', num: 4, color: '#EA580C', path: 'M 145 330 Q 225 305, 298 282', badgeX: 170, badgeY: 324, short: 'Tây – TN (Đoàn 232)' },
-      { id: 'wing-5-local', num: 5, color: '#7C3AED', path: 'M 380 370 Q 355 335, 336 296', badgeX: 378, badgeY: 356, short: 'Biệt động & Nội đô' },
-    ];
+  // ── 1. UN, ASEAN & VIETNAM INTEGRATION 3-ZONE EXHIBITION DIAGRAM ──────────
+  if (sceneConfig.kind === 'un_asean_exhibition') {
+    const activeZone = Math.max(0, Math.min(2, stageIndex));
 
+    if (activeZone === 0) {
+      // KHU 1 – LIÊN HỢP QUỐC
+      return (
+        <svg viewBox="0 0 920 520" className="w-full h-full bg-[#F8FAFC] select-none">
+          <defs>
+            <linearGradient id="unHeaderGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#0C4A6E" />
+              <stop offset="100%" stopColor="#0284C7" />
+            </linearGradient>
+          </defs>
+          <rect width="920" height="520" fill="#F4F7FA" />
+          <rect x="0" y="0" width="920" height="58" fill="url(#unHeaderGrad)" />
+          <text x="26" y="28" fill="#FFFFFF" fontSize="18" fontWeight="800">
+            KHU 1 – LIÊN HỢP QUỐC (THÀNH LẬP 24/10/1945)
+          </text>
+          <text x="26" y="47" fill="#BAE6FD" fontSize="12" fontWeight="600">
+            Biểu trưng chính thức · Trụ sở New York · Phân biệt Mục tiêu – Nguyên tắc – 6 Cơ quan chính
+          </text>
+
+          {/* Left Card: Official UN Emblem Vector */}
+          <rect x="24" y="76" width="248" height="248" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+          <circle cx="148" cy="176" r="76" fill="#009EDB" stroke="#0369A1" strokeWidth="3" />
+          {/* Azimuthal equidistant grid */}
+          <g stroke="#FFFFFF" strokeWidth="1.4" fill="none" opacity="0.9">
+            <circle cx="148" cy="172" r="14" />
+            <circle cx="148" cy="172" r="28" />
+            <circle cx="148" cy="172" r="42" />
+            <circle cx="148" cy="172" r="54" />
+            <line x1="148" y1="118" x2="148" y2="226" />
+            <line x1="94" y1="172" x2="202" y2="172" />
+            <line x1="110" y1="134" x2="186" y2="210" />
+            <line x1="186" y1="134" x2="110" y2="210" />
+          </g>
+          {/* Stylized polar continents */}
+          <g fill="#FFFFFF" opacity="0.96">
+            <path d="M 145 154 L 164 146 L 184 158 L 178 176 L 160 174 L 152 162 Z" />
+            <path d="M 136 178 L 152 182 L 156 206 L 142 212 L 132 194 Z" />
+            <path d="M 112 152 L 136 148 L 138 164 L 116 170 Z" />
+            <path d="M 116 184 L 130 190 L 124 214 L 112 204 Z" />
+            <path d="M 180 192 L 194 192 L 196 204 L 182 206 Z" />
+          </g>
+          {/* Olive branches wreath */}
+          <path d="M 134 238 C 92 226, 76 184, 92 140" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+          <path d="M 162 238 C 204 226, 220 184, 204 140" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+          <path d="M 136 236 L 160 242 M 160 236 L 136 242" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+          <text x="148" y="276" textAnchor="middle" fill="#0F172A" fontSize="13.5" fontWeight="800">
+            Biểu trưng chính thức LHQ
+          </text>
+          <text x="148" y="295" textAnchor="middle" fill="#475569" fontSize="11">
+            Bản đồ cực Bắc &amp; hai nhành ô-liu hòa bình
+          </text>
+          <text x="148" y="311" textAnchor="middle" fill="#0284C7" fontSize="11" fontWeight="700">
+            Việt Nam gia nhập: 20/09/1977 (TV thứ 149)
+          </text>
+
+          {/* Center Card: UN Headquarters & 6 Principal Organs */}
+          <rect x="290" y="76" width="320" height="248" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+          <text x="310" y="102" fill="#0C4A6E" fontSize="14" fontWeight="800">
+            TRỤ SỞ NEW YORK &amp; 6 CƠ QUAN CHÍNH
+          </text>
+          {/* Clean architectural silhouette of Secretariat + General Assembly */}
+          <g transform="translate(310, 114)">
+            <rect x="0" y="0" width="280" height="82" rx="8" fill="#E0F2FE" />
+            <rect x="34" y="12" width="44" height="64" fill="#0369A1" stroke="#0C4A6E" strokeWidth="1.5" />
+            <g stroke="#BAE6FD" strokeWidth="1">
+              <line x1="34" y1="26" x2="78" y2="26" />
+              <line x1="34" y1="40" x2="78" y2="40" />
+              <line x1="34" y1="54" x2="78" y2="54" />
+              <line x1="48" y1="12" x2="48" y2="76" />
+              <line x1="63" y1="12" x2="63" y2="76" />
+            </g>
+            <path d="M 92 76 L 92 46 Q 142 32 192 46 L 192 76 Z" fill="#F8FAFC" stroke="#475569" strokeWidth="1.5" />
+            <path d="M 122 40 A 20 14 0 0 1 162 40 Z" fill="#94A3B8" />
+            <text x="56" y="80" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="700">Ban Thư ký</text>
+            <text x="142" y="68" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="700">Hội trường ĐHĐ</text>
+            <rect x="206" y="42" width="54" height="34" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+            <text x="233" y="62" textAnchor="middle" fill="#1E293B" fontSize="9">Hội nghị</text>
+          </g>
+          {/* 6 Organs Grid */}
+          {[
+            ['1. Đại hội đồng', '2. Hội đồng Bảo an'],
+            ['3. HĐ Kinh tế – Xã hội', '4. Tòa án Quốc tế'],
+            ['5. Ban Thư ký', '6. Hội đồng Quản thác'],
+          ].map((row, rIdx) => (
+            <g key={rIdx} transform={`translate(308, ${210 + rIdx * 34})`}>
+              <rect x="0" y="0" width="136" height="26" rx="6" fill="#F1F5F9" stroke="#CBD5E1" />
+              <text x="8" y="17" fill="#0F172A" fontSize="11" fontWeight="700">{row[0]}</text>
+              <rect x="146" y="0" width="138" height="26" rx="6" fill="#F1F5F9" stroke="#CBD5E1" />
+              <text x="154" y="17" fill="#0F172A" fontSize="11" fontWeight="700">{row[1]}</text>
+            </g>
+          ))}
+
+          {/* Right Card: 4 Purposes & 5 Principles (Clear Distinction!) */}
+          <rect x="628" y="76" width="268" height="418" rx="14" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.8" />
+          <rect x="628" y="76" width="268" height="36" rx="14" fill="#0369A1" />
+          <text x="762" y="99" textAnchor="middle" fill="#FFFFFF" fontSize="13.5" fontWeight="800">
+            HIẾN CHƯƠNG LHQ (1945)
+          </text>
+          <text x="644" y="134" fill="#0C4A6E" fontSize="13" fontWeight="800">A. 4 Mục tiêu cơ bản:</text>
+          {[
+            '• Duy trì hòa bình & an ninh quốc tế.',
+            '• Phát triển quan hệ hữu nghị giữa các dân tộc.',
+            '• Hợp tác giải quyết vấn đề kinh tế, xã hội,',
+            '  văn hóa, nhân đạo & quyền con người.',
+            '• Trung tâm điều hòa hành động quốc tế.',
+          ].map((line, i) => (
+            <text key={i} x="644" y={155 + i * 19} fill="#334155" fontSize="11.5">{line}</text>
+          ))}
+
+          <line x1="644" y1="252" x2="880" y2="252" stroke="#E2E8F0" strokeWidth="1.5" />
+          <text x="644" y="274" fill="#0C4A6E" fontSize="13" fontWeight="800">B. 5 Nguyên tắc hoạt động:</text>
+          {[
+            '1. Bình đẳng chủ quyền các quốc gia.',
+            '2. Tôn trọng toàn vẹn lãnh thổ & độc lập.',
+            '3. Không can thiệp công việc nội bộ.',
+            '4. Giải quyết tranh chấp bằng hòa bình.',
+            '5. Chung sống hòa bình & nhất trí giữa',
+            '   5 nước Ủy viên thường trực HĐBA (P5).',
+          ].map((line, i) => (
+            <text key={i} x="644" y={296 + i * 21} fill="#334155" fontSize="11.5">{line}</text>
+          ))}
+          <rect x="642" y="432" width="240" height="48" rx="8" fill="#E0F2FE" stroke="#7DD3FC" />
+          <text x="652" y="451" fill="#0C4A6E" fontSize="11" fontWeight="700">Lưu ý sử học (GDPT 2018):</text>
+          <text x="652" y="469" fill="#0369A1" fontSize="10.5">Phân biệt rõ Mục tiêu – Nguyên tắc – 6 Cơ quan.</text>
+
+          {/* Bottom Timeline Strip */}
+          <rect x="24" y="340" width="586" height="154" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+          <text x="44" y="366" fill="#0C4A6E" fontSize="13.5" fontWeight="800">
+            TIẾN TRÌNH HÌNH THÀNH &amp; DẤU MỐC LỊCH SỬ LIÊN HỢP QUỐC
+          </text>
+          <line x1="56" y1="422" x2="574" y2="422" stroke="#0284C7" strokeWidth="3.5" />
+          {[
+            { x: 74, yr: '1943–02/1945', desc: 'Hội nghị Tê-hê-ran & I-an-ta' },
+            { x: 212, yr: '06/1945', desc: '50 nước kí Hiến chương' },
+            { x: 350, yr: '24/10/1945', desc: 'Hiến chương có hiệu lực' },
+            { x: 506, yr: '20/09/1977', desc: 'Việt Nam gia nhập LHQ' },
+          ].map((m, idx) => (
+            <g key={idx}>
+              <circle cx={m.x} cy="422" r="9" fill={idx === 3 ? '#DC2626' : '#009EDB'} stroke="#FFFFFF" strokeWidth="2.5" />
+              <text x={m.x} y="402" textAnchor="middle" fill={idx === 3 ? '#B91C1C' : '#0C4A6E'} fontSize="12" fontWeight="800">
+                {m.yr}
+              </text>
+              <text x={m.x} y="452" textAnchor="middle" fill="#334155" fontSize="10.5" fontWeight="600">
+                {m.desc}
+              </text>
+            </g>
+          ))}
+        </svg>
+      );
+    }
+
+    if (activeZone === 1) {
+      // KHU 2 – ASEAN & 3 TRỤ CỘT CỘNG ĐỒNG
+      const pillars = [
+        {
+          id: 'asean-pillar-apsc',
+          x: 24,
+          color: '#2563EB',
+          bg: '#EFF6FF',
+          short: 'APSC',
+          name: 'Chính trị – An ninh',
+          desc: 'Hòa bình, ổn định, luật pháp quốc tế',
+        },
+        {
+          id: 'asean-pillar-aec',
+          x: 318,
+          color: '#B4883E',
+          bg: '#FEF9EC',
+          short: 'AEC',
+          name: 'Kinh tế ASEAN',
+          desc: 'Thị trường chung & sản xuất thống nhất',
+        },
+        {
+          id: 'asean-pillar-ascc',
+          x: 612,
+          color: '#16A34A',
+          bg: '#F0FDF4',
+          short: 'ASCC',
+          name: 'Văn hóa – Xã hội',
+          desc: 'Lấy con người làm trung tâm, bền vững',
+        },
+      ];
+
+      return (
+        <svg viewBox="0 0 920 520" className="w-full h-full bg-[#FAF8F4] select-none">
+          <rect width="920" height="520" fill="#F8F7F3" />
+          <rect x="0" y="0" width="920" height="58" fill="#1E3A8A" />
+          <text x="26" y="28" fill="#FFFFFF" fontSize="18" fontWeight="800">
+            KHU 2 – ASEAN (08/08/1967) &amp; CỘNG ĐỒNG ASEAN (31/12/2015)
+          </text>
+          <text x="26" y="47" fill="#FDE68A" fontSize="12" fontWeight="600">
+            Biểu trưng 10 bông lúa · Bản đồ Đông Nam Á · Tiến trình ASEAN 5 → 10 (Việt Nam 28/07/1995) · 3 Trụ cột
+          </text>
+
+          {/* Left: Official ASEAN 10-Stalk Emblem */}
+          <rect x="24" y="74" width="232" height="236" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+          <circle cx="140" cy="166" r="70" fill="#003399" />
+          <circle cx="140" cy="166" r="62" fill="#FFFFFF" />
+          <circle cx="140" cy="166" r="57" fill="#003399" />
+          <circle cx="140" cy="166" r="51" fill="#FFFFFF" />
+          <circle cx="140" cy="166" r="47" fill="#DA291C" />
+          {/* 10 Bound Golden Rice Stalks */}
+          {Array.from({ length: 10 }).map((_, i) => {
+            const norm = (i - 4.5) / 4.5;
+            const topX = 140 + norm * 25;
+            const topY = 132 + Math.abs(norm) * 8;
+            const botX = 140 + norm * 15;
+            const botY = 200 - Math.abs(norm) * 5;
+            return (
+              <path
+                key={i}
+                d={`M ${botX} ${botY} Q ${140 + norm * 6} 174 ${topX} ${topY}`}
+                stroke="#FFCC00"
+                strokeWidth="2.6"
+                fill="none"
+                strokeLinecap="round"
+              />
+            );
+          })}
+          <rect x="128" y="170" width="24" height="7" fill="#FFCC00" stroke="#B45309" strokeWidth="1" />
+          <text x="140" y="258" textAnchor="middle" fill="#0F172A" fontSize="13" fontWeight="800">
+            Biểu trưng chính thức ASEAN
+          </text>
+          <text x="140" y="276" textAnchor="middle" fill="#475569" fontSize="11">
+            10 bông lúa vàng gắn kết trong hòa bình
+          </text>
+          <text x="140" y="294" textAnchor="middle" fill="#1E3A8A" fontSize="11" fontWeight="700">
+            Hiến chương ASEAN (2007)
+          </text>
+
+          {/* Center-Right: SEA Map + Accession Milestones 5 → 10 */}
+          <rect x="272" y="74" width="624" height="236" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+          <text x="292" y="98" fill="#1E3A8A" fontSize="13.5" fontWeight="800">
+            BẢN ĐỒ ĐÔNG NAM Á &amp; CÁC MỐC MỞ RỘNG THÀNH VIÊN (5 → 10)
+          </text>
+          {/* Simplified crisp SEA map inset */}
+          <g transform="translate(290, 108)">
+            <rect x="0" y="0" width="276" height="186" rx="10" fill="#0F3D6E" />
+            <polygon points="24,18 62,18 64,74 44,82 22,52" fill="#4D8B6F" stroke="#FFF" strokeWidth="1" />
+            <polygon points="64,42 98,48 96,94 72,102 62,72" fill="#5BA37E" stroke="#FFF" strokeWidth="1" />
+            <polygon points="84,22 108,28 116,66 96,64" fill="#67AE8B" stroke="#FFF" strokeWidth="1" />
+            <polygon points="96,70 118,72 114,96 92,92" fill="#569D7A" stroke="#FFF" strokeWidth="1" />
+            {/* Vietnam highlighted */}
+            <polygon points="104,16 128,22 126,56 138,80 128,104 116,102 122,76 112,48" fill="#DC2626" stroke="#FEF08A" strokeWidth="1.6" />
+            <text x="144" y="64" fill="#FEF08A" fontSize="11" fontWeight="800">Việt Nam (1995)</text>
+            <polygon points="80,114 102,120 108,142 92,146" fill="#4F9A76" stroke="#FFF" strokeWidth="1" />
+            <circle cx="108" cy="148" r="4.5" fill="#F59E0B" stroke="#FFF" strokeWidth="1" />
+            <polygon points="140,116 184,116 188,148 144,150" fill="#4F9A76" stroke="#FFF" strokeWidth="1" />
+            <polygon points="62,150 130,170 218,172 228,162 184,180 110,178" fill="#3F8666" stroke="#FFF" strokeWidth="1" />
+            <polygon points="204,48 228,54 236,102 212,106" fill="#5BA37E" stroke="#FFF" strokeWidth="1" />
+            <text x="12" y="176" fill="#BAE6FD" fontSize="10">Biển Đông · Cầu nối Ấn Độ Dương – TBD</text>
+          </g>
+
+          {/* Accession Milestones list */}
+          <g transform="translate(582, 110)">
+            {[
+              { yr: '08/08/1967 (5 nước)', txt: 'In-đô-nê-xi-a, Ma-lai-xi-a, Phi-líp-pin, Xin-ga-po, Thái Lan', hi: false },
+              { yr: '1984 (Thành viên 6)', txt: 'Bru-nây Đa-rút-xa-lam gia nhập ASEAN', hi: false },
+              { yr: '28/07/1995 (TV thứ 7)', txt: 'VIỆT NAM chính thức gia nhập ASEAN', hi: true },
+              { yr: '1997 (TV thứ 8 & 9)', txt: 'Lào và Mi-an-ma gia nhập ASEAN', hi: false },
+              { yr: '1999 (Hoàn thiện 10)', txt: 'Cam-pu-chia gia nhập → ASEAN 10 nước', hi: false },
+            ].map((row, i) => (
+              <g key={i} transform={`translate(0, ${i * 37})`}>
+                <rect
+                  x="0"
+                  y="0"
+                  width="298"
+                  height="31"
+                  rx="7"
+                  fill={row.hi ? '#FEF2F2' : '#F8FAFC'}
+                  stroke={row.hi ? '#DC2626' : '#CBD5E1'}
+                  strokeWidth={row.hi ? 1.8 : 1}
+                />
+                <text x="10" y="13" fill={row.hi ? '#B91C1C' : '#1E3A8A'} fontSize="10.5" fontWeight="800">
+                  {row.yr}
+                </text>
+                <text x="10" y="26" fill="#334155" fontSize="10" fontWeight={row.hi ? '700' : '500'}>
+                  {row.txt}
+                </text>
+              </g>
+            ))}
+          </g>
+
+          {/* Bottom: 3 Interactive ASEAN Pillars */}
+          <text x="24" y="336" fill="#0F172A" fontSize="13.5" fontWeight="800">
+            BA TRỤ CỘT CỘNG ĐỒNG ASEAN (31/12/2015) — Nhấn vào từng trụ cột để xem chi tiết
+          </text>
+          {pillars.map((p) => {
+            const op = layerOpacity(p.id);
+            const active = highlightedLayerId === p.id;
+            return (
+              <g
+                key={p.id}
+                opacity={op === 0 ? 0.14 : op}
+                onClick={() => onSelectLayer?.(p.id)}
+                className="cursor-pointer"
+              >
+                <rect
+                  x={p.x}
+                  y="348"
+                  width="284"
+                  height="126"
+                  rx="12"
+                  fill={p.bg}
+                  stroke={p.color}
+                  strokeWidth={active ? 3.5 : 2}
+                />
+                <rect x={p.x} y="348" width="284" height="34" rx="12" fill={p.color} />
+                <text x={p.x + 14} y="370" fill="#FFFFFF" fontSize="13.5" fontWeight="800">
+                  {p.short} · {p.name}
+                </text>
+                <text x={p.x + 14} y="408" fill="#1E293B" fontSize="12" fontWeight="700">
+                  {p.desc}
+                </text>
+                <text x={p.x + 14} y="432" fill="#475569" fontSize="11">
+                  {p.id === 'asean-pillar-apsc'
+                    ? 'Hiệp ước TAC · Giải quyết tranh chấp hòa bình'
+                    : p.id === 'asean-pillar-aec'
+                      ? 'Lưu chuyển hàng hóa, dịch vụ, đầu tư & vốn'
+                      : 'Giáo dục, y tế, môi trường & bản sắc văn hóa'}
+                </text>
+                <text x={p.x + 14} y="458" fill={p.color} fontSize="10.5" fontWeight="700">
+                  {active ? '● Đang làm nổi bật trên mô hình 3D' : 'Nhấn để đối chiếu trên 3D →'}
+                </text>
+              </g>
+            );
+          })}
+          <text x="24" y="502" fill="#64748B" fontSize="11" fontStyle="italic">
+            * Ghi chú: Màu xanh dương (APSC), vàng đồng (AEC) và xanh lá (ASCC) dùng để phân biệt trực quan trên giao diện giáo dục, không phải quy chuẩn màu thương hiệu chính thức của ASEAN.
+          </text>
+        </svg>
+      );
+    }
+
+    // KHU 3 – VIỆT NAM VÀ HỘI NHẬP QUỐC TẾ
     return (
-      <svg viewBox="0 0 640 440" className="w-full h-full">
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#FAF8F4] select-none">
+        <rect width="920" height="520" fill="#FAF8F4" />
+        <rect x="0" y="0" width="920" height="58" fill="#991B1B" />
+        <text x="26" y="28" fill="#FFFFFF" fontSize="18" fontWeight="800">
+          KHU 3 – VIỆT NAM VÀ HỘI NHẬP QUỐC TẾ (1977 – NAY)
+        </text>
+        <text x="26" y="47" fill="#FDE68A" fontSize="12" fontWeight="600">
+          Đường lối đối ngoại độc lập, tự chủ, hòa bình, hợp tác &amp; phát triển (Bám sát GDPT 2018 &amp; SGK Lịch sử 12)
+        </text>
+
+        {/* Top Full-Width Integration Timeline */}
+        <rect x="24" y="76" width="872" height="170" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+        <text x="44" y="102" fill="#991B1B" fontSize="14" fontWeight="800">
+          DÒNG THỜI GIAN CÁC CỘT MỐC HỘI NHẬP QUỐC TẾ TIÊU BIỂU CỦA VIỆT NAM
+        </text>
+        <line x1="66" y1="166" x2="854" y2="166" stroke="#B91C1C" strokeWidth="4" />
+        {[
+          { x: 96, yr: '20/09/1977', title: 'Gia nhập LHQ', sub: 'Thành viên thứ 149' },
+          { x: 244, yr: '12/1986', title: 'Đổi mới', sub: 'Đa phương hóa đối ngoại' },
+          { x: 392, yr: '28/07/1995', title: 'Gia nhập ASEAN', sub: 'Thành viên thứ 7' },
+          { x: 540, yr: '1998', title: 'Gia nhập APEC', sub: 'Hội nhập Châu Á – TBD' },
+          { x: 688, yr: '11/01/2007', title: 'Gia nhập WTO', sub: 'Thành viên thứ 150' },
+          { x: 822, yr: '2014 – nay', title: 'Mũ nồi xanh', sub: 'Gìn giữ hòa bình LHQ' },
+        ].map((m, idx) => (
+          <g key={idx}>
+            <circle cx={m.x} cy="166" r="10" fill={idx === 0 || idx === 2 || idx === 5 ? '#DC2626' : '#15294B'} stroke="#FEF08A" strokeWidth="2.5" />
+            <text x={m.x} y="142" textAnchor="middle" fill="#991B1B" fontSize="12" fontWeight="800">{m.yr}</text>
+            <text x={m.x} y="196" textAnchor="middle" fill="#0F172A" fontSize="11.5" fontWeight="800">{m.title}</text>
+            <text x={m.x} y="214" textAnchor="middle" fill="#475569" fontSize="10.5">{m.sub}</text>
+          </g>
+        ))}
+
+        {/* Bottom Left: UN Peacekeeping (Mũ nồi xanh) */}
+        <rect x="24" y="264" width="424" height="228" rx="14" fill="#EFF6FF" stroke="#0284C7" strokeWidth="1.8" />
+        <rect x="24" y="264" width="424" height="38" rx="14" fill="#0284C7" />
+        <text x="44" y="288" fill="#FFFFFF" fontSize="13.5" fontWeight="800">
+          LỰC LƯỢNG GÌN GIỮ HÒA BÌNH LHQ (MŨ NỒI XANH)
+        </text>
+        {/* Stylized Blue Beret & Field Hospital badge */}
+        <g transform="translate(46, 320)">
+          <ellipse cx="44" cy="36" rx="36" ry="22" fill="#009EDB" stroke="#0369A1" strokeWidth="2" />
+          <path d="M 12 44 Q 44 54 76 44" fill="none" stroke="#0C4A6E" strokeWidth="4" />
+          <circle cx="58" cy="32" r="8" fill="#FFFFFF" />
+          <text x="44" y="76" textAnchor="middle" fill="#0C4A6E" fontSize="11" fontWeight="800">Mũ nồi xanh</text>
+        </g>
+        <g transform="translate(148, 322)">
+          <text x="0" y="14" fill="#0F172A" fontSize="12.5" fontWeight="800">Đóng góp nhân đạo quốc tế (từ 2014):</text>
+          <text x="0" y="38" fill="#334155" fontSize="11.5">• Triển khai Bệnh viện dã chiến cấp 2 tại Nam Sudan.</text>
+          <text x="0" y="60" fill="#334155" fontSize="11.5">• Cử Đội Công binh tham gia phái bộ tại Abyei.</text>
+          <text x="0" y="82" fill="#334155" fontSize="11.5">• Cử sĩ quan tham mưu, quan sát viên quân sự.</text>
+          <text x="0" y="106" fill="#0369A1" fontSize="11.5" fontWeight="700">→ Lan tỏa hình ảnh Việt Nam yêu chuộng hòa bình.</text>
+        </g>
+
+        {/* Bottom Right: Multilateral Contributions */}
+        <rect x="468" y="264" width="428" height="228" rx="14" fill="#FFFFFF" stroke="#B91C1C" strokeWidth="1.8" />
+        <rect x="468" y="264" width="428" height="38" rx="14" fill="#15294B" />
+        <text x="488" y="288" fill="#FDE68A" fontSize="13.5" fontWeight="800">
+          VAI TRÒ &amp; ĐÓNG GÓP CỦA VIỆT NAM TẠI LHQ &amp; ASEAN
+        </text>
+        {[
+          { badge: '2 LẦN', text: 'Ủy viên không thường trực Hội đồng Bảo an LHQ (2008–2009; 2020–2021).' },
+          { badge: '3 LẦN', text: 'Đảm nhiệm vai trò Chủ tịch ASEAN (1998, 2010, 2020) với nhiều sáng kiến.' },
+          { badge: 'NHÂN QUYỀN', text: 'Trúng cử thành viên Hội đồng Nhân quyền LHQ (2014–2016; 2023–2025).' },
+          { badge: 'ĐỐI TÁC', text: 'Là bạn, đối tác tin cậy & thành viên có trách nhiệm vì phát triển bền vững.' },
+        ].map((item, idx) => (
+          <g key={idx} transform={`translate(486, ${318 + idx * 41})`}>
+            <rect x="0" y="0" width="84" height="26" rx="6" fill="#FEF2F2" stroke="#FCA5A5" />
+            <text x="42" y="17" textAnchor="middle" fill="#991B1B" fontSize="10.5" fontWeight="800">{item.badge}</text>
+            <text x="94" y="17" fill="#1E293B" fontSize="11.5" fontWeight="600">{item.text}</text>
+          </g>
+        ))}
+      </svg>
+    );
+  }
+
+  // ── 2. SPRING 1975 SANDTABLE (3 CAMPAIGNS + 5 COLOR-CODED WINGS) ──────────
+  if (sceneConfig.kind === 'spring_1975_sandtable') {
+    const showStage0 = stageIndex === 0;
+    const showStage1 = stageIndex === 1;
+    const showStage2 = stageIndex >= 2;
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#EAF2F8] select-none">
         <defs>
-          <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+          <marker id="arrRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#DC2626" />
           </marker>
-          <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563EB" />
           </marker>
-          <marker id="arr-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A" />
+          <marker id="arrGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#16A34A" />
           </marker>
-          <marker id="arr-orange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C" />
+          <marker id="arrOrange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C" />
           </marker>
-          <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+          <marker id="arrPurple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#7C3AED" />
           </marker>
         </defs>
-
-        {/* Sea & Coastal Landmass */}
-        <rect width="640" height="440" fill="#dbeafe" />
+        <rect x="0" y="0" width="920" height="520" fill="#CFE4F2" />
+        <text x="740" y="210" fill="#2A527A" opacity="0.5" fontSize="22" fontWeight="700" fontStyle="italic">BIỂN ĐÔNG</text>
         <path
-          d="M 0 0 L 395 0 C 430 65, 470 120, 480 185 C 485 245, 445 315, 375 375 C 320 410, 240 425, 160 440 L 0 440 Z"
-          fill="#efe6d0"
-          stroke="#9d8b66"
-          strokeWidth="2"
+          d="M 270 18 L 495 18 L 545 88 L 605 170 L 635 268 L 592 365 L 515 430 L 420 492 L 260 475 L 285 375 L 250 285 L 230 165 Z"
+          fill="#E8DFC5"
+          stroke="#8C7A5B"
+          strokeWidth="3"
         />
-        {/* Topographic relief hints */}
-        <ellipse cx="220" cy="205" rx="76" ry="52" fill="#dfd1b1" opacity="0.7" />
-        <ellipse cx="220" cy="205" rx="45" ry="28" fill="#d3be94" opacity="0.65" />
+        <ellipse cx="375" cy="235" rx="95" ry="72" fill="#D5C093" opacity="0.7" />
+        <text x="330" y="215" fill="#5D4B2B" fontSize="13" fontWeight="700">CAO NGUYÊN TÂY NGUYÊN</text>
+        <text x="530" y="75" fill="#15294B" fontSize="14" fontWeight="700">Huế (26/3)</text>
+        <circle cx="515" cy="70" r="7" fill="#2563EB" />
+        <text x="572" y="138" fill="#15294B" fontSize="14" fontWeight="700">Đà Nẵng (29/3)</text>
+        <circle cx="556" cy="133" r="7" fill="#2563EB" />
+        <text x="275" y="254" fill="#991B1B" fontSize="14" fontWeight="800">Buôn Ma Thuột (10/3)</text>
+        <circle cx="385" cy="248" r="8" fill="#DC2626" />
 
-        {/* Stage 0: Tây Nguyên */}
-        {stageIndex === 0 && (
-          <g opacity={layerOpacity('layer-75-tay-nguyen')}>
-            <circle cx="235" cy="205" r="36" fill="#DC2626" fillOpacity="0.16" stroke="#DC2626" strokeWidth="2.5" strokeDasharray="5 4" />
-            <path d="M 110 130 Q 170 165, 224 198" fill="none" stroke="#DC2626" strokeWidth="5.5" markerEnd="url(#arr-red)" />
-            <circle cx="235" cy="205" r="9" fill="#DC2626" stroke="#fff" strokeWidth="2" />
-            <text x="252" y="200" fontSize="14" fontWeight="700" fill="#991B1B">BUÔN MA THUỘT (10/03/1975)</text>
-            <text x="252" y="218" fontSize="12" fontWeight="600" fill="#475569">Đòn điểm huyệt mở màn Tây Nguyên</text>
-          </g>
+        {isLayerOn('layer-75-tay-nguyen') && (
+          <path
+            d="M 210 220 Q 290 230 375 246"
+            fill="none"
+            stroke="#DC2626"
+            strokeWidth={layerWidth('layer-75-tay-nguyen', showStage0 ? 6 : 4)}
+            opacity={showStage0 ? layerOpacity('layer-75-tay-nguyen') : 0.45}
+            markerEnd="url(#arrRed)"
+          />
+        )}
+        {isLayerOn('layer-75-hue-danang') && (
+          <path
+            d="M 415 55 Q 465 62 508 70 M 516 78 Q 536 105 552 126"
+            fill="none"
+            stroke="#2563EB"
+            strokeWidth={layerWidth('layer-75-hue-danang', showStage1 ? 6 : 4)}
+            opacity={showStage1 ? layerOpacity('layer-75-hue-danang') : stageIndex > 1 ? 0.5 : 0.2}
+            markerEnd="url(#arrBlue)"
+          />
         )}
 
-        {/* Stage 1: Huế – Đà Nẵng */}
-        {stageIndex === 1 && (
-          <g opacity={layerOpacity('layer-75-hue-danang')}>
-            <circle cx="385" cy="98" r="42" fill="#2563EB" fillOpacity="0.14" stroke="#2563EB" strokeWidth="2.5" strokeDasharray="5 4" />
-            <path d="M 270 42 Q 335 66, 375 94" fill="none" stroke="#2563EB" strokeWidth="5.5" markerEnd="url(#arr-blue)" />
-            <path d="M 385 102 Q 418 135, 435 162" fill="none" stroke="#2563EB" strokeWidth="5" markerEnd="url(#arr-blue)" />
-            <circle cx="385" cy="98" r="8" fill="#2563EB" stroke="#fff" strokeWidth="2" />
-            <circle cx="442" cy="170" r="8" fill="#2563EB" stroke="#fff" strokeWidth="2" />
-            <text x="404" y="94" fontSize="14" fontWeight="700" fill="#1E3A8A">HUẾ (26/03/1975)</text>
-            <text x="456" y="175" fontSize="14" fontWeight="700" fill="#1E3A8A">ĐÀ NẴNG (29/03/1975)</text>
-          </g>
-        )}
-
-        {/* Stage 2: Chiến dịch Hồ Chí Minh — 5 COLOR-CODED WINGS */}
-        {stageIndex === 2 && (
-          <g>
-            {/* Central Target: Sài Gòn – Dinh Độc Lập */}
-            <circle cx="326" cy="272" r="34" fill="#16A34A" fillOpacity="0.15" stroke="#15803D" strokeWidth="2.5" />
-            <circle cx="326" cy="272" r="10" fill="#DC2626" stroke="#FACC15" strokeWidth="2.5" />
-            <text x="242" y="260" fontSize="13" fontWeight="800" fill="#15294B">DINH ĐỘC LẬP</text>
-            <text x="242" y="276" fontSize="11.5" fontWeight="700" fill="#B91C1C">11h30 – 30/04/1975</text>
-
-            {wings.map((w) => {
-              const op = layerOpacity(w.id);
-              if (op === 0) return null;
-              const marker =
-                w.num === 1
-                  ? 'url(#arr-red)'
-                  : w.num === 2
-                  ? 'url(#arr-blue)'
-                  : w.num === 3
-                  ? 'url(#arr-green)'
-                  : w.num === 4
-                  ? 'url(#arr-orange)'
-                  : 'url(#arr-purple)';
-              const layerObj = findLayer(w.id);
-              const isHi = highlightedLayerId === w.id;
-              return (
-                <g
-                  key={w.id}
-                  opacity={op}
-                  className="cursor-pointer"
-                  onClick={() => layerObj && onSelectLayer?.(layerObj)}
-                >
-                  <path
-                    d={w.path}
-                    fill="none"
-                    stroke={w.color}
-                    strokeWidth={isHi ? 7.5 : 5}
-                    strokeLinecap="round"
-                    markerEnd={marker}
-                  />
-                  <circle cx={w.badgeX} cy={w.badgeY} r="14" fill={w.color} stroke="#ffffff" strokeWidth="2.5" />
-                  <text
-                    x={w.badgeX}
-                    y={w.badgeY + 5}
-                    textAnchor="middle"
-                    fontSize="13"
-                    fontWeight="800"
-                    fill="#ffffff"
-                  >
-                    {w.num}
-                  </text>
-                  <rect
-                    x={w.badgeX + 17}
-                    y={w.badgeY - 12}
-                    width={w.short.length * 7.2 + 12}
-                    height="23"
-                    rx="5"
-                    fill="#ffffff"
-                    fillOpacity="0.95"
-                    stroke={w.color}
-                    strokeWidth="1.5"
-                  />
-                  <text x={w.badgeX + 23} y={w.badgeY + 4} fontSize="11.5" fontWeight="700" fill="#15294B">
-                    {w.short}
-                  </text>
+        <g transform="translate(0, 0)">
+          <circle cx="430" cy="395" r="24" fill="#FEF3C7" stroke="#A67C37" strokeWidth="3" />
+          <circle cx="430" cy="395" r="9" fill="#B91C1C" />
+          <text x="462" y="400" fill="#15294B" fontSize="15" fontWeight="800">DINH ĐỘC LẬP · SÀI GÒN (30/4/1975)</text>
+          {showStage2 && (
+            <>
+              {isLayerOn('wing-1-nw') && (
+                <g opacity={layerOpacity('wing-1-nw')} onClick={() => onSelectLayer?.('wing-1-nw')} className="cursor-pointer">
+                  <path d="M 300 315 Q 355 345 412 384" fill="none" stroke="#DC2626" strokeWidth={layerWidth('wing-1-nw', 5.5)} markerEnd="url(#arrRed)" />
+                  <rect x="195" y="294" width="118" height="24" rx="6" fill="#DC2626" />
+                  <text x="204" y="310" fill="#FFF" fontSize="11.5" fontWeight="700">1. Tây Bắc (QĐ3)</text>
                 </g>
-              );
-            })}
-          </g>
-        )}
-
-        {/* Map Header Bar */}
-        <rect x="14" y="12" width="612" height="36" rx="8" fill="#15294B" fillOpacity="0.92" />
-        <text x="28" y="35" fontSize="13.5" fontWeight="700" fill="#F4D380">
-          {stageIndex === 0
-            ? 'GĐ 1: CHIẾN DỊCH TÂY NGUYÊN (04 – 24/03/1975) – BUÔN MA THUỘT'
-            : stageIndex === 1
-            ? 'GĐ 2: CHIẾN DỊCH HUẾ – ĐÀ NẴNG (21 – 29/03/1975)'
-            : 'GĐ 3: CHIẾN DỊCH HỒ CHÍ MINH (26 – 30/04/1975) – 5 CÁNH QUÂN PHÂN MÀU'}
-        </text>
+              )}
+              {isLayerOn('wing-2-n') && (
+                <g opacity={layerOpacity('wing-2-n')} onClick={() => onSelectLayer?.('wing-2-n')} className="cursor-pointer">
+                  <path d="M 435 285 Q 432 332 430 370" fill="none" stroke="#2563EB" strokeWidth={layerWidth('wing-2-n', 5.5)} markerEnd="url(#arrBlue)" />
+                  <rect x="382" y="262" width="110" height="24" rx="6" fill="#2563EB" />
+                  <text x="392" y="278" fill="#FFF" fontSize="11.5" fontWeight="700">2. Bắc (QĐ1)</text>
+                </g>
+              )}
+              {isLayerOn('wing-3-e') && (
+                <g opacity={layerOpacity('wing-3-e')} onClick={() => onSelectLayer?.('wing-3-e')} className="cursor-pointer">
+                  <path d="M 565 340 Q 505 365 452 389" fill="none" stroke="#16A34A" strokeWidth={layerWidth('wing-3-e', 5.5)} markerEnd="url(#arrGreen)" />
+                  <rect x="556" y="316" width="152" height="24" rx="6" fill="#16A34A" />
+                  <text x="565" y="332" fill="#FFF" fontSize="11.5" fontWeight="700">3. Đông – ĐN (QĐ2 &amp; 4)</text>
+                </g>
+              )}
+              {isLayerOn('wing-4-sw') && (
+                <g opacity={layerOpacity('wing-4-sw')} onClick={() => onSelectLayer?.('wing-4-sw')} className="cursor-pointer">
+                  <path d="M 290 432 Q 355 418 408 402" fill="none" stroke="#EA580C" strokeWidth={layerWidth('wing-4-sw', 5.5)} markerEnd="url(#arrOrange)" />
+                  <rect x="134" y="424" width="150" height="24" rx="6" fill="#EA580C" />
+                  <text x="142" y="440" fill="#FFF" fontSize="11.5" fontWeight="700">4. Tây – TN (Đoàn 232)</text>
+                </g>
+              )}
+              {isLayerOn('wing-5-local') && (
+                <g opacity={layerOpacity('wing-5-local')} onClick={() => onSelectLayer?.('wing-5-local')} className="cursor-pointer">
+                  <path d="M 465 462 Q 450 435 438 415" fill="none" stroke="#7C3AED" strokeWidth={layerWidth('wing-5-local', 5)} strokeDasharray="7 4" markerEnd="url(#arrPurple)" />
+                  <rect x="448" y="458" width="176" height="24" rx="6" fill="#7C3AED" />
+                  <text x="456" y="474" fill="#FFF" fontSize="11.5" fontWeight="700">5. Biệt động &amp; Nội đô</text>
+                </g>
+              )}
+            </>
+          )}
+        </g>
       </svg>
     );
   }
 
-  // 2. ĐIỆN BIÊN PHỦ — 3-STAGE SECTOR MAP
-  if (kind === 'dien_bien_phu_sandtable') {
+  // ── 3. ĐIỆN BIÊN PHỦ 1954 ────────────────────────────────────────────────
+  if (sceneConfig.kind === 'dien_bien_phu_sandtable') {
     return (
-      <svg viewBox="0 0 640 440" className="w-full h-full">
-        <rect width="640" height="440" fill="#ebe5d5" />
-        <g fill="none" stroke="#8a7c5d" strokeWidth="1.3" opacity="0.55">
-          {[1, 2, 3].map((k) => (
-            <ellipse key={k} cx="320" cy="225" rx={110 + k * 56} ry={75 + k * 38} />
-          ))}
-        </g>
-        {/* Nậm Rốm river */}
-        <path d="M 300 40 C 330 140, 275 260, 315 415" fill="none" stroke="#2563EB" strokeWidth="10" opacity="0.55" />
-        {/* Airstrip */}
-        <rect x="210" y="175" width="38" height="125" rx="3" fill="#64748b" opacity="0.85" />
-        <text x="150" y="242" fontSize="12" fontWeight="700" fill="#334155">Sân bay Mường Thanh</text>
-
-        {/* Phase 1 */}
-        <g opacity={stageIndex === 0 ? 1 : 0.35}>
-          <circle cx="315" cy="95" r="30" fill="#DC2626" fillOpacity="0.22" stroke="#DC2626" strokeWidth="3" />
-          <text x="352" y="98" fontSize="13.5" fontWeight="700" fill="#991B1B">ĐỢT 1: Him Lam – Độc Lập (13–17/3)</text>
-        </g>
-        {/* Phase 2 */}
-        <g opacity={stageIndex === 1 ? 1 : 0.35}>
-          <circle cx="445" cy="230" r="34" fill="#EA580C" fillOpacity="0.24" stroke="#EA580C" strokeWidth="3" />
-          <text x="400" y="280" fontSize="13.5" fontWeight="700" fill="#9A3412">ĐỢT 2: Đồi A1 – C1 (30/3–26/4)</text>
-        </g>
-        {/* Phase 3 */}
-        <g opacity={stageIndex === 2 ? 1 : 0.35}>
-          <circle cx="290" cy="235" r="36" fill="#16A34A" fillOpacity="0.25" stroke="#16A34A" strokeWidth="3.5" />
-          <text x="205" y="340" fontSize="14" fontWeight="800" fill="#166534">ĐỢT 3: Hầm Đờ Ca-xtơ-ri (07/05/1954)</text>
-        </g>
-        <rect x="14" y="12" width="612" height="34" rx="8" fill="#15294B" fillOpacity="0.92" />
-        <text x="28" y="34" fontSize="13.5" fontWeight="700" fill="#F4D380">
-          LƯỢC ĐỒ LÒNG CHẢO ĐIỆN BIÊN PHỦ — ĐỢT {stageIndex + 1}/3
-        </text>
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#DCE6D5] select-none">
+        <defs>
+          <marker id="dbpRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#DC2626" />
+          </marker>
+          <marker id="dbpOrange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C" />
+          </marker>
+          <marker id="dbpGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#16A34A" />
+          </marker>
+        </defs>
+        <ellipse cx="460" cy="260" rx="410" ry="230" fill="#B5C6A2" stroke="#7A8F67" strokeWidth="3" />
+        <ellipse cx="460" cy="260" rx="285" ry="175" fill="#D2DEC3" stroke="#8CA078" strokeWidth="2" />
+        <ellipse cx="460" cy="260" rx="170" ry="125" fill="#EBE2C6" stroke="#B6A57A" strokeWidth="2" />
+        <path d="M 435 30 Q 455 155 445 260 Q 430 375 452 490" fill="none" stroke="#4F96C9" strokeWidth="14" opacity="0.85" />
+        <rect x="372" y="218" width="44" height="122" rx="4" fill="#7D8590" stroke="#475569" strokeWidth="2" />
+        <text x="274" y="286" fill="#15294B" fontSize="13" fontWeight="700">Sân bay Mường Thanh</text>
+        <circle cx="430" cy="118" r="14" fill="#FCA5A5" stroke="#B91C1C" strokeWidth="2.5" />
+        <text x="454" y="122" fill="#991B1B" fontSize="14" fontWeight="800">Phân khu Bắc (Him Lam – Độc Lập)</text>
+        <circle cx="578" cy="268" r="16" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.5" />
+        <text x="602" y="273" fill="#9A3412" fontSize="14" fontWeight="800">Đồi A1 – Dãy đồi Đông</text>
+        <circle cx="424" cy="272" r="13" fill="#86EFAC" stroke="#15803D" strokeWidth="2.5" />
+        <text x="450" y="316" fill="#14532D" fontSize="14" fontWeight="800">Sở chỉ huy Mường Thanh (07/5/1954)</text>
+        {isLayerOn('dbp-phase-1') && (
+          <path d="M 330 62 Q 385 88 418 112" fill="none" stroke="#DC2626" strokeWidth={layerWidth('dbp-phase-1', stageIndex === 0 ? 6 : 4)} opacity={stageIndex === 0 ? layerOpacity('dbp-phase-1') : 0.45} markerEnd="url(#dbpRed)" />
+        )}
+        {isLayerOn('dbp-phase-2') && (
+          <path d="M 730 220 Q 655 245 596 264" fill="none" stroke="#EA580C" strokeWidth={layerWidth('dbp-phase-2', stageIndex === 1 ? 6 : 4)} opacity={stageIndex >= 1 ? layerOpacity('dbp-phase-2') : 0.25} markerEnd="url(#dbpOrange)" />
+        )}
+        {isLayerOn('dbp-phase-3') && (
+          <path d="M 562 270 Q 496 270 442 272" fill="none" stroke="#16A34A" strokeWidth={layerWidth('dbp-phase-3', stageIndex === 2 ? 6.5 : 4)} opacity={stageIndex >= 2 ? layerOpacity('dbp-phase-3') : 0.2} markerEnd="url(#dbpGreen)" />
+        )}
       </svg>
     );
   }
 
-  // 3. BẠCH ĐẰNG — HIGH TIDE (STAGE 0) VS EBB TIDE EXPOSING STAKES (STAGE 1)
-  if (kind === 'bach_dang_sandtable') {
+  // ── 4. BẠCH ĐẰNG 938 & 1288 ──────────────────────────────────────────────
+  if (sceneConfig.kind === 'bach_dang_sandtable') {
     const isLowTide = stageIndex >= 1;
     return (
-      <svg viewBox="0 0 640 440" className="w-full h-full">
-        <rect width="640" height="440" fill={isLowTide ? '#bfdbfe' : '#1d4ed8'} />
-        <path d="M 0 0 L 160 0 C 190 120, 150 300, 185 440 L 0 440 Z" fill="#6b8e5a" />
-        <path d="M 640 0 L 475 0 C 445 130, 495 290, 455 440 L 640 440 Z" fill="#6b8e5a" />
-        {/* Stakes grid */}
-        {Array.from({ length: 24 }, (_, i) => {
-          const x = 225 + (i % 6) * 38;
-          const y = 140 + Math.floor(i / 6) * 48;
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#D8E7EC] select-none">
+        <path d="M 0 0 L 265 0 Q 320 220 250 520 L 0 520 Z" fill="#9BB086" />
+        <path d="M 655 0 L 920 0 L 920 520 L 665 520 Q 605 260 655 0 Z" fill="#8FA57C" />
+        <rect x="240" y="0" width="440" height="520" fill={isLowTide ? '#5C98B8' : '#2E6C92'} opacity="0.88" />
+        <text x="460" y="54" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800">
+          {isLowTide ? 'PHA 2: THỦY TRIỀU RÚT NHANH — LỘ TRẬN ĐỊA CỌC NGẦM' : 'PHA 1: THỦY TRIỀU DÂNG CAO — CỌC NGẦM CHÌM DƯỚI NƯỚC'}
+        </text>
+        {Array.from({ length: 24 }).map((_, i) => {
+          const col = i % 6;
+          const row = Math.floor(i / 6);
           return (
             <circle
               key={i}
-              cx={x}
-              cy={y}
-              r={isLowTide ? 7 : 4}
-              fill={isLowTide ? '#78350f' : '#93c5fd'}
-              stroke={isLowTide ? '#f59e0b' : 'none'}
+              cx={330 + col * 52 + (row % 2) * 18}
+              cy={245 + row * 46}
+              r={isLowTide ? 9 : 6}
+              fill={isLowTide ? '#5A3820' : '#A8D0E6'}
+              stroke={isLowTide ? '#E5C57B' : '#FFFFFF'}
               strokeWidth="2"
-              opacity={isLowTide ? 1 : 0.4}
+              opacity={isLowTide ? 1 : 0.45}
             />
           );
         })}
-        <rect x="14" y="12" width="612" height="34" rx="8" fill="#15294B" fillOpacity="0.92" />
-        <text x="28" y="34" fontSize="13.5" fontWeight="700" fill="#F4D380">
-          {isLowTide
-            ? 'GIAI ĐOẠN 2: THỦY TRIỀU RÚT — LỘ TOÀN BỘ TRẬN ĐỊA CỌC GỖ LIM BỊT SẮT'
-            : 'GIAI ĐOẠN 1: THỦY TRIỀU DÂNG CAO — PHỦ KÍN BÃI CỌC NGẦM BẠCH ĐẰNG'}
-        </text>
+        <text x="85" y="255" fill="#15294B" fontSize="15" fontWeight="800">Bờ Tây (Mai phục)</text>
+        <text x="720" y="255" fill="#15294B" fontSize="15" fontWeight="800">Bờ Đông (Núi đá vôi)</text>
       </svg>
     );
   }
 
-  // 4. ĐÔNG SƠN DRUM — STAGE HIGHLIGHTED CONCENTRIC BANDS
-  if (kind === 'dong_son_drum') {
+  // ── 5. ẢI CHI LĂNG (1427) ────────────────────────────────────────────────
+  if (sceneConfig.kind === 'chi_lang_sandtable') {
     return (
-      <svg viewBox="0 0 640 440" className="w-full h-full">
-        <rect width="640" height="440" fill="#1e2530" />
-        <g stroke="#d4af64" fill="none" opacity="0.9">
-          {[170, 148, 120, 92, 66, 44].map((r, i) => (
-            <circle
-              key={r}
-              cx="320"
-              cy="228"
-              r={r}
-              strokeWidth={stageIndex === 1 && (i === 0 || i === 5) ? 3.2 : 1.4}
-              stroke={stageIndex === 1 && i === 5 ? '#FACC15' : '#d4af64'}
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#DCE6D5] select-none">
+        <rect width="920" height="520" fill="#DDE7D5" />
+        {/* West Limestone Wall Cai Kinh */}
+        <path d="M 0 0 L 340 0 Q 280 260 350 520 L 0 520 Z" fill="#8C997A" stroke="#5A664B" strokeWidth="3" />
+        <text x="48" y="245" fill="#1E293B" fontSize="17" fontWeight="800">DÃY NÚI ĐÁ VÔI CAI KINH</text>
+        <text x="48" y="268" fill="#334155" fontSize="13">(Vách dựng đứng sườn Tây)</text>
+        {/* East Bao Dai range */}
+        <path d="M 590 0 L 920 0 L 920 520 L 580 520 Q 645 260 590 0 Z" fill="#9AA889" stroke="#647455" strokeWidth="3" />
+        <text x="650" y="245" fill="#1E293B" fontSize="17" fontWeight="800">DÃY NÚI BẢO ĐÀI</text>
+        <text x="650" y="268" fill="#334155" fontSize="13">(Khóa chặt sườn Đông)</text>
+        {/* Thuong River & Narrow Valley Corridor */}
+        <path d="M 485 0 Q 515 180 495 340 Q 478 440 505 520" fill="none" stroke="#3B82F6" strokeWidth="18" opacity="0.65" />
+        <path d="M 432 20 Q 445 250 436 490" fill="none" stroke="#0D9488" strokeWidth="6" strokeDasharray="10 6" />
+        <rect x="355" y="54" width="210" height="36" rx="8" fill="#15294B" />
+        <text x="460" y="77" textAnchor="middle" fill="#FDE68A" fontSize="13.5" fontWeight="800">Cửa ải Quỷ Môn Quan (Bắc)</text>
+        <circle cx="465" cy="312" r="24" fill="#FEF3C7" stroke="#D97706" strokeWidth="3.5" />
+        <text x="465" y="317" textAnchor="middle" fill="#9A3412" fontSize="12" fontWeight="800">Núi Mã Yên</text>
+        {stageIndex >= 1 && (
+          <>
+            <path d="M 275 290 L 435 310" stroke="#D97706" strokeWidth="6" strokeLinecap="round" />
+            <path d="M 645 295 L 495 310" stroke="#2563EB" strokeWidth="6" strokeLinecap="round" />
+            <rect x="305" y="372" width="310" height="38" rx="8" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+            <text x="460" y="396" textAnchor="middle" fill="#9A3412" fontSize="13" fontWeight="800">
+              10/10/1427: Chặn đứng đạo viện binh Liễu Thăng
+            </text>
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // ── 6. NGỌC HỒI – ĐỐNG ĐA (1789) ─────────────────────────────────────────
+  if (sceneConfig.kind === 'ngoc_hoi_dong_da') {
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#F2ECE0] select-none">
+        <rect width="920" height="520" fill="#F2ECE0" />
+        {/* Red River on East */}
+        <path d="M 650 0 Q 615 160 660 320 Q 690 420 670 520" fill="none" stroke="#3B82F6" strokeWidth="26" opacity="0.55" />
+        <text x="688" y="185" fill="#1D4ED8" fontSize="14" fontWeight="800">SÔNG HỒNG</text>
+        {/* Thang Long Citadel (North) */}
+        <rect x="355" y="44" width="210" height="66" rx="10" fill="#FEF3C7" stroke="#A67C37" strokeWidth="3" />
+        <text x="460" y="72" textAnchor="middle" fill="#15294B" fontSize="15" fontWeight="800">KINH THÀNH THĂNG LONG</text>
+        <text x="460" y="94" textAnchor="middle" fill="#B91C1C" fontSize="12" fontWeight="700">Giải phóng trưa Mùng 5 Tết (30/01/1789)</text>
+
+        {/* Dong Da & Ngoc Hoi forts */}
+        <circle cx="315" cy="238" r="26" fill="#DBEAFE" stroke="#2563EB" strokeWidth="3" />
+        <text x="315" y="242" textAnchor="middle" fill="#1E3A8A" fontSize="12" fontWeight="800">Đống Đa</text>
+        <circle cx="485" cy="276" r="28" fill="#FEE2E2" stroke="#DC2626" strokeWidth="3" />
+        <text x="485" y="280" textAnchor="middle" fill="#991B1B" fontSize="12" fontWeight="800">Ngọc Hồi</text>
+        <circle cx="485" cy="396" r="20" fill="#FEF3C7" stroke="#D97706" strokeWidth="2.5" />
+        <text x="485" y="401" textAnchor="middle" fill="#92400E" fontSize="11.5" fontWeight="800">Hà Hồi</text>
+
+        {/* Attack routes */}
+        <path d="M 485 486 L 485 418 M 485 374 L 485 306 M 482 248 L 465 114" stroke="#DC2626" strokeWidth="6" strokeDasharray={stageIndex === 0 ? '10 6' : 'none'} />
+        <text x="526" y="346" fill="#B91C1C" fontSize="13" fontWeight="800">Đạo 1: Vua Quang Trung</text>
+        <path d="M 210 420 Q 260 320 306 264 M 332 214 L 415 114" stroke="#2563EB" strokeWidth="5.5" />
+        <text x="112" y="328" fill="#1D4ED8" fontSize="13" fontWeight="800">Đạo 2: Đô đốc Long</text>
+        {stageIndex >= 1 && (
+          <>
+            <path d="M 760 340 Q 725 220 572 95" stroke="#16A34A" strokeWidth="5" strokeDasharray="8 5" />
+            <text x="720" y="295" fill="#15803D" fontSize="12.5" fontWeight="800">Cánh chặn phía Đông</text>
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  // ── 7. TRỐNG ĐỒNG NGỌC LŨ ────────────────────────────────────────────────
+  if (sceneConfig.kind === 'dong_son_drum') {
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#1C212A] select-none">
+        <circle cx="460" cy="260" r="220" fill="#5D4728" stroke="#D5B36A" strokeWidth="5" />
+        <circle cx="460" cy="260" r="180" fill="none" stroke="#E5C57B" strokeWidth="2" strokeDasharray="10 6" />
+        <circle cx="460" cy="260" r="130" fill="none" stroke="#E5C57B" strokeWidth="2.5" />
+        <circle cx="460" cy="260" r="78" fill="#3F311C" stroke="#E5C57B" strokeWidth="2" />
+        <circle cx="460" cy="260" r="26" fill="#E5C57B" />
+        {Array.from({ length: 14 }).map((_, i) => {
+          const a = (i / 14) * Math.PI * 2;
+          return (
+            <line
+              key={i}
+              x1={460 + Math.cos(a) * 26}
+              y1={260 + Math.sin(a) * 26}
+              x2={460 + Math.cos(a) * 74}
+              y2={260 + Math.sin(a) * 74}
+              stroke="#E5C57B"
+              strokeWidth="4"
             />
-          ))}
-          <polygon
-            fill={stageIndex === 1 ? '#facc15' : '#c9a154'}
-            fillOpacity={stageIndex === 1 ? 0.55 : 0.28}
-            strokeWidth="1.8"
-            points={Array.from({ length: 28 }, (_, i) => {
-              const a = (i * Math.PI) / 14 - Math.PI / 2;
-              const r = i % 2 === 0 ? 42 : 18;
-              return `${320 + Math.cos(a) * r},${228 + Math.sin(a) * r}`;
-            }).join(' ')}
-          />
-          {Array.from({ length: 18 }, (_, i) => {
-            const a = (i / 18) * Math.PI * 2;
-            return <circle key={i} cx={320 + Math.cos(a) * 134} cy={228 + Math.sin(a) * 134} r="4" fill="#e6c77f" />;
-          })}
-        </g>
-        <rect x="14" y="12" width="612" height="34" rx="8" fill="#0f172a" fillOpacity="0.88" />
-        <text x="28" y="34" fontSize="13.5" fontWeight="700" fill="#F4D380">
-          TRỐNG ĐỒNG NGỌC LŨ — GIAI ĐOẠN {stageIndex + 1}/{sceneConfig.stages.length}: {sceneConfig.stages[stageIndex]?.title}
+          );
+        })}
+        <text x="460" y="42" textAnchor="middle" fill="#E5C57B" fontSize="16" fontWeight="700">
+          {stageIndex === 0 ? 'MẶT TRỐNG ĐỒNG NGỌC LŨ — SAO 14 CÁNH & VÀNH CHIM LẠC' : 'CẤU TRÚC MẶT – TANG – LƯNG – CHÂN & 4 QUAI KÉP'}
         </text>
       </svg>
     );
   }
 
-  // 5. GIZA — MODERN STEPPED VS ANCIENT WHITE TURA CASING
-  if (kind === 'egypt_giza') {
-    const ancient = stageIndex >= 1;
+  // ── 8. THÀNH CỔ LOA 3 VÒNG ───────────────────────────────────────────────
+  if (sceneConfig.kind === 'co_loa_citadel') {
     return (
-      <svg viewBox="0 0 640 440" className="w-full h-full">
-        <rect width="640" height="440" fill="#f3ebd9" />
-        <line x1="36" y1="350" x2="604" y2="350" stroke="#8a7248" strokeWidth="2.5" />
-        <polygon points="85,350 220,115 355,350" fill={ancient ? '#faf6ec' : '#d4b37e'} stroke="#6f5834" strokeWidth="2" />
-        {ancient && <polygon points="203,145 220,115 237,145" fill="#eab308" stroke="#92400e" strokeWidth="1.5" />}
-        <polygon points="315,350 430,130 545,350" fill={ancient ? '#faf6ec' : '#cbb082'} stroke="#6f5834" strokeWidth="2" />
-        <polygon points="406,176 430,130 454,176" fill={ancient ? '#eab308' : '#f7f2e6'} stroke="#6f5834" strokeWidth="1.5" />
-        <polygon points="495,350 550,242 605,350" fill={ancient ? '#faf6ec' : '#c29f6a'} stroke="#6f5834" strokeWidth="2" />
-        <rect x="14" y="12" width="612" height="34" rx="8" fill="#15294B" fillOpacity="0.92" />
-        <text x="28" y="34" fontSize="13.5" fontWeight="700" fill="#F4D380">
-          {ancient
-            ? 'PHỤC DỰNG CỔ ĐẠI: ÁO ĐÁ VÔI TRẮNG TURA & ĐỈNH MẠ VÀNG'
-            : 'HIỆN TRẠNG NGÀY NAY: MẶT CẮT SO SÁNH KHUFU (146,6M) – KHAFRE – MENKAURE'}
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#EBF2E8] select-none">
+        <rect width="920" height="520" fill="#E9F0E5" />
+        {/* Hoang Giang river */}
+        <path d="M 40 465 Q 440 430 880 470" fill="none" stroke="#3B82F6" strokeWidth="22" opacity="0.6" />
+        <text x="460" y="472" textAnchor="middle" fill="#1E3A8A" fontSize="13" fontWeight="800">SÔNG HOÀNG GIANG (Nối hệ thống hào nước)</text>
+        {/* Outer, Middle, Inner ramparts */}
+        <ellipse cx="460" cy="245" rx="345" ry="178" fill="#D5E3CC" stroke="#6B7F58" strokeWidth="10" />
+        <ellipse cx="460" cy="248" rx="232" ry="125" fill="#E5DFC8" stroke="#8C6D46" strokeWidth="9" />
+        <rect x="358" y="192" width="204" height="108" rx="6" fill="#FDE68A" stroke="#92400E" strokeWidth="6" />
+        <text x="460" y="92" textAnchor="middle" fill="#15294B" fontSize="14.5" fontWeight="800">Thành Ngoại (~8 km) + Hào nước</text>
+        <text x="460" y="150" textAnchor="middle" fill="#78350F" fontSize="14" fontWeight="800">Thành Trung (~6,5 km)</text>
+        <text x="460" y="242" textAnchor="middle" fill="#7C2D12" fontSize="15" fontWeight="800">THÀNH NỘI (~1,65 km)</text>
+        <text x="460" y="264" textAnchor="middle" fill="#78350F" fontSize="12">Khu vực hành chính – cung điện Âu Lạc</text>
+        <text x="460" y="34" textAnchor="middle" fill="#15294B" fontSize="17" fontWeight="800">
+          SƠ ĐỒ QUY HOẠCH 3 VÒNG THÀNH CỔ LOA (KINH ĐÔ ÂU LẠC – THẾ KỈ III TCN)
         </text>
       </svg>
     );
   }
 
-  // 6. GENERIC STAGE-SYNCED TOPOGRAPHIC / ARCHITECTURAL BLUEPRINT FOR ALL OTHER SCENES
-  const isSandtable = sceneConfig.category === 'su_kien_sa_ban';
+  // ── 9. KIM TỰ THÁP GI-ZA (MẶT CẮT) ───────────────────────────────────────
+  if (sceneConfig.kind === 'egypt_giza') {
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#F5EAD3] select-none">
+        <polygon points="150,450 460,80 770,450" fill={stageIndex >= 1 ? '#F7F2E4' : '#D5B27A'} stroke="#8C6D46" strokeWidth="4" />
+        {stageIndex >= 1 && <polygon points="424,123 460,80 496,123" fill="#E5B94B" />}
+        <rect x="425" y="275" width="76" height="44" fill="#5A4528" stroke="#FDE68A" strokeWidth="2.5" />
+        <text x="463" y="302" textAnchor="middle" fill="#FFF" fontSize="12" fontWeight="700">Phòng Vua</text>
+        <rect x="440" y="345" width="54" height="32" fill="#6B5332" stroke="#FDE68A" strokeWidth="2" />
+        <text x="467" y="365" textAnchor="middle" fill="#FFF" fontSize="11">Hoàng hậu</text>
+        <line x1="290" y1="300" x2="425" y2="295" stroke="#3F2E1A" strokeWidth="8" />
+        <text x="460" y="48" textAnchor="middle" fill="#15294B" fontSize="17" fontWeight="800">
+          {stageIndex >= 1 ? 'PHỤC DỰNG ÁO ĐÁ VÔI TRẮNG TURA & ĐỈNH VÀNG (CỔ ĐẠI)' : 'BẢN VẼ MẶT CẮT ĐẠI KIM TỰ THÁP KHUFU (CAO 146,6 M)'}
+        </text>
+      </svg>
+    );
+  }
+
+  // ── 10. ĐỀN PARTHENON (HY LẠP CỔ ĐẠI) ────────────────────────────────────
+  if (sceneConfig.kind === 'greece_parthenon') {
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#F4F2EC] select-none">
+        <rect width="920" height="520" fill="#F4F2EC" />
+        <text x="460" y="40" textAnchor="middle" fill="#15294B" fontSize="17" fontWeight="800">
+          BẢN VẼ MẶT ĐỨNG KIẾN TRÚC ĐỀN PARTHENON (THỨC CỘT ĐÔ-RÍCH · 447–432 TCN)
+        </text>
+        {/* Triangular Pediment */}
+        <polygon points="150,155 460,72 770,155" fill="#E8E3D8" stroke="#64748B" strokeWidth="3" />
+        <text x="460" y="132" textAnchor="middle" fill="#15294B" fontSize="13.5" fontWeight="700">Tam giác hồi (Pediment)</text>
+        {/* Entablature + Triglyphs */}
+        <rect x="165" y="155" width="590" height="44" fill="#DCD6C8" stroke="#64748B" strokeWidth="2.5" />
+        {Array.from({ length: 11 }).map((_, i) => (
+          <rect key={i} x={188 + i * 52} y="160" width="16" height="34" fill="#94A3B8" />
+        ))}
+        {/* 8 Front Doric Columns */}
+        {Array.from({ length: 8 }).map((_, i) => {
+          const cx = 192 + i * 76;
+          return (
+            <g key={i}>
+              <rect x={cx - 18} y="199" width="36" height="12" fill="#CBD5E1" stroke="#475569" />
+              <rect x={cx - 13} y="211" width="26" height="186" fill="#FAF8F4" stroke="#475569" strokeWidth="2" />
+              <line x1={cx - 5} y1="213" x2={cx - 5} y2="395" stroke="#CBD5E1" strokeWidth="1.5" />
+              <line x1={cx + 5} y1="213" x2={cx + 5} y2="395" stroke="#CBD5E1" strokeWidth="1.5" />
+            </g>
+          );
+        })}
+        {/* 3-Step Stylobate */}
+        <rect x="148" y="397" width="624" height="18" fill="#E2DDD2" stroke="#64748B" strokeWidth="2" />
+        <rect x="132" y="415" width="656" height="18" fill="#D5CFC3" stroke="#64748B" strokeWidth="2" />
+        <rect x="116" y="433" width="688" height="20" fill="#C8C1B4" stroke="#64748B" strokeWidth="2" />
+        <text x="460" y="482" textAnchor="middle" fill="#475569" fontSize="13" fontWeight="700">
+          8 cột mặt tiền × 17 cột dọc (46 cột chu vi) · Tỉ lệ vàng &amp; hiệu chỉnh quang học (Entasis)
+        </text>
+      </svg>
+    );
+  }
+
+  // ── 11. MÁY HƠI NƯỚC JAMES WATT (CMCN LẦN 1 & 2) ─────────────────────────
+  if (sceneConfig.kind === 'industrial_steam_factory') {
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#FAF6EE] select-none">
+        <rect width="920" height="520" fill="#FAF6EE" />
+        <text x="460" y="38" textAnchor="middle" fill="#15294B" fontSize="17" fontWeight="800">
+          SƠ ĐỒ NGUYÊN LÍ ĐỘNG CƠ HƠI NƯỚC JAMES WATT (1784) &amp; DÂY CHUYỀN CƠ KHÍ
+        </text>
+        {/* 1. Furnace + Boiler */}
+        <rect x="52" y="280" width="175" height="110" rx="8" fill="#B45309" stroke="#78350F" strokeWidth="3" />
+        <rect x="108" y="325" width="64" height="55" rx="6" fill="#F97316" />
+        <text x="140" y="308" textAnchor="middle" fill="#FFF" fontSize="12.5" fontWeight="800">1. Lò đốt than đá</text>
+        <rect x="64" y="185" width="150" height="88" rx="34" fill="#D97706" stroke="#78350F" strokeWidth="3" />
+        <text x="139" y="234" textAnchor="middle" fill="#FFF" fontSize="13" fontWeight="800">Nồi hơi áp suất</text>
+        {/* Steam Pipe */}
+        <path d="M 140 185 L 140 135 L 315 135 L 315 190" fill="none" stroke="#92400E" strokeWidth="12" />
+        {/* 2. Steam Cylinder + Piston */}
+        <rect x="275" y="190" width="84" height="175" rx="6" fill="#475569" stroke="#1E293B" strokeWidth="3" />
+        <rect x="285" y="250" width="64" height="22" fill="#E5C57B" />
+        <line x1="317" y1="110" x2="317" y2="250" stroke="#94A3B8" strokeWidth="8" />
+        <text x="317" y="392" textAnchor="middle" fill="#1E293B" fontSize="13" fontWeight="800">2. Xi-lanh &amp; Pít-tông</text>
+        {/* 3. Overhead Walking Beam */}
+        <rect x="448" y="110" width="24" height="260" fill="#334155" />
+        <line x1="305" y1="108" x2="615" y2="124" stroke="#1E293B" strokeWidth="18" strokeLinecap="round" />
+        <circle cx="460" cy="116" r="14" fill="#D97706" />
+        <text x="460" y="84" textAnchor="middle" fill="#15294B" fontSize="13" fontWeight="800">3. Đòn bẩy truyền lực</text>
+        {/* 4. Spoked Flywheel */}
+        <line x1="605" y1="124" x2="605" y2="270" stroke="#94A3B8" strokeWidth="8" />
+        <circle cx="605" cy="270" r="95" fill="none" stroke="#1E293B" strokeWidth="16" />
+        <circle cx="605" cy="270" r="18" fill="#D97706" />
+        {[0, 30, 60, 90, 120, 150].map((deg) => (
+          <line
+            key={deg}
+            x1={605 - Math.cos((deg * Math.PI) / 180) * 90}
+            y1={270 - Math.sin((deg * Math.PI) / 180) * 90}
+            x2={605 + Math.cos((deg * Math.PI) / 180) * 90}
+            y2={270 + Math.sin((deg * Math.PI) / 180) * 90}
+            stroke="#334155"
+            strokeWidth="6"
+          />
+        ))}
+        <text x="605" y="395" textAnchor="middle" fill="#1E293B" fontSize="13" fontWeight="800">4. Tay quay &amp; Bánh đà</text>
+        {/* 5. Mechanical Textile Loom */}
+        <rect x="748" y="215" width="128" height="150" rx="8" fill="#92400E" stroke="#451A03" strokeWidth="3" />
+        <text x="812" y="294" textAnchor="middle" fill="#FEF3C7" fontSize="13" fontWeight="800">5. Máy dệt cơ khí</text>
+        <line x1="696" y1="240" x2="748" y2="255" stroke="#B45309" strokeWidth="5" strokeDasharray="8 4" />
+        <rect x="52" y="432" width="824" height="54" rx="10" fill="#15294B" />
+        <text x="464" y="464" textAnchor="middle" fill="#FDE68A" fontSize="13.5" fontWeight="700">
+          {stageIndex >= 1
+            ? 'Giai đoạn 2 (CMCN lần thứ hai): Kết hợp điện khí hóa & dây chuyền sản xuất hàng loạt'
+            : 'Chu trình chuyển hóa: Nhiệt năng (Than đá) → Áp suất hơi nước → Cơ năng quay đều (Động cơ đa năng)'}
+        </text>
+      </svg>
+    );
+  }
+
+  // ── 12. KHÔNG GIAN DI SẢN CHỦ TỊCH HỒ CHÍ MINH ──────────────────────────
+  if (sceneConfig.kind === 'ho_chi_minh_gallery') {
+    return (
+      <svg viewBox="0 0 920 520" className="w-full h-full bg-[#FAF8F4] select-none">
+        <rect width="920" height="520" fill="#FAF8F4" />
+        <rect x="0" y="0" width="920" height="56" fill="#7C2D12" />
+        <text x="26" y="35" fill="#FEF3C7" fontSize="17" fontWeight="800">
+          SƠ ĐỒ HÀNH TRÌNH CỨU NƯỚC &amp; KHÔNG GIAN DI SẢN CHỦ TỊCH HỒ CHÍ MINH
+        </text>
+        {/* Timeline strip */}
+        <line x1="62" y1="138" x2="858" y2="138" stroke="#A67C37" strokeWidth="4" />
+        {[
+          { x: 96, yr: '05/06/1911', lbl: 'Bến Nhà Rồng', sub: 'Ra đi tìm đường cứu nước' },
+          { x: 244, yr: '07/1920', lbl: 'Luận cương Lê-nin', sub: 'Tìm thấy con đường cứu nước' },
+          { x: 392, yr: '02/1930', lbl: 'Thành lập Đảng', sub: 'Đảng Cộng sản Việt Nam' },
+          { x: 540, yr: '02/09/1945', lbl: 'Quảng trường Ba Đình', sub: 'Tuyên ngôn Độc lập' },
+          { x: 688, yr: '1958–1969', lbl: 'Nhà sàn Bác Hồ', sub: 'Sống & làm việc giản dị' },
+          { x: 822, yr: '1987', lbl: 'UNESCO tôn vinh', sub: 'Anh hùng GPDT & Danh nhân VH' },
+        ].map((m, idx) => (
+          <g key={idx}>
+            <circle cx={m.x} cy="138" r="9.5" fill={idx === 3 || idx === 5 ? '#B91C1C' : '#15294B'} stroke="#FDE68A" strokeWidth="2.5" />
+            <text x={m.x} y="114" textAnchor="middle" fill="#7C2D12" fontSize="12" fontWeight="800">{m.yr}</text>
+            <text x={m.x} y="166" textAnchor="middle" fill="#0F172A" fontSize="11.5" fontWeight="800">{m.lbl}</text>
+            <text x={m.x} y="183" textAnchor="middle" fill="#475569" fontSize="10">{m.sub}</text>
+          </g>
+        ))}
+
+        {/* Two Space Cards */}
+        <rect x="34" y="220" width="410" height="256" rx="14" fill="#FFFBEB" stroke={stageIndex === 0 ? '#B45309' : '#CBD5E1'} strokeWidth={stageIndex === 0 ? 3 : 1.5} />
+        <text x="56" y="252" fill="#7C2D12" fontSize="15" fontWeight="800">1. Nhà sàn Bác Hồ (1958 – 1969)</text>
+        <text x="56" y="280" fill="#334155" fontSize="12.5">• Tầng 1: Không gian mở họp Bộ Chính trị, bàn gỗ giản dị.</text>
+        <text x="56" y="306" fill="#334155" fontSize="12.5">• Tầng 2: Phòng làm việc và phòng ngủ mộc mạc bằng gỗ.</text>
+        <text x="56" y="332" fill="#334155" fontSize="12.5">• Biểu tượng phong cách sống thanh bạch, gần gũi nhân dân.</text>
+        <text x="56" y="366" fill="#92400E" fontSize="12" fontWeight="700">Nối tiếp tinh thần Tuyên ngôn Độc lập (02/09/1945)</text>
+
+        <rect x="476" y="220" width="410" height="256" rx="14" fill="#F0FDF4" stroke={stageIndex >= 1 ? '#15803D' : '#CBD5E1'} strokeWidth={stageIndex >= 1 ? 3 : 1.5} />
+        <text x="498" y="252" fill="#14532D" fontSize="15" fontWeight="800">2. Ao cá, Vườn xoài &amp; Nghị quyết UNESCO (1987)</text>
+        <text x="498" y="280" fill="#334155" fontSize="12.5">• Ao cá, đường xoài thể hiện nếp sống hài hòa cùng thiên nhiên.</text>
+        <text x="498" y="306" fill="#334155" fontSize="12.5">• Đại hội đồng UNESCO khóa 24 (1987) ban hành Nghị quyết 24C/18.65.</text>
+        <text x="498" y="332" fill="#334155" fontSize="12.5">• Tôn vinh Anh hùng giải phóng dân tộc và Nhà văn hóa kiệt xuất.</text>
+        <text x="498" y="366" fill="#15803D" fontSize="12" fontWeight="700">Sức lan tỏa nhân văn của tư tưởng Hồ Chí Minh với thế giới</text>
+      </svg>
+    );
+  }
+
+  // ── 13. OTHER ARCHITECTURAL / HERITAGE SCENES (Dedicated Structured Blueprints) ─
+  const heritageBlueprints: Record<
+    string,
+    { header: string; subtitle: string; blocks: Array<{ title: string; detail: string; accent: string }> }
+  > = {
+    thang_long_citadel: {
+      header: 'SƠ ĐỒ TRỤC THẦN ĐẠO & ĐỊA TẦNG KHẢO CỔ HOÀNG THÀNH THĂNG LONG',
+      subtitle: 'Di sản Thế giới UNESCO (2010) · Liên tục 13 thế kỉ (Đại La → Lý → Trần → Lê → Nguyễn)',
+      blocks: [
+        { title: '1. Đoan Môn (Cổng phía Nam)', detail: '5 vòm cửa cuốn gạch đá dẫn trực tiếp vào trung tâm Cấm thành.', accent: '#B45309' },
+        { title: '2. Nền Điện Kính Thiên', detail: 'Trung tâm quyền lực cao nhất với đôi rồng đá chạm khắc thời Lê sơ (1467).', accent: '#991B1B' },
+        { title: '3. Khu khảo cổ 18 Hoàng Diệu', detail: 'Tầng văn hóa dày >4m chồng xếp dấu tích kiến trúc qua các triều đại.', accent: '#15294B' },
+      ],
+    },
+    van_mieu_hanoi: {
+      header: 'SƠ ĐỒ 5 KHU KHÔNG GIAN VĂN MIẾU – QUỐC TỬ GIÁM (1070 – 1780)',
+      subtitle: 'Trường đại học đầu tiên của Việt Nam · 82 Bia Tiến sĩ Di sản Tư liệu Thế giới UNESCO (2011)',
+      blocks: [
+        { title: 'Khu 1–2: Văn Miếu Môn & Đại Trung Môn', detail: 'Không gian nhập đạo dẫn tới Khuê Văn Các (xây năm 1805).', accent: '#B91C1C' },
+        { title: 'Khu 3: Giếng Thiên Quang & 82 Bia Tiến sĩ', detail: 'Lưu danh 1.304 vị tiến sĩ trên lưng rùa đá – "Hiền tài là nguyên khí quốc gia".', accent: '#15294B' },
+        { title: 'Khu 4–5: Điện Đại Thành & Khu Thái Học', detail: 'Nơi thờ Khổng Tử, Chu Văn An và tổ chức giảng dạy Quốc Tử Giám.', accent: '#B45309' },
+      ],
+    },
+    hue_imperial_city: {
+      header: 'SƠ ĐỒ KIẾN TRÚC NGỌ MÔN – LẦU NGŨ PHỤNG – ĐIỆN THÁI HÒA (HUẾ)',
+      subtitle: 'Quần thể Di tích Cố đô Huế · Di sản Thế giới UNESCO (1993) · Mốc 30/08/1945',
+      blocks: [
+        { title: '1. Đài thành chữ U & 5 Cửa Ngọ Môn (1833)', detail: 'Cửa chính giữa dành cho Vua; hai cửa bên cho quan văn – võ; hai cửa dịch môn cho binh lính.', accent: '#B45309' },
+        { title: '2. Lầu Ngũ Phụng (9 bộ mái lưu li)', detail: 'Mái giữa lợp ngói hoàng lưu li (vàng), hai cánh lợp ngói thanh lưu li (xanh).', accent: '#047857' },
+        { title: '3. Mốc lịch sử 30/08/1945', detail: 'Tại Ngọ Môn, vua Bảo Đại thoái vị, chấm dứt chế độ quân chủ ở Việt Nam.', accent: '#991B1B' },
+      ],
+    },
+    my_son_champa: {
+      header: 'SƠ ĐỒ CẤU TRÚC ĐỀN THÁP KALAN – THÁNH ĐỊA MỸ SƠN (THẾ KỈ IV – XIII)',
+      subtitle: 'Kĩ thuật xây gạch nung mài chập không lộ mạch vữa · Di sản Thế giới UNESCO (1999)',
+      blocks: [
+        { title: '1. Đế tháp (Bhurloka – Thế giới trần gian)', detail: 'Nền gạch vuông vững chắc chạm khắc hoa văn sóng nước và hình thú.', accent: '#9A3412' },
+        { title: '2. Thân tháp (Bhuvarloka – Thế giới tâm linh)', detail: 'Cửa chính hướng Đông đón mặt trời mọc, bên trong đặt bộ tượng Linga – Yoni.', accent: '#B45309' },
+        { title: '3. Mái tháp xếp tầng (Svarloka – Đỉnh núi Meru)', detail: 'Thu nhỏ dần theo nhiều tầng tháp giả trang trí tháp góc và chóp đá sa thạch.', accent: '#15294B' },
+      ],
+    },
+    china_great_wall: {
+      header: 'SƠ ĐỒ MẶT CẮT TƯỜNG THÀNH & HỆ THỐNG PHONG HỎA ĐÀI VẠN LÝ TRƯỜNG THÀNH',
+      subtitle: 'Phòng tuyến biên giới phía Bắc Trung Quốc (Thời Tần → Thời Minh)',
+      blocks: [
+        { title: '1. Tường thành đá – gạch & Lỗ châu mai', detail: 'Mặt đường rộng cho quân kị cơ động, tường chắn răng cưa bảo vệ mặt ngoài.', accent: '#475569' },
+        { title: '2. Địch lâu & Kho dự trữ 2 tầng', detail: 'Trạm gác đóng quân bố trí dọc các đỉnh núi cao chiến lược.', accent: '#15294B' },
+        { title: '3. Phong hỏa đài truyền tin', detail: 'Truyền báo tin cấp tốc bằng cột khói ban ngày và ngọn lửa ban đêm.', accent: '#C2410C' },
+      ],
+    },
+    rome_colosseum: {
+      header: 'BẢN VẼ MẶT CẮT ĐẤU TRƯỜNG LA MÃ (COLOSSEUM · 72 – 80 SCN)',
+      subtitle: 'Kĩ thuật vòm cuốn bán nguyệt, bê tông La Mã và sức chứa hơn 50.000 khán giả',
+      blocks: [
+        { title: '1. Mặt đứng 4 tầng vòm cuốn', detail: 'Kết hợp 3 thức cột cổ điển: Doric (tầng 1), Ionic (tầng 2), Corinthian (tầng 3).', accent: '#B45309' },
+        { title: '2. Khán đài hình elip (Cavea)', detail: '80 cửa ra vào (Vomitoria) phân luồng hàng vạn khán giả nhanh chóng.', accent: '#15294B' },
+        { title: '3. Hầm ngầm Hypogeum', detail: 'Hệ thống hành lang và tời gỗ dưới sàn đấu phục vụ tổ chức biểu diễn.', accent: '#475569' },
+      ],
+    },
+    india_sanchi: {
+      header: 'BẢN VẼ MẶT CẮT ĐẠI BẢO THÁP SANCHI (ẤN ĐỘ CỔ ĐẠI · TK III TCN)',
+      subtitle: 'Công trình kiến trúc Phật giáo tiêu biểu thời Hoàng đế A-sô-ca (Maurya)',
+      blocks: [
+        { title: '1. Vòm bán cầu Anda & Bệ Medhi', detail: 'Biểu trưng vòm trời vũ trụ bao bọc xá lợi thiêng liêng và lối đi kinh hành.', accent: '#B45309' },
+        { title: '2. Đỉnh Harmika & Lọng 3 tầng Chattra', detail: 'Tượng trưng cho Tam Bảo trong triết lí Phật giáo Ấn Độ cổ đại.', accent: '#991B1B' },
+        { title: '3. Bốn cổng đá Torana', detail: 'Chạm khắc tinh xảo các tích truyện Phật giáo theo 4 hướng Đông – Tây – Nam – Bắc.', accent: '#15294B' },
+      ],
+    },
+    mesopotamia_ziggurat: {
+      header: 'BẢN VẼ MẶT CẮT ĐỀN THÁP ZIGGURAT THÀNH BANG UR (LƯỠNG HÀ · ~2100 TCN)',
+      subtitle: 'Kiến trúc gạch mộc phơi nắng bậc thang đặc trưng của văn minh Lưỡng Hà',
+      blocks: [
+        { title: '1. Ba tầng khối gạch bậc thang', detail: 'Lõi gạch mộc phơi nắng bọc ngoài bằng gạch nung chống lũ lụt hai sông Ti-gơ-rơ & Ơ-phơ-rát.', accent: '#B45309' },
+        { title: '2. Ba cầu thang dốc hội tụ', detail: 'Dẫn các đoàn rước nghi lễ từ sân thành bang lên tầng trên cùng.', accent: '#15294B' },
+        { title: '3. Đền thờ thần Mặt Trăng Nanna', detail: 'Đặt trên đỉnh cao nhất, vừa là trung tâm tôn giáo vừa là đài quan sát thiên văn.', accent: '#0369A1' },
+      ],
+    },
+  };
+
+  const bp = heritageBlueprints[sceneConfig.kind];
   return (
-    <svg viewBox="0 0 640 440" className="w-full h-full">
-      <rect width="640" height="440" fill={isSandtable ? '#ece8dc' : '#f4f0e6'} />
-      {isSandtable ? (
-        <>
-          <g fill="none" stroke="#8a7c5d" strokeWidth="1.3" opacity="0.6">
-            {[1, 2, 3, 4].map((k) => (
-              <ellipse key={`w${k}`} cx="115" cy="230" rx={32 * k} ry={52 * k} />
-            ))}
-            {[1, 2, 3, 4].map((k) => (
-              <ellipse key={`e${k}`} cx="525" cy="230" rx={30 * k} ry={48 * k} />
-            ))}
-          </g>
-          <path d="M 320 45 C 360 140, 275 240, 335 330 C 355 370, 315 410, 315 435" fill="none" stroke="#2d748c" strokeWidth="16" opacity="0.72" />
-          <path d="M 275 55 C 295 150, 255 250, 295 415" fill="none" stroke={stageIndex === 0 ? '#0D9488' : '#DC2626'} strokeWidth="4.5" strokeDasharray="8 5" />
-        </>
-      ) : (
-        <>
-          <g stroke="#294061" strokeWidth="1.2" opacity="0.16">
-            {Array.from({ length: 16 }, (_, i) => (
-              <line key={`v${i}`} x1={i * 40} y1="0" x2={i * 40} y2="440" />
-            ))}
-            {Array.from({ length: 11 }, (_, i) => (
-              <line key={`h${i}`} x1="0" y1={i * 40} x2="640" y2={i * 40} />
-            ))}
-          </g>
-          <rect x="75" y="90" width="490" height="260" rx="8" fill="none" stroke="#15294B" strokeWidth="2.5" />
-          <rect x="145" y="138" width="350" height="164" rx="6" fill="#15294B" fillOpacity="0.06" stroke="#A67C37" strokeWidth="2" strokeDasharray="6 4" />
-        </>
-      )}
-      <rect x="14" y="12" width="612" height="34" rx="8" fill="#15294B" fillOpacity="0.92" />
-      <text x="28" y="34" fontSize="13.5" fontWeight="700" fill="#F4D380">
-        GĐ {stageIndex + 1}/{sceneConfig.stages.length}: {sceneConfig.stages[stageIndex]?.title ?? sceneConfig.title}
+    <svg viewBox="0 0 920 520" className="w-full h-full bg-[#FAF8F4] select-none">
+      <rect width="920" height="520" fill="#FAF8F4" />
+      <rect x="0" y="0" width="920" height="66" fill="#15294B" />
+      <text x="28" y="31" fill="#FFFFFF" fontSize="16.5" fontWeight="800">
+        {bp?.header ?? sceneConfig.title.toUpperCase()}
+      </text>
+      <text x="28" y="52" fill="#E5C57B" fontSize="12" fontWeight="600">
+        {bp?.subtitle ?? sceneConfig.subtitle}
+      </text>
+
+      {(bp?.blocks ?? []).map((b, idx) => (
+        <g key={idx} transform={`translate(${28 + idx * 296}, 102)`}>
+          <rect
+            x="0"
+            y="0"
+            width="276"
+            height="270"
+            rx="14"
+            fill="#FFFFFF"
+            stroke={idx === stageIndex ? b.accent : '#CBD5E1'}
+            strokeWidth={idx === stageIndex ? 3 : 1.5}
+          />
+          <rect x="0" y="0" width="276" height="44" rx="14" fill={b.accent} />
+          <text x="14" y="27" fill="#FFFFFF" fontSize="12.5" fontWeight="800">{b.title}</text>
+          <foreignObject x="16" y="60" width="244" height="190">
+            <div className="text-[14px] text-slate-700 leading-relaxed font-medium">
+              {b.detail}
+            </div>
+          </foreignObject>
+        </g>
+      ))}
+
+      <rect x="28" y="402" width="864" height="84" rx="12" fill="#F1F5F9" stroke="#CBD5E1" />
+      <text x="48" y="430" fill="#15294B" fontSize="13.5" fontWeight="800">
+        Giai đoạn đang chọn: {sceneConfig.stages[stageIndex]?.title ?? sceneConfig.title}
+      </text>
+      <text x="48" y="458" fill="#475569" fontSize="12.5">
+        {sceneConfig.stages[stageIndex]?.description ?? sceneConfig.objective}
       </text>
     </svg>
   );
@@ -422,174 +1107,212 @@ export function Scene2DVisualViewer({
   stageIndex,
   selectedHotspotId,
   completedHotspots,
-  showLabels,
+  showLabels = true,
   layerVisibility,
   highlightedLayerId,
   onSelectHotspot,
   onSelectLayer,
   webglError,
 }: Scene2DVisualViewerProps) {
-  const plate = PLATE_BY_KIND[sceneConfig.kind] ?? {
-    src: imgVietnamHeritage,
-    caption: sceneConfig.title,
-    isMap: false,
-  };
-
-  // Default sandtables to interactive stage-synced 2D blueprint map so all color layers are immediately visible
-  const [layerMode, setLayerMode] = useState<'plate' | 'blueprint'>(
-    plate.isMap ? 'blueprint' : 'plate',
+  const asset: HistoricalVisualAsset = useMemo(
+    () => getVerifiedSceneAsset(sceneConfig.kind),
+    [sceneConfig.kind],
   );
-  const [zoom, setZoom] = useState(1);
+
+  const hasVerifiedPlate = Boolean(asset.imageSrc);
+  const [viewMode, setViewMode] = useState<'diagram' | 'plate'>(
+    hasVerifiedPlate ? asset.defaultViewMode : 'diagram',
+  );
+  const [zoom, setZoom] = useState<number>(1);
 
   useEffect(() => {
-    setLayerMode(plate.isMap ? 'blueprint' : 'plate');
+    setViewMode(asset.imageSrc ? asset.defaultViewMode : 'diagram');
     setZoom(1);
-  }, [sceneConfig.id, plate.isMap]);
+  }, [sceneConfig.id, asset.imageSrc, asset.defaultViewMode]);
+
+  // §6 Strict Stage/Zone Scoping: Only display hotspots belonging to the active stage/zone!
+  const activeStageHotspots = useMemo(() => {
+    const filtered = sceneConfig.hotspots.filter(
+      (hs) => hs.stage === undefined || hs.stage === stageIndex,
+    );
+    return filtered.length > 0 ? filtered : sceneConfig.hotspots;
+  }, [sceneConfig.hotspots, stageIndex]);
+
+  const handleSelectLayerById = (layerId: string) => {
+    const found = sceneConfig.layers?.find((l) => l.id === layerId);
+    if (found) onSelectLayer?.(found);
+  };
+
+  const activeStage = sceneConfig.stages[stageIndex];
+  const captionText =
+    asset.stageCaptions?.[stageIndex] ?? activeStage?.description ?? asset.description;
 
   return (
-    <div className="relative w-full h-full min-h-[470px] lg:min-h-[600px] bg-[#1b2432] flex flex-col overflow-hidden select-none">
+    <div className="relative w-full h-full bg-[#1C212A] flex flex-col">
       {webglError && (
-        <div className="mx-3 mt-16 mb-1 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900 z-20">
+        <div className="px-4 py-2 bg-amber-950/90 text-amber-100 text-xs sm:text-sm border-b border-amber-700/60">
           {webglError}
         </div>
       )}
+      {/* Top 2D Interactive Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15294B] text-white border-b border-white/10">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#E5C57B]">
+            <Compass className="w-4 h-4" />
+            Chế độ 2D đồng bộ · {activeStage?.yearLabel ?? asset.historicalPeriod}
+          </span>
+          <span className="text-xs px-2.5 py-0.5 rounded bg-white/12 text-slate-100 font-semibold border border-white/15">
+            {viewMode === 'plate' && hasVerifiedPlate ? asset.assetTypeLabel : asset.diagramTabLabel}
+          </span>
+        </div>
 
-      {/* Top-right 2D Layer & Zoom Switcher */}
-      <div className="absolute top-16 right-3 z-20 flex flex-wrap items-center gap-1.5">
-        <div className="bg-white/95 border border-stone-200 rounded-lg p-0.5 flex items-center shadow-sm">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
-            onClick={() => setLayerMode('blueprint')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold flex items-center gap-1.5 transition-colors ${
-              layerMode === 'blueprint' ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-100'
-            }`}
-          >
-            {plate.isMap ? <MapIcon className="w-4 h-4" /> : <Compass className="w-4 h-4" />}
-            <span>{plate.isMap ? 'Lược đồ tương tác 2D' : 'Bản vẽ mặt cắt 2D'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setLayerMode('plate')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold flex items-center gap-1.5 transition-colors ${
-              layerMode === 'plate' ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-100'
+            onClick={() => setViewMode('diagram')}
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+              viewMode === 'diagram'
+                ? 'bg-[#E5C57B] text-[#15294B]'
+                : 'bg-white/10 text-white hover:bg-white/20'
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>Ảnh tư liệu</span>
+            {asset.diagramTabLabel}
           </button>
-        </div>
 
-        <div className="bg-white/95 border border-stone-200 rounded-lg p-0.5 flex items-center shadow-sm">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(1, Number((z - 0.2).toFixed(1))))}
-            className="p-2 text-slate-700 hover:bg-stone-100 rounded-md"
-            title="Thu nhỏ"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <span className="text-sm font-semibold text-slate-700 px-1.5">{Math.round(zoom * 100)}%</span>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(2.0, Number((z + 0.2).toFixed(1))))}
-            className="p-2 text-slate-700 hover:bg-stone-100 rounded-md"
-            title="Phóng to"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          {zoom > 1 && (
+          {hasVerifiedPlate && (
             <button
               type="button"
-              onClick={() => setZoom(1)}
-              className="p-2 text-slate-700 hover:bg-stone-100 rounded-md"
-              title="Đặt lại tỉ lệ"
+              onClick={() => setViewMode('plate')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+                viewMode === 'plate'
+                  ? 'bg-[#E5C57B] text-[#15294B]'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+              }`}
             >
-              <RotateCcw className="w-4 h-4" />
+              <ImageIcon className="w-4 h-4" />
+              {asset.plateTabLabel ?? asset.assetTypeLabel}
             </button>
           )}
+
+          <div className="flex items-center gap-1 ml-1 pl-2 border-l border-white/15">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+              className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+              title="Thu nhỏ 2D"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <span className="text-xs font-bold tabular-nums w-11 text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(2.25, Number((z + 0.25).toFixed(2))))}
+              className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+              title="Phóng to 2D"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+            {zoom > 1 && (
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                title="Đặt lại tỉ lệ"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Main Zoomable 2D Visual Canvas with >=44x44px Interactive Hotspot Targets */}
-      <div className="flex-1 relative overflow-auto flex items-center justify-center p-4 pt-24 pb-20">
+      {/* Main Zoomable 2D Canvas */}
+      <div className="relative flex-1 overflow-auto flex items-center justify-center p-2 bg-[#161B24]">
         <div
-          className="relative w-full max-w-[840px] aspect-[16/11] rounded-xl overflow-hidden shadow-xl border border-white/15 bg-slate-900 transition-transform duration-200 origin-center"
+          className="relative w-full h-full min-h-[360px] transition-transform duration-200 origin-center rounded-xl overflow-hidden shadow-lg border border-white/10"
           style={{ transform: `scale(${zoom})` }}
         >
-          {layerMode === 'plate' ? (
+          {viewMode === 'plate' && hasVerifiedPlate && asset.imageSrc ? (
             <img
-              src={plate.src}
-              alt={plate.caption}
-              className="w-full h-full object-cover"
+              src={asset.imageSrc}
+              alt={asset.imageAlt ?? sceneConfig.title}
+              className="w-full h-full object-cover select-none"
               draggable={false}
             />
           ) : (
             <StageSynced2DSVG
               sceneConfig={sceneConfig}
               stageIndex={stageIndex}
-              layerVisibility={layerVisibility}
+              visibleLayers={layerVisibility}
               highlightedLayerId={highlightedLayerId}
-              onSelectLayer={onSelectLayer}
+              onSelectLayer={handleSelectLayerById}
             />
           )}
 
-          {/* Subtle bottom caption gradient */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-4 py-3 pointer-events-none">
-            <p className="text-sm text-stone-100 font-medium">
-              {sceneConfig.stages[stageIndex]?.description ?? plate.caption}
-            </p>
-          </div>
+          {/* Subtle gradient overlay ONLY on photographic/reconstructed plates so hotspot pins stay crisp */}
+          {viewMode === 'plate' && hasVerifiedPlate && (
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/20 pointer-events-none" />
+          )}
 
-          {/* Interactive Numbered Hotspot Pins (>= 44x44px ergonomic target) */}
-          {sceneConfig.hotspots.map((hs, idx) => {
-            const pos = computePinPosition(hs, idx, sceneConfig.hotspots.length);
-            const isSelected = hs.id === selectedHotspotId;
-            const isExplored = completedHotspots.includes(hs.id);
-            const isCurrentStage = hs.stage === undefined || hs.stage === stageIndex;
-
+          {/* Active-Stage-Only Interactive Hotspot Pins (§6: Never clutter with pins from other zones!) */}
+          {activeStageHotspots.map((hs, idx) => {
+            const { left, top } = computeHotspot2DPercent(hs, activeStageHotspots, sceneConfig.kind);
+            const isSelected = selectedHotspotId === hs.id;
+            const isVisited = completedHotspots.includes(hs.id);
             return (
-              <div
+              <button
                 key={hs.id}
-                style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center transition-opacity ${
-                  isCurrentStage ? 'opacity-100' : 'opacity-65 hover:opacity-100'
-                }`}
+                type="button"
+                onClick={() => onSelectHotspot(hs)}
+                style={{ left: `${left}%`, top: `${top}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 group z-10 min-w-[44px] min-h-[44px] flex items-center justify-center focus:outline-none"
+                title={hs.shortLabel}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectHotspot(hs)}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center group"
-                  title={hs.title}
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[15px] font-bold shadow-lg border transition-transform ${
+                    isSelected
+                      ? 'bg-[#E5C57B] text-[#15294B] border-[#15294B] scale-110 ring-2 ring-[#E5C57B]/70'
+                      : isVisited
+                        ? 'bg-emerald-700/95 text-white border-emerald-300 hover:scale-105'
+                        : 'bg-[#15294B]/95 text-white border-amber-300/80 hover:bg-[#1E3A68] hover:scale-105'
+                  }`}
                 >
-                  <span
-                    className={`flex items-center justify-center w-9 h-9 rounded-full border-2 font-bold text-sm shadow-lg transition-transform ${
-                      isSelected
-                        ? 'bg-[#15294B] text-[#F5D68E] border-[#E5C57B] scale-115 ring-4 ring-[#E5C57B]/35'
-                        : isExplored
-                        ? 'bg-emerald-700 text-white border-emerald-200 group-hover:scale-110'
-                        : 'bg-white/95 text-[#15294B] border-[#B4883E] group-hover:scale-110'
-                    }`}
-                  >
-                    {isExplored && !isSelected ? <Check className="w-4 h-4" /> : idx + 1}
-                  </span>
-                </button>
-                {showLabels && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectHotspot(hs)}
-                    className={`px-2.5 py-1 rounded-md text-[15px] font-semibold whitespace-nowrap shadow-md border transition-colors ${
-                      isSelected
-                        ? 'bg-[#15294B] text-white border-[#E5C57B]'
-                        : 'bg-white/95 text-[#15294B] border-stone-200 hover:border-[#B4883E]'
-                    }`}
-                  >
-                    {hs.shortLabel}
-                  </button>
-                )}
-              </div>
+                  {isVisited ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
+                  ) : (
+                    <MapPin className="w-4 h-4 text-[#E5C57B] shrink-0" />
+                  )}
+                  {showLabels ? (
+                    <span className="whitespace-nowrap">
+                      {idx + 1}. {hs.shortLabel}
+                    </span>
+                  ) : (
+                    <span>{idx + 1}</span>
+                  )}
+                </span>
+              </button>
             );
           })}
         </div>
+      </div>
+
+      {/* Bottom Verified Historical Metadata & Source Caption Bar */}
+      <div className="px-4 py-2.5 bg-[#0F172A] text-slate-200 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div className="flex items-start gap-2 min-w-0">
+          <Info className="w-4 h-4 text-[#E5C57B] shrink-0 mt-0.5" />
+          <span className="leading-snug">
+            <strong className="text-[#E5C57B]">
+              {viewMode === 'plate' && hasVerifiedPlate ? `${asset.assetTypeLabel}:` : `${asset.diagramTabLabel}:`}
+            </strong>{' '}
+            {captionText}
+          </span>
+        </div>
+        <span className="text-slate-400 text-xs shrink-0">
+          {asset.location} · {asset.source}
+        </span>
       </div>
     </div>
   );

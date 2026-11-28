@@ -1,4 +1,13 @@
 import type { MuseumExhibit } from '../types/history';
+import imgDongSon from '../assets/images/museum_dong_son_drum_1795784435163.jpg';
+import imgGiza from '../assets/images/plate_giza_pyramids_1795791731644.jpg';
+import imgThangLong from '../assets/images/hero_thang_long_1795784431159.jpg';
+import imgVanMieu from '../assets/images/plate_van_mieu_hanoi_1795857699063.jpg';
+import imgHueNgoMon from '../assets/images/plate_hue_ngo_mon_1795857698869.jpg';
+import imgIndustrialSteam from '../assets/images/plate_industrial_steam_1795857700558.jpg';
+import imgDienBienPhu from '../assets/images/plate_dien_bien_phu_1795791733887.jpg';
+import imgHcmStiltHouse from '../assets/images/plate_hcm_stilt_house_1795857696446.jpg';
+import imgUnAseanMuseum from '../assets/images/plate_un_asean_museum_1795857695572.jpg';
 
 export const MUSEUM_GALLERIES = [
   { id: 'van_minh_the_gioi', title: 'Phòng 1: Các nền văn minh thế giới', subtitle: 'Ai Cập, Lưỡng Hà, Ấn Độ, Trung Hoa, Hy Lạp – La Mã' },
@@ -25,7 +34,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Trống đồng Ngọc Lũ có niên đại khoảng 2.300 năm, là bảo vật tiêu biểu nhất của văn hóa Đông Sơn. Chính giữa mặt trống là ngôi sao 14 cánh biểu trưng cho Mặt Trời, bao quanh là các vòng họa tiết sinh động khắc họa nhà sàn, lễ hội và đàn chim Lạc.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-dong-son',
-    imageUrl: '/src/assets/images/museum_dong_son_drum_1795784435163.jpg',
+    imageUrl: imgDongSon,
     discoveryQuestion: {
       question: 'Hình ảnh ngôi sao 14 cánh ở tâm mặt trống đồng Ngọc Lũ biểu trưng cho yếu tố nào trong thế giới quan cư dân Việt cổ?',
       options: ['Mặt Trời – nguồn sáng và sự sống cho nông nghiệp lúa nước', 'Cánh buồm vượt đại dương', 'Bản đồ hành chính 15 bộ', 'Cung tên chiến đấu'],
@@ -46,7 +55,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Đại Kim tự tháp Gi-za được xây dựng vào khoảng năm 2560 trước Công nguyên để làm lăng mộ cho Pharaon Khufu. Đây là kì quan duy nhất trong Bảy kì quan thế giới cổ đại còn đứng vững đến hôm nay.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-egypt-giza',
-    imageUrl: '/src/assets/images/hero_world_civilizations_1795784431887.jpg',
+    imageUrl: imgGiza,
     discoveryQuestion: {
       question: 'Bốn mặt đáy của Đại Kim tự tháp Gi-za được định hướng chính xác dựa vào tri thức khoa học nào?',
       options: ['Thiên văn học và hình học cổ đại', 'La bàn từ tính thế kỉ XI', 'Hệ thống định vị vệ tinh', 'Bản đồ hải trình cận đại'],
@@ -67,7 +76,6 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Đền Parthenon trên đỉnh Acropolis được xây dựng vào thế kỉ thứ năm trước Công nguyên để thờ nữ thần Athena, thể hiện chuẩn mực hài hòa tuyệt đối của kiến trúc cổ điển Hy Lạp.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-greece-parthenon',
-    imageUrl: '/src/assets/images/hero_world_civilizations_1795784431887.jpg',
     discoveryQuestion: {
       question: 'Đền Parthenon ở A-ten sử dụng chủ yếu thức cột kiến trúc cổ điển nào?',
       options: ['Thức cột Đô-rích (Doric)', 'Mái vòm nhọn Gothic', 'Kiến trúc nhà sàn gỗ', 'Tháp gạch nung Chăm-pa'],
@@ -88,7 +96,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Cuộc khai quật khảo cổ tại 18 Hoàng Diệu đã phát lộ tầng văn hóa chồng xếp liên tục suốt 13 thế kỉ từ thời Đại La đến Lý, Trần, Lê và Nguyễn.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-thang-long',
-    imageUrl: '/src/assets/images/hero_thang_long_1795784431159.jpg',
+    imageUrl: imgThangLong,
     discoveryQuestion: {
       question: 'Điểm độc đáo nổi bật nhất của Khu di tích khảo cổ 18 Hoàng Diệu là gì?',
       options: [
@@ -114,7 +122,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: '82 tấm bia Tiến sĩ đặt trên lưng rùa đá tại Văn Miếu – Quốc Tử Giám lưu danh hơn một nghìn ba trăm bậc khoa bảng, biểu tượng cho truyền thống tôn sư trọng đạo và trọng hiền tài của dân tộc Việt Nam.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-van-mieu',
-    imageUrl: '/src/assets/images/hero_thang_long_1795784431159.jpg',
+    imageUrl: imgVanMieu,
     discoveryQuestion: {
       question: 'Hình tượng rùa đá đỡ bia Tiến sĩ trong văn hóa Đại Việt mang ý nghĩa tượng trưng nào?',
       options: ['Sự trường tồn, bền vững của đạo học và danh thơm hiền tài', 'Biểu tượng chiến trận đường biển', 'Dấu hiệu đo mực nước sông Hồng', 'Đơn vị đo trọng lượng thuế khóa'],
@@ -135,7 +143,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Ngọ Môn được xây dựng năm 1833 dưới triều vua Minh Mạng với đài thành uy nghi và lầu Ngũ Phụng lợp ngói lưu li vàng – xanh. Nơi đây còn ghi dấu mốc lịch sử ngày 30 tháng 8 năm 1945 chấm dứt chế độ quân chủ tại Việt Nam.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-hue',
-    imageUrl: '/src/assets/images/hero_vietnam_heritage_1795784433993.jpg',
+    imageUrl: imgHueNgoMon,
     discoveryQuestion: {
       question: 'Sự kiện lịch sử trọng đại nào diễn ra tại Ngọ Môn (Huế) vào ngày 30/08/1945?',
       options: [
@@ -161,6 +169,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Máy hơi nước Giêm Oát chuyển hóa nhiệt năng từ than đá thành cơ năng quay liên tục thông qua xi-lanh, thanh truyền và bánh đà, tạo bước ngoặt quyết định cho Cách mạng công nghiệp lần thứ nhất.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-industrial-steam',
+    imageUrl: imgIndustrialSteam,
     discoveryQuestion: {
       question: 'Bộ phận nào giúp máy hơi nước Giêm Oát chuyển đổi chuyển động tịnh tiến của pít-tông thành chuyển động quay liên tục cho trục máy công nghiệp?',
       options: ['Cơ cấu tay quay – thanh truyền kết hợp bánh đà', 'Ống khói lò đốt', 'Bánh xe nước bằng gỗ', 'Cuộn dây điện từ'],
@@ -181,6 +190,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Sa bàn Điện Biên Phủ tái hiện địa hình lòng chảo Mường Thanh với 49 cứ điểm chia thành 3 phân khu, giúp người học quan sát toàn cảnh ba đợt tiến công làm nên chiến thắng ngày 7 tháng 5 năm 1954.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-dien-bien-phu',
+    imageUrl: imgDienBienPhu,
     discoveryQuestion: {
       question: 'Phân khu nào của Tập đoàn cứ điểm Điện Biên Phủ đặt Sở chỉ huy tướng Đờ Ca-xtơ-ri và sân bay Mường Thanh?',
       options: ['Phân khu Trung tâm', 'Phân khu Bắc', 'Phân khu Nam (Hồng Cúm)', 'Cứ điểm Him Lam'],
@@ -201,6 +211,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Không gian trưng bày về Chủ tịch Hồ Chí Minh lưu giữ những văn kiện lịch sử bất hủ từ Bản Yêu sách năm 1919, Tuyên ngôn Độc lập năm 1945 tới Bản Di chúc năm 1969.',
     verificationStatus: 'verified',
     scene3DId: 'scene-ho-chi-minh',
+    imageUrl: imgHcmStiltHouse,
     discoveryQuestion: {
       question: 'Chủ tịch Hồ Chí Minh đã viết bản Tuyên ngôn Độc lập vào cuối tháng 8/1945 tại địa chỉ lịch sử nào ở Hà Nội?',
       options: ['Nhà số 48 Hàng Ngang', 'Bến Nhà Rồng', 'Làng Kim Liên', 'Ải Chi Lăng'],
@@ -221,7 +232,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Triển lãm tái hiện hành trình gần 40 năm Đổi mới đưa Việt Nam từ khủng hoảng vươn lên trở thành một trong những nền kinh tế năng động và tích cực hội nhập quốc tế bậc nhất khu vực.',
     verificationStatus: 'verified',
     scene3DId: 'scene-un-asean',
-    imageUrl: '/src/assets/images/atlas_maritime_heritage_1795784435313.jpg',
+    imageUrl: imgUnAseanMuseum,
     discoveryQuestion: {
       question: 'Mốc thời gian nào đánh dấu Việt Nam chính thức gia nhập ASEAN và mở ra giai đoạn hội nhập khu vực sâu rộng?',
       options: ['28/07/1995', '20/09/1977', '11/01/2007', '12/1986'],

@@ -19,20 +19,25 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { CurriculumRegistry } from '../curriculum/CurriculumRegistry';
 import { SCENES_3D } from '../data/scenes3DData';
+import imgThangLong from '../assets/images/hero_thang_long_1795784431159.jpg';
+import imgWorldCiv from '../assets/images/hero_world_civilizations_1795784431887.jpg';
+import imgHueNgoMon from '../assets/images/plate_hue_ngo_mon_1795857698869.jpg';
+import imgDongSon from '../assets/images/museum_dong_son_drum_1795784435163.jpg';
+import imgMaritime from '../assets/images/atlas_maritime_heritage_1795784435313.jpg';
 
 const HERO_SLIDES = [
   {
-    image: '/src/assets/images/hero_thang_long_1795784431159.jpg',
+    image: imgThangLong,
     caption: 'Hoàng thành Thăng Long – Di sản văn hóa thế giới',
     sub: 'Khám phá di sản và tiến trình lịch sử Việt Nam qua mô hình 3D trực quan',
   },
   {
-    image: '/src/assets/images/hero_world_civilizations_1795784431887.jpg',
+    image: imgWorldCiv,
     caption: 'Các nền văn minh lớn của nhân loại',
     sub: 'Từ Ai Cập, Hy Lạp – La Mã cổ đại đến các cuộc cách mạng công nghiệp',
   },
   {
-    image: '/src/assets/images/hero_vietnam_heritage_1795784433993.jpg',
+    image: imgHueNgoMon,
     caption: 'Quần thể di tích Cố đô Huế – Ngọ Môn',
     sub: 'Bám sát SGK Lịch sử THPT 10 – 11 – 12 bộ Kết nối tri thức với cuộc sống',
   },
@@ -241,7 +246,7 @@ export function HomePage() {
         <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
           <div className="sm:w-2/5 min-h-[220px] bg-stone-100">
             <img
-              src="/src/assets/images/museum_dong_son_drum_1795784435163.jpg"
+              src={imgDongSon}
               alt="Trống đồng Đông Sơn trong bảo tàng lịch sử ảo"
               className="w-full h-full object-cover"
             />
@@ -281,7 +286,7 @@ export function HomePage() {
         <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
           <div className="sm:w-2/5 min-h-[220px] bg-stone-100">
             <img
-              src="/src/assets/images/atlas_maritime_heritage_1795784435313.jpg"
+              src={imgMaritime}
               alt="Atlas lịch sử Việt Nam, Biển Đông và Quả địa cầu 3D"
               className="w-full h-full object-cover"
             />

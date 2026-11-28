@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 export type EnvironmentPreset =
   | 'museum'
+  | 'modern_museum'
   | 'desert'
   | 'mountain'
   | 'daylight_heritage'
@@ -48,6 +49,24 @@ const ENV_PRESETS: Record<EnvironmentPreset, EnvConfig> = {
     rimPos: [-7, 6, -7],
     envIntensity: 0.92,
     exposure: 1.08,
+  },
+  modern_museum: {
+    skyTop: '#d7dfe8',
+    skyMid: '#e6e3dc',
+    skyHorizon: '#f1ede4',
+    fogColor: '#ebe6dc',
+    fogDensity: 0.011,
+    hemiSky: '#ffffff',
+    hemiGround: '#b8aa96',
+    hemiIntensity: 1.05,
+    sunColor: '#fff7e8',
+    sunIntensity: 1.55,
+    sunPos: [8, 14, 10],
+    rimColor: '#d0e4f7',
+    rimIntensity: 0.65,
+    rimPos: [-9, 9, 6],
+    envIntensity: 0.95,
+    exposure: 1.06,
   },
   desert: {
     skyTop: '#5f8ebc',
