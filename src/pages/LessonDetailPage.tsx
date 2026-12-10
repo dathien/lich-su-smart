@@ -162,8 +162,8 @@ export function LessonDetailPage() {
   const tabs: Array<{ id: LessonTab; label: string; icon: typeof BookOpen }> = [
     { id: 'content', label: 'Kiến thức & Mốc sự kiện', icon: BookOpen },
     { id: 'sources', label: 'Tư liệu & Bản đồ', icon: ScrollText },
-    { id: 'explore2d', label: 'Tương tác 2D', icon: Compass },
-    { id: 'explore3d', label: 'Khám phá 3D', icon: Box },
+    { id: 'explore2d', label: 'Hoạt động thực hành', icon: Compass },
+    { id: 'explore3d', label: 'Mô phỏng 2D – 3D', icon: Box },
     { id: 'mindmap', label: 'Sơ đồ & Flashcard', icon: Network },
     { id: 'quiz', label: 'Luyện tập nhanh', icon: HelpCircle },
     { id: 'notes', label: 'Ghi chú cá nhân', icon: FileText },
@@ -225,14 +225,14 @@ export function LessonDetailPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
             {lesson.textbookRef} · {lesson.themeTitle}
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
             {lesson.isTopicSpecial ? `Chuyên đề ${lesson.lessonNumber}: ` : `Bài ${lesson.lessonNumber}: `}
             {lesson.title}
           </h1>
         </div>
 
         {/* 17-section Tab Navigation */}
-        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-stone-100">
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-stone-100">
           {tabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -240,7 +240,7 @@ export function LessonDetailPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition-colors ${
                   activeTab === t.id
                     ? 'bg-[#15294B] text-white'
                     : 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
@@ -435,16 +435,16 @@ export function LessonDetailPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {completed3DTaskIds.length > 0 && (
-                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
-                  Đã ghi nhận {completed3DTaskIds.length}/{scene3D.tasks.length} nhiệm vụ 3D
+                <span className="text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
+                  Đã ghi nhận {completed3DTaskIds.length}/{scene3D.tasks.length} nhiệm vụ khám phá
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => navigate('explore-3d', { sceneId: scene3D.id })}
-                className="px-4 py-2 rounded-xl border border-stone-200 bg-[#FAF8F4] text-sm font-semibold text-[#15294B] hover:border-[#A67C37]"
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[15px] font-semibold text-[#15294B] hover:border-[#A67C37]"
               >
-                Mở rộng trong Phòng 3D →
+                Mở rộng toàn không gian →
               </button>
             </div>
           </div>

@@ -108,11 +108,11 @@ export function MuseumPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
             Bảo tàng Lịch sử ảo · {MUSEUM_GALLERIES.length} phòng trưng bày chuyên đề
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
             Không gian Di sản & Hiện vật Lịch sử
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
-            Tham quan hiện vật khảo cổ với mô hình 2D/3D tích hợp trực tiếp, so sánh song song 2 hiện vật và thực hành ghép hiện vật với nền văn minh.
+            Tham quan hiện vật khảo cổ với mô phỏng trực quan tích hợp, so sánh song song 2 hiện vật và thực hành ghép hiện vật với nền văn minh.
           </p>
         </div>
 
@@ -216,8 +216,8 @@ export function MuseumPage() {
                         {item.era} · {item.material}
                       </p>
                       {item.scene3DId && (
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-[#E5C57B]">
-                          3D
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-[#E5C57B]">
+                          Mô phỏng
                         </span>
                       )}
                     </div>
@@ -237,12 +237,12 @@ export function MuseumPage() {
                   <div className="p-4 bg-[#FAF8F4] border-b border-stone-200 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
-                        Mô hình 3D / 2D tương tác ngay trong bảo tàng
+                        Mô phỏng trực quan ngay trong bảo tàng
                       </p>
                       <button
                         type="button"
                         onClick={() => setShowInline3D(false)}
-                        className="text-xs font-semibold text-[#15294B] hover:underline"
+                        className="text-sm font-semibold text-[#15294B] hover:underline"
                       >
                         Quay lại ảnh hiện vật
                       </button>
@@ -276,10 +276,10 @@ export function MuseumPage() {
                       <button
                         type="button"
                         onClick={toggleRead}
-                        className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
+                        className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
                           isSpeaking
                             ? 'bg-[#A67C37] text-white border-[#A67C37]'
-                            : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+                            : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
                         }`}
                       >
                         {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -290,22 +290,22 @@ export function MuseumPage() {
                           <button
                             type="button"
                             onClick={() => setShowInline3D((v) => !v)}
-                            className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
+                            className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
                               showInline3D
                                 ? 'bg-[#A67C37] text-white border-[#A67C37]'
                                 : 'bg-amber-50 text-[#15294B] border-amber-300 hover:bg-amber-100'
                             }`}
                           >
                             <Box className="w-4 h-4" />
-                            {showInline3D ? 'Ẩn khung 3D tại chỗ' : 'Xem 3D / 2D tại chỗ'}
+                            {showInline3D ? 'Ẩn mô phỏng tại chỗ' : 'Khám phá tại chỗ'}
                           </button>
                           <button
                             type="button"
                             onClick={() => navigate('explore-3d', { sceneId: active.scene3DId })}
-                            className="px-3.5 py-2 rounded-xl bg-[#15294B] text-white text-sm font-semibold hover:bg-[#1f3b6b] flex items-center gap-1.5"
+                            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold hover:bg-[#1f3b6b] flex items-center gap-1.5"
                           >
                             <Maximize2 className="w-4 h-4 text-[#E5C57B]" />
-                            Mở Phòng 3D
+                            Mở Phòng khám phá
                           </button>
                         </>
                       )}

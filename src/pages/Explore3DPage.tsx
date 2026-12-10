@@ -10,7 +10,7 @@ interface Explore3DPageProps {
 }
 
 const CATEGORIES = [
-  { id: 'all', label: 'Tất cả mô hình 3D' },
+  { id: 'all', label: 'Tất cả mô hình' },
   { id: 'van_minh_viet_nam', label: 'Văn minh & Di sản Việt Nam' },
   { id: 'van_minh_the_gioi', label: 'Văn minh Thế giới' },
   { id: 'su_kien_sa_ban', label: 'Sa bàn chiến dịch lịch sử' },
@@ -64,13 +64,13 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
               {defaultSandtable
-                ? 'Sa bàn địa lí lịch sử 2D & 3D'
-                : 'Phòng khám phá di sản, kiến trúc & hiện vật 2D – 3D'}
+                ? 'Sa bàn địa lí lịch sử'
+                : 'Phòng khám phá di sản, kiến trúc & hiện vật'}
             </p>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+            <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
               {activeScene.title}
             </h1>
-            <p className="text-sm sm:text-[15px] text-slate-600 mt-1">
+            <p className="text-[15px] text-slate-600 mt-1">
               {activeScene.subtitle} · {activeScene.objective}
             </p>
           </div>
@@ -78,7 +78,7 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
             <button
               type="button"
               onClick={() => navigate('lesson', { lessonId: activeScene.lessonIds[0] })}
-              className="px-4 py-2.5 rounded-xl border border-stone-200 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-sm font-semibold flex items-center gap-2 shrink-0 self-start lg:self-center whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[15px] font-semibold flex items-center gap-2 shrink-0 self-start lg:self-center whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 text-[#A67C37]" />
               Mở bài học SGK liên quan
@@ -87,13 +87,13 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-stone-100">
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-stone-100">
           {CATEGORIES.map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => setCategory(c.id)}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold transition-colors whitespace-nowrap ${
                 category === c.id
                   ? 'bg-[#15294B] text-white'
                   : 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'

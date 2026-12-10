@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
 import { geoMercator, geoNaturalEarth1, geoPath } from 'd3-geo';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { BookOpen, Box, Columns2, Compass, Globe2, Map as MapIcon, Search } from 'lucide-react';
+import { BookOpen, Box, Columns2, Compass, Search } from 'lucide-react';
 import { TIMELINE_EVENTS } from '../data/timelineData';
 import { Globe3DCanvas } from '../components/atlas/Globe3DCanvas';
+import { SimulationModeSwitcher } from '../components/common/SimulationModeSwitcher';
 import { useAppStore } from '../store/useAppStore';
 import type { TimelineEvent } from '../types/history';
 
@@ -148,18 +149,20 @@ function MapCanvas2D({
         {/* Biển Đông & Hai quần đảo Hoàng Sa, Trường Sa (Việt Nam) */}
         {showIslands && hoangSaPt && (
           <g transform={`translate(${hoangSaPt[0]}, ${hoangSaPt[1]})`}>
-            <circle r={4.5} fill="#c0392b" stroke="#ffffff" strokeWidth={1.5} />
-            <circle r={9} fill="none" stroke="#c0392b" strokeDasharray="2 2" strokeWidth={1} />
-            <text x={11} y={4} fontSize={11} fontWeight="bold" fill="#8e2318">
+            <circle r={5} fill="#c0392b" stroke="#ffffff" strokeWidth={1.8} />
+            <circle r={10} fill="none" stroke="#c0392b" strokeDasharray="2.5 2.5" strokeWidth={1.2} />
+            <rect x={12} y={-12} width={182} height={24} rx={6} fill="rgba(255,255,255,0.92)" stroke="#e7c3be" strokeWidth={1} />
+            <text x={18} y={5} fontSize={14} fontWeight="bold" fill="#8e2318">
               Quần đảo Hoàng Sa (VN)
             </text>
           </g>
         )}
         {showIslands && truongSaPt && (
           <g transform={`translate(${truongSaPt[0]}, ${truongSaPt[1]})`}>
-            <circle r={4.5} fill="#c0392b" stroke="#ffffff" strokeWidth={1.5} />
-            <circle r={10} fill="none" stroke="#c0392b" strokeDasharray="2 2" strokeWidth={1} />
-            <text x={11} y={4} fontSize={11} fontWeight="bold" fill="#8e2318">
+            <circle r={5} fill="#c0392b" stroke="#ffffff" strokeWidth={1.8} />
+            <circle r={11} fill="none" stroke="#c0392b" strokeDasharray="2.5 2.5" strokeWidth={1.2} />
+            <rect x={12} y={-12} width={184} height={24} rx={6} fill="rgba(255,255,255,0.92)" stroke="#e7c3be" strokeWidth={1} />
+            <text x={18} y={5} fontSize={14} fontWeight="bold" fill="#8e2318">
               Quần đảo Trường Sa (VN)
             </text>
           </g>
@@ -171,6 +174,15 @@ function MapCanvas2D({
           const pt = projection(ev.coordinates);
           if (!pt || pt[0] < 8 || pt[0] > width - 8 || pt[1] < 8 || pt[1] > height - 8) return null;
           const isSel = ev.id === selectedId;
+          const badgeText = (ev.locationName || ev.title.slice(0, 26)).normalize('NFC');
+          const badgeW = Math.max(168, Math.min(270, badgeText.length * 8.4 + 26));
+          const clampedDx =
+            pt[0] - badgeW / 2 < 10
+              ? 10 - (pt[0] - badgeW / 2)
+              : pt[0] + badgeW / 2 > width - 10
+                ? width - 10 - (pt[0] + badgeW / 2)
+                : 0;
+          const badgeYOffset = pt[1] < 48 ? 38 : -16;
           return (
             <g
               key={ev.id}
@@ -179,24 +191,26 @@ function MapCanvas2D({
               className="cursor-pointer"
             >
               <circle
-                r={isSel ? 8.5 : 5.5}
+                r={isSel ? 9 : 6}
                 fill={isSel ? '#15294B' : ev.scope === 'vietnam' ? '#b83227' : '#A67C37'}
                 stroke="#ffffff"
-                strokeWidth={2}
+                strokeWidth={2.2}
               />
               {isSel && (
-                <g transform="translate(0, -16)">
+                <g transform={`translate(${clampedDx}, ${badgeYOffset})`}>
                   <rect
-                    x={-88}
-                    y={-22}
-                    width={176}
-                    height={24}
-                    rx={6}
+                    x={-badgeW / 2}
+                    y={-26}
+                    width={badgeW}
+                    height={28}
+                    rx={7}
                     fill="#15294B"
-                    opacity={0.95}
+                    stroke="#ffffff"
+                    strokeWidth={1.4}
+                    opacity={0.97}
                   />
-                  <text textAnchor="middle" y={-6} fontSize={11} fontWeight="bold" fill="#ffffff">
-                    {ev.locationName || ev.title.slice(0, 22)}
+                  <text textAnchor="middle" y={-7} fontSize={14} fontWeight="bold" fill="#ffffff">
+                    {badgeText}
                   </text>
                 </g>
               )}
@@ -206,21 +220,21 @@ function MapCanvas2D({
 
         {/* Compass Rose (Top Right) */}
         <g transform={`translate(${width - 44}, 44)`}>
-          <circle r={22} fill="rgba(255,255,255,0.88)" stroke="#15294B" strokeWidth={1.2} />
-          <polygon points="0,-16 4,0 0,4 -4,0" fill="#15294B" />
-          <polygon points="0,16 4,0 0,-4 -4,0" fill="#A67C37" />
-          <text textAnchor="middle" y={-6} fontSize={9} fontWeight="bold" fill="#ffffff">
+          <circle r={24} fill="rgba(255,255,255,0.92)" stroke="#15294B" strokeWidth={1.4} />
+          <polygon points="0,-18 5,0 0,4 -5,0" fill="#15294B" />
+          <polygon points="0,18 5,0 0,-4 -5,0" fill="#A67C37" />
+          <text textAnchor="middle" y={-6} fontSize={11} fontWeight="bold" fill="#ffffff">
             B
           </text>
         </g>
 
         {/* Scale Bar (Bottom Left) */}
-        <g transform={`translate(18, ${height - 24})`}>
-          <rect x={-6} y={-14} width={118} height={24} rx={5} fill="rgba(255,255,255,0.88)" />
-          <line x1={4} y1={2} x2={64} y2={2} stroke="#15294B" strokeWidth={2.5} />
-          <line x1={4} y1={-3} x2={4} y2={4} stroke="#15294B" strokeWidth={1.5} />
-          <line x1={64} y1={-3} x2={64} y2={4} stroke="#15294B" strokeWidth={1.5} />
-          <text x={70} y={5} fontSize={10} fontWeight="bold" fill="#15294B">
+        <g transform={`translate(18, ${height - 26})`}>
+          <rect x={-6} y={-16} width={144} height={28} rx={6} fill="rgba(255,255,255,0.94)" stroke="#cbd5e1" strokeWidth={1} />
+          <line x1={4} y1={2} x2={68} y2={2} stroke="#15294B" strokeWidth={2.8} />
+          <line x1={4} y1={-4} x2={4} y2={5} stroke="#15294B" strokeWidth={1.8} />
+          <line x1={68} y1={-4} x2={68} y2={5} stroke="#15294B" strokeWidth={1.8} />
+          <text x={76} y={6} fontSize={13} fontWeight="bold" fill="#15294B">
             {cfg.scaleKm}
           </text>
         </g>
@@ -288,50 +302,32 @@ export function AtlasPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
             Atlas Lịch sử & Hệ thống thông tin địa lí lịch sử
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
-            Atlas Lịch sử Việt Nam, Biển Đông & Quả địa cầu 3D
+          <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
+            Atlas Lịch sử Việt Nam, Biển Đông & Địa cầu trực quan
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
-            Dữ liệu biên giới chuẩn xác kèm hai quần đảo Hoàng Sa – Trường Sa (Việt Nam), thanh trượt thời kì, so sánh 2 giai đoạn và quả địa cầu 3D tương tác.
+            Bản đồ lịch sử kèm hai quần đảo Hoàng Sa – Trường Sa (Việt Nam), thanh trượt thời kì, so sánh 2 giai đoạn và quả địa cầu tương tác.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <SimulationModeSwitcher
+            mode={viewMode === 'globe3d' ? '3d' : '2d'}
+            onChange={(m) => setViewMode(m === '3d' ? 'globe3d' : 'map2d')}
+            ariaLabel="Chuyển đổi hiển thị Bản đồ phẳng và Quả địa cầu"
+          />
           <button
             type="button"
-            onClick={() => setViewMode('map2d')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              viewMode === 'map2d'
-                ? 'bg-[#15294B] text-white border-[#15294B]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
-          >
-            <MapIcon className="w-4 h-4" />
-            Bản đồ 2D
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('compare')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
+            onClick={() => setViewMode((v) => (v === 'compare' ? 'map2d' : 'compare'))}
+            aria-pressed={viewMode === 'compare'}
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] sm:text-[16px] font-semibold border flex items-center gap-2 transition-colors whitespace-nowrap ${
               viewMode === 'compare'
                 ? 'bg-[#15294B] text-white border-[#15294B]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
             }`}
           >
             <Columns2 className="w-4 h-4" />
             So sánh 2 thời kì
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('globe3d')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              viewMode === 'globe3d'
-                ? 'bg-[#A67C37] text-white border-[#A67C37]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
-          >
-            <Globe2 className="w-4 h-4" />
-            Quả địa cầu 3D
           </button>
         </div>
       </div>
@@ -496,20 +492,20 @@ export function AtlasPage() {
           )}
 
           {/* Map Legend & Historical Border Reference Note */}
-          <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2.5 text-xs text-slate-600">
+          <div className="bg-white border border-stone-200 rounded-xl p-4 space-y-2.5 text-[15px] text-slate-700">
             <div className="flex flex-wrap items-center gap-5">
               <span className="font-bold text-[#15294B]">Chú giải bản đồ:</span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-[#b83227] inline-block" /> Sự kiện lịch sử Việt Nam
+              <span className="flex items-center gap-2">
+                <span className="w-3.5 h-3.5 rounded-full bg-[#b83227] inline-block" /> Sự kiện lịch sử Việt Nam
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-[#A67C37] inline-block" /> Sự kiện lịch sử Thế giới
+              <span className="flex items-center gap-2">
+                <span className="w-3.5 h-3.5 rounded-full bg-[#A67C37] inline-block" /> Sự kiện lịch sử Thế giới
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-[#e9d39f] border border-[#8c5a18] inline-block" /> Lãnh thổ Việt Nam & Biển Đông
+              <span className="flex items-center gap-2">
+                <span className="w-3.5 h-3.5 rounded-sm bg-[#e9d39f] border border-[#8c5a18] inline-block" /> Lãnh thổ Việt Nam & Biển Đông
               </span>
             </div>
-            <p className="text-xs text-slate-600 pt-2 border-t border-stone-100 leading-relaxed">
+            <p className="text-[15px] text-slate-700 pt-2.5 border-t border-stone-100 leading-relaxed">
               <strong className="text-[#15294B]">Ghi chú địa lí lịch sử:</strong> Nền bản đồ sử dụng ranh giới địa lí hiện đại làm hệ quy chiếu tọa độ để học sinh định vị địa danh cổ – trung – cận – hiện đại (lãnh thổ các quốc gia lịch sử có sự biến đổi theo từng thời kì). Hai quần đảo <strong className="text-[#8e2318]">Hoàng Sa</strong> và <strong className="text-[#8e2318]">Trường Sa</strong> thuộc chủ quyền Việt Nam được thể hiện xuyên suốt trên nền bản đồ Biển Đông.
             </p>
           </div>
@@ -524,15 +520,15 @@ export function AtlasPage() {
               </p>
               <h2 className="text-xl font-bold text-[#15294B]">{selectedEvent.title}</h2>
               <p className="text-[15px] text-slate-700 leading-relaxed">{selectedEvent.summary}</p>
-              <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-sm text-slate-700">
+              <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[15px] text-slate-700">
                 <strong className="text-[#15294B]">Ý nghĩa lịch sử:</strong> {selectedEvent.significance}
               </div>
-              <p className="text-xs text-slate-500">Nguồn đối chiếu: {selectedEvent.sourceRef}</p>
+              <p className="text-sm text-slate-500">Nguồn đối chiếu: {selectedEvent.sourceRef}</p>
               <div className="flex flex-wrap gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => navigate('lesson', { lessonId: selectedEvent.lessonId })}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#15294B] text-white text-sm font-semibold hover:bg-[#1f3b6b] flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] py-2 px-3.5 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold hover:bg-[#1f3b6b] flex items-center justify-center gap-1.5"
                 >
                   <BookOpen className="w-4 h-4" />
                   Bài học SGK
@@ -541,10 +537,10 @@ export function AtlasPage() {
                   <button
                     type="button"
                     onClick={() => navigate('explore-3d', { sceneId: selectedEvent.scene3DId })}
-                    className="flex-1 py-2 px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] text-sm font-semibold hover:border-[#A67C37] flex items-center justify-center gap-1.5"
+                    className="flex-1 min-h-[44px] py-2 px-3.5 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[#15294B] text-[15px] font-semibold hover:border-[#A67C37] flex items-center justify-center gap-1.5"
                   >
                     <Box className="w-4 h-4 text-[#A67C37]" />
-                    Xem 3D
+                    Khám phá mô phỏng
                   </button>
                 )}
               </div>

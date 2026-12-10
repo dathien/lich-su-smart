@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   Compass,
   Image as ImageIcon,
   Info,
   Layers,
-  MapPin,
-  RotateCcw,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import type { HistoricalLayer, Scene3DConfig, Lesson3DHotspot } from '../../types/history';
 import { getVerifiedSceneAsset, type HistoricalVisualAsset } from '../../data/historicalAssetRegistry';
+import type { AnchoredProjectedLabel } from '../../engines/LabelManager';
+import { SimulationLabelsOverlay } from './SimulationLabelsOverlay';
 
 interface Scene2DVisualViewerProps {
   sceneConfig: Scene3DConfig;
@@ -19,6 +16,8 @@ interface Scene2DVisualViewerProps {
   selectedHotspotId: string | null;
   completedHotspots: string[];
   showLabels?: boolean;
+  zoom?: number;
+  onZoomChange?: (nextZoom: number) => void;
   layerVisibility: Record<string, boolean>;
   highlightedLayerId: string | null;
   onSelectHotspot: (hotspot: Lesson3DHotspot) => void;
@@ -26,27 +25,105 @@ interface Scene2DVisualViewerProps {
   webglError?: string | null;
 }
 
-/** Map 3D hotspot coordinates into normalized 2D viewport percentages (10–90%) */
-function computeHotspot2DPercent(
+interface Landmark2DAnchor {
+  anchorX: number;
+  anchorY: number;
+  labelX: number;
+  labelY: number;
+}
+
+/**
+ * Curated landmark-accurate 2D anchor & non-overlapping label coordinates (in %)
+ * so every discovery label points directly to its real historical feature with a crisp leader line.
+ */
+const SCENE_2D_ANCHORS: Partial<Record<Scene3DConfig['kind'], Record<string, Landmark2DAnchor>>> = {
+  bach_dang_sandtable: {
+    'hs-bd-hills': { anchorX: 18, anchorY: 50, labelX: 22, labelY: 31 },
+    'hs-bd-stakes': { anchorX: 49, anchorY: 58, labelX: 52, labelY: 36 },
+  },
+  chi_lang_sandtable: {
+    'hs-clg-pass': { anchorX: 50, anchorY: 16, labelX: 50, labelY: 29 },
+    'hs-clg-caikinh': { anchorX: 20, anchorY: 48, labelX: 23, labelY: 69 },
+    'hs-clg-mayen': { anchorX: 51, anchorY: 60, labelX: 51, labelY: 43 },
+  },
+  ngoc_hoi_dong_da: {
+    'hs-nh-dongda': { anchorX: 52, anchorY: 53, labelX: 52, labelY: 37 },
+    'hs-nh-thanglong': { anchorX: 50, anchorY: 16, labelX: 50, labelY: 31 },
+  },
+  dien_bien_phu_sandtable: {
+    'hs-dbp-north': { anchorX: 47, anchorY: 23, labelX: 27, labelY: 19 },
+    'hs-dbp-a1': { anchorX: 63, anchorY: 52, labelX: 73, labelY: 34 },
+    'hs-dbp-center': { anchorX: 46, anchorY: 52, labelX: 35, labelY: 72 },
+  },
+  spring_1975_sandtable: {
+    'hs-75-tn': { anchorX: 42, anchorY: 48, labelX: 26, labelY: 33 },
+    'hs-75-hue': { anchorX: 57, anchorY: 18, labelX: 73, labelY: 24 },
+    'hs-75-hcm': { anchorX: 47, anchorY: 76, labelX: 68, labelY: 63 },
+  },
+  co_loa_citadel: {
+    'hs-cl-inner': { anchorX: 50, anchorY: 47, labelX: 50, labelY: 29 },
+    'hs-cl-moat': { anchorX: 74, anchorY: 76, labelX: 70, labelY: 60 },
+  },
+  dong_son_drum: {
+    'hs-ds-star': { anchorX: 50, anchorY: 50, labelX: 50, labelY: 27 },
+    'hs-ds-tang': { anchorX: 68, anchorY: 54, labelX: 72, labelY: 34 },
+    'hs-ds-house': { anchorX: 33, anchorY: 64, labelX: 30, labelY: 44 },
+  },
+  egypt_giza: {
+    'hs-eg-khufu': { anchorX: 50, anchorY: 44, labelX: 28, labelY: 29 },
+    'hs-eg-khafre': { anchorX: 50, anchorY: 24, labelX: 72, labelY: 28 },
+    'hs-eg-nile': { anchorX: 34, anchorY: 74, labelX: 29, labelY: 56 },
+  },
+  greece_parthenon: {
+    'hs-gr-pediment': { anchorX: 50, anchorY: 24, labelX: 50, labelY: 14 },
+    'hs-gr-columns': { anchorX: 64, anchorY: 58, labelX: 72, labelY: 40 },
+  },
+  china_great_wall: {
+    'hs-cn-wall': { anchorX: 30, anchorY: 52, labelX: 28, labelY: 32 },
+    'hs-cn-tower': { anchorX: 68, anchorY: 46, labelX: 70, labelY: 28 },
+  },
+  my_son_champa: {
+    'hs-ms-kalan': { anchorX: 50, anchorY: 48, labelX: 50, labelY: 28 },
+  },
+  thang_long_citadel: {
+    'hs-tl-doanmon': { anchorX: 22, anchorY: 54, labelX: 24, labelY: 35 },
+    'hs-tl-kinhthien': { anchorX: 52, anchorY: 54, labelX: 54, labelY: 35 },
+  },
+  van_mieu_hanoi: {
+    'hs-vm-khuevan': { anchorX: 30, anchorY: 50, labelX: 28, labelY: 31 },
+    'hs-vm-bia': { anchorX: 64, anchorY: 54, labelX: 68, labelY: 35 },
+  },
+  hue_imperial_city: {
+    'hs-hue-nguphung': { anchorX: 50, anchorY: 44, labelX: 50, labelY: 25 },
+  },
+  industrial_steam_factory: {
+    'hs-ind-boiler': { anchorX: 16, anchorY: 48, labelX: 22, labelY: 28 },
+    'hs-ind-flywheel': { anchorX: 66, anchorY: 52, labelX: 68, labelY: 31 },
+  },
+  ho_chi_minh_gallery: {
+    'hs-hcm-dec': { anchorX: 28, anchorY: 58, labelX: 27, labelY: 40 },
+    'hs-hcm-unesco': { anchorX: 72, anchorY: 58, labelX: 72, labelY: 40 },
+  },
+  un_asean_exhibition: {
+    'hs-un-emblem': { anchorX: 17, anchorY: 35, labelX: 20, labelY: 20 },
+    'hs-un-hq': { anchorX: 48, anchorY: 34, labelX: 50, labelY: 20 },
+    'hs-un-charter': { anchorX: 82, anchorY: 52, labelX: 77, labelY: 33 },
+    'hs-asean-emblem': { anchorX: 16, anchorY: 34, labelX: 21, labelY: 19 },
+    'hs-asean-map': { anchorX: 48, anchorY: 38, labelX: 52, labelY: 21 },
+    'hs-asean-pillars': { anchorX: 50, anchorY: 78, labelX: 50, labelY: 62 },
+    'hs-vn-timeline': { anchorX: 50, anchorY: 32, labelX: 50, labelY: 18 },
+    'hs-vn-peacekeeping': { anchorX: 25, anchorY: 70, labelX: 27, labelY: 54 },
+    'hs-vn-cooperation': { anchorX: 74, anchorY: 70, labelX: 73, labelY: 54 },
+  },
+};
+
+function computeHotspot2DAnchor(
   hotspot: Lesson3DHotspot,
   allHotspots: Lesson3DHotspot[],
   sceneKind: Scene3DConfig['kind'],
-): { left: number; top: number } {
-  // Dedicated layout coordinates for the 3-Zone UN / ASEAN / Vietnam Exhibition
-  if (sceneKind === 'un_asean_exhibition') {
-    const fixed: Record<string, { left: number; top: number }> = {
-      'hs-un-emblem': { left: 22, top: 34 },
-      'hs-un-hq': { left: 53, top: 34 },
-      'hs-un-charter': { left: 78, top: 68 },
-      'hs-asean-emblem': { left: 20, top: 32 },
-      'hs-asean-map': { left: 56, top: 32 },
-      'hs-asean-pillars': { left: 50, top: 75 },
-      'hs-vn-timeline': { left: 50, top: 28 },
-      'hs-vn-peacekeeping': { left: 28, top: 68 },
-      'hs-vn-cooperation': { left: 74, top: 68 },
-    };
-    if (fixed[hotspot.id]) return fixed[hotspot.id];
-  }
+): Landmark2DAnchor {
+  const fixed = SCENE_2D_ANCHORS[sceneKind]?.[hotspot.id];
+  if (fixed) return fixed;
 
   const xs = allHotspots.map((h) => h.position[0]);
   const zs = allHotspots.map((h) => h.position[2]);
@@ -62,17 +139,22 @@ function computeHotspot2DPercent(
   const idx = allHotspots.findIndex((h) => h.id === hotspot.id);
 
   if (maxX - minX < 0.8 && maxZ - minZ < 0.8) {
-    const slots = [
-      { left: 28, top: 38 },
-      { left: 72, top: 44 },
-      { left: 50, top: 70 },
+    const slots: Landmark2DAnchor[] = [
+      { anchorX: 28, anchorY: 46, labelX: 28, labelY: 30 },
+      { anchorX: 72, anchorY: 48, labelX: 72, labelY: 32 },
+      { anchorX: 50, anchorY: 68, labelX: 50, labelY: 52 },
     ];
     return slots[idx % slots.length];
   }
 
+  const anchorX = Math.round(18 + nx * 64);
+  const anchorY = Math.round(28 + nz * 52);
+  const labelY = anchorY > 36 ? anchorY - 14 : anchorY + 14;
   return {
-    left: Math.round(16 + nx * 68),
-    top: Math.round(18 + nz * 62),
+    anchorX,
+    anchorY,
+    labelX: Math.max(18, Math.min(82, anchorX)),
+    labelY: Math.max(14, Math.min(86, labelY)),
   };
 }
 
@@ -1108,6 +1190,8 @@ export function Scene2DVisualViewer({
   selectedHotspotId,
   completedHotspots,
   showLabels = true,
+  zoom: controlledZoom,
+  onZoomChange,
   layerVisibility,
   highlightedLayerId,
   onSelectHotspot,
@@ -1123,20 +1207,48 @@ export function Scene2DVisualViewer({
   const [viewMode, setViewMode] = useState<'diagram' | 'plate'>(
     hasVerifiedPlate ? asset.defaultViewMode : 'diagram',
   );
-  const [zoom, setZoom] = useState<number>(1);
+  const [internalZoom, setInternalZoom] = useState<number>(1);
+  const zoom = controlledZoom ?? internalZoom;
 
   useEffect(() => {
     setViewMode(asset.imageSrc ? asset.defaultViewMode : 'diagram');
-    setZoom(1);
+    if (onZoomChange) {
+      onZoomChange(1);
+    } else {
+      setInternalZoom(1);
+    }
   }, [sceneConfig.id, asset.imageSrc, asset.defaultViewMode]);
 
-  // §6 Strict Stage/Zone Scoping: Only display hotspots belonging to the active stage/zone!
+  // Strict Stage/Zone Scoping: Only display hotspots belonging to the active stage/zone
   const activeStageHotspots = useMemo(() => {
     const filtered = sceneConfig.hotspots.filter(
       (hs) => hs.stage === undefined || hs.stage === stageIndex,
     );
     return filtered.length > 0 ? filtered : sceneConfig.hotspots;
   }, [sceneConfig.hotspots, stageIndex]);
+
+  const projected2DLabels: AnchoredProjectedLabel[] = useMemo(
+    () =>
+      activeStageHotspots.map((hs, idx) => {
+        const anchor = computeHotspot2DAnchor(hs, activeStageHotspots, sceneConfig.kind);
+        const dist = Math.hypot(anchor.labelX - anchor.anchorX, anchor.labelY - anchor.anchorY);
+        return {
+          id: hs.id,
+          index: idx + 1,
+          text: hs.shortLabel.normalize('NFC'),
+          anchorX: anchor.anchorX,
+          anchorY: anchor.anchorY,
+          labelX: anchor.labelX,
+          labelY: anchor.labelY,
+          visible: true,
+          isSelected: selectedHotspotId === hs.id,
+          isExplored: completedHotspots.includes(hs.id),
+          isOccluded: false,
+          needsLeaderLine: dist > 4,
+        };
+      }),
+    [activeStageHotspots, sceneConfig.kind, selectedHotspotId, completedHotspots],
+  );
 
   const handleSelectLayerById = (layerId: string) => {
     const found = sceneConfig.layers?.find((l) => l.id === layerId);
@@ -1150,89 +1262,63 @@ export function Scene2DVisualViewer({
   return (
     <div className="relative w-full h-full bg-[#1C212A] flex flex-col">
       {webglError && (
-        <div className="px-4 py-2 bg-amber-950/90 text-amber-100 text-xs sm:text-sm border-b border-amber-700/60">
+        <div className="px-4 py-2.5 bg-amber-950/90 text-amber-100 text-[15px] border-b border-amber-700/60">
           {webglError}
         </div>
       )}
-      {/* Top 2D Interactive Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15294B] text-white border-b border-white/10">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#E5C57B]">
-            <Compass className="w-4 h-4" />
-            Chế độ 2D đồng bộ · {activeStage?.yearLabel ?? asset.historicalPeriod}
+
+      {/* Clean Resource Sub-Bar (Standardized Vietnamese resource labels, zero redundant 2D/3D) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#15294B] text-white border-b border-white/10">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#E5C57B]">
+            <Compass className="w-4 h-4 shrink-0" />
+            {asset.resourceCategoryLabel}
           </span>
-          <span className="text-xs px-2.5 py-0.5 rounded bg-white/12 text-slate-100 font-semibold border border-white/15">
-            {viewMode === 'plate' && hasVerifiedPlate ? asset.assetTypeLabel : asset.diagramTabLabel}
+          <span className="text-white/35">·</span>
+          <span className="text-[15px] text-slate-100 font-medium">
+            {activeStage?.yearLabel ?? asset.historicalPeriod}
           </span>
+          {zoom > 1 && (
+            <span className="text-sm font-bold text-[#E5C57B] bg-white/10 px-2.5 py-0.5 rounded-md tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setViewMode('diagram')}
-            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors ${
-              viewMode === 'diagram'
-                ? 'bg-[#E5C57B] text-[#15294B]'
-                : 'bg-white/10 text-white hover:bg-white/20'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            {asset.diagramTabLabel}
-          </button>
-
-          {hasVerifiedPlate && (
+        {hasVerifiedPlate && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setViewMode('diagram')}
+              className={`min-h-[44px] px-3.5 py-2 rounded-lg text-[15px] font-semibold flex items-center gap-1.5 transition-colors ${
+                viewMode === 'diagram'
+                  ? 'bg-[#E5C57B] text-[#15294B]'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              {asset.diagramTabLabel}
+            </button>
             <button
               type="button"
               onClick={() => setViewMode('plate')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-lg text-[15px] font-semibold flex items-center gap-1.5 transition-colors ${
                 viewMode === 'plate'
                   ? 'bg-[#E5C57B] text-[#15294B]'
                   : 'bg-white/10 text-white hover:bg-white/20'
               }`}
             >
-              <ImageIcon className="w-4 h-4" />
+              <ImageIcon className="w-4 h-4 shrink-0" />
               {asset.plateTabLabel ?? asset.assetTypeLabel}
             </button>
-          )}
-
-          <div className="flex items-center gap-1 ml-1 pl-2 border-l border-white/15">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-              className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              title="Thu nhỏ 2D"
-            >
-              <ZoomOut className="w-4 h-4" />
-            </button>
-            <span className="text-xs font-bold tabular-nums w-11 text-center">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(2.25, Number((z + 0.25).toFixed(2))))}
-              className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              title="Phóng to 2D"
-            >
-              <ZoomIn className="w-4 h-4" />
-            </button>
-            {zoom > 1 && (
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
-                title="Đặt lại tỉ lệ"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            )}
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Main Zoomable 2D Canvas */}
+      {/* Main Zoomable 2D Canvas (Labels stay anchored inside zoomed frame) */}
       <div className="relative flex-1 overflow-auto flex items-center justify-center p-2 bg-[#161B24]">
         <div
-          className="relative w-full h-full min-h-[360px] transition-transform duration-200 origin-center rounded-xl overflow-hidden shadow-lg border border-white/10"
+          className="relative w-full h-full min-h-[380px] transition-transform duration-200 origin-center rounded-xl overflow-hidden shadow-lg border border-white/10"
           style={{ transform: `scale(${zoom})` }}
         >
           {viewMode === 'plate' && hasVerifiedPlate && asset.imageSrc ? (
@@ -1252,57 +1338,28 @@ export function Scene2DVisualViewer({
             />
           )}
 
-          {/* Subtle gradient overlay ONLY on photographic/reconstructed plates so hotspot pins stay crisp */}
+          {/* Subtle gradient scrim on photographic/reconstructed plates so anchored labels stay crisp */}
           {viewMode === 'plate' && hasVerifiedPlate && (
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/20 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-slate-950/15 pointer-events-none" />
           )}
 
-          {/* Active-Stage-Only Interactive Hotspot Pins (§6: Never clutter with pins from other zones!) */}
-          {activeStageHotspots.map((hs, idx) => {
-            const { left, top } = computeHotspot2DPercent(hs, activeStageHotspots, sceneConfig.kind);
-            const isSelected = selectedHotspotId === hs.id;
-            const isVisited = completedHotspots.includes(hs.id);
-            return (
-              <button
-                key={hs.id}
-                type="button"
-                onClick={() => onSelectHotspot(hs)}
-                style={{ left: `${left}%`, top: `${top}%` }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 group z-10 min-w-[44px] min-h-[44px] flex items-center justify-center focus:outline-none"
-                title={hs.shortLabel}
-              >
-                <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[15px] font-bold shadow-lg border transition-transform ${
-                    isSelected
-                      ? 'bg-[#E5C57B] text-[#15294B] border-[#15294B] scale-110 ring-2 ring-[#E5C57B]/70'
-                      : isVisited
-                        ? 'bg-emerald-700/95 text-white border-emerald-300 hover:scale-105'
-                        : 'bg-[#15294B]/95 text-white border-amber-300/80 hover:bg-[#1E3A68] hover:scale-105'
-                  }`}
-                >
-                  {isVisited ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
-                  ) : (
-                    <MapPin className="w-4 h-4 text-[#E5C57B] shrink-0" />
-                  )}
-                  {showLabels ? (
-                    <span className="whitespace-nowrap">
-                      {idx + 1}. {hs.shortLabel}
-                    </span>
-                  ) : (
-                    <span>{idx + 1}</span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
+          {/* Unified Anchored Discovery Labels ("1. Tên đối tượng") with Crisp SVG Leader Lines */}
+          <SimulationLabelsOverlay
+            labels={projected2DLabels}
+            showLabels={showLabels}
+            unit="percent"
+            onSelect={(id) => {
+              const found = activeStageHotspots.find((h) => h.id === id);
+              if (found) onSelectHotspot(found);
+            }}
+          />
         </div>
       </div>
 
-      {/* Bottom Verified Historical Metadata & Source Caption Bar */}
-      <div className="px-4 py-2.5 bg-[#0F172A] text-slate-200 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      {/* Bottom Verified Historical Metadata & Source Caption Bar (>= 15px readable font) */}
+      <div className="px-4 py-2.5 bg-[#0F172A] text-slate-100 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[15px]">
         <div className="flex items-start gap-2 min-w-0">
-          <Info className="w-4 h-4 text-[#E5C57B] shrink-0 mt-0.5" />
+          <Info className="w-4 h-4 text-[#E5C57B] shrink-0 mt-1" />
           <span className="leading-snug">
             <strong className="text-[#E5C57B]">
               {viewMode === 'plate' && hasVerifiedPlate ? `${asset.assetTypeLabel}:` : `${asset.diagramTabLabel}:`}
@@ -1310,7 +1367,7 @@ export function Scene2DVisualViewer({
             {captionText}
           </span>
         </div>
-        <span className="text-slate-400 text-xs shrink-0">
+        <span className="text-slate-300 text-[14px] shrink-0">
           {asset.location} · {asset.source}
         </span>
       </div>

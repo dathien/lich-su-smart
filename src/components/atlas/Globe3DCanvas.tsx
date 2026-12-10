@@ -78,13 +78,20 @@ function createAccurateWorldTexture(): THREE.CanvasTexture {
   const drawArchipelago = (lng: number, lat: number, label: string) => {
     const pt = projection([lng, lat]);
     if (!pt) return;
-    ctx.fillStyle = '#c43e2e';
+    ctx.fillStyle = '#d93829';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(pt[0], pt[1], 5, 0, Math.PI * 2);
+    ctx.arc(pt[0], pt[1], 6, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 20px Arial, sans-serif';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(15, 29, 51, 0.88)';
+    ctx.strokeText(label, pt[0] + 10, pt[1] + 6);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14px Arial, sans-serif';
-    ctx.fillText(label, pt[0] + 8, pt[1] + 4);
+    ctx.fillText(label, pt[0] + 10, pt[1] + 6);
   };
   drawArchipelago(112.0, 16.5, 'Hoàng Sa (VN)');
   drawArchipelago(114.2, 9.8, 'Trường Sa (VN)');

@@ -81,6 +81,23 @@ export class CameraManager {
     this.goalTarget = null;
   }
 
+  /** Smoothly dolly camera closer (factor < 1) or farther (factor > 1) relative to OrbitControls target */
+  zoomBy(camera: THREE.PerspectiveCamera, controls: OrbitControls, factor: number) {
+    const target = (this.goalTarget ?? controls.target).clone();
+    const currentPos = (this.goalPos ?? camera.position).clone();
+    const offset = currentPos.sub(target);
+    const currentDist = offset.length();
+    if (currentDist < 0.001) return;
+
+    const minDist = controls.minDistance || 2.0;
+    const maxDist = controls.maxDistance || 24.0;
+    const nextDist = THREE.MathUtils.clamp(currentDist * factor, minDist, maxDist);
+    offset.setLength(nextDist);
+
+    this.goalTarget = target;
+    this.goalPos = target.clone().add(offset);
+  }
+
   update(camera: THREE.PerspectiveCamera, controls: OrbitControls, dt: number) {
     if (this.goalPos && this.goalTarget) {
       const lambda = 4.6;

@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Camera,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -14,7 +13,6 @@ import {
   HelpCircle,
   History,
   Info,
-  Layers,
   Map as MapIcon,
   Maximize2,
   Minimize2,
@@ -29,33 +27,26 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { HistoricalLayer, Lesson3DHotspot, Scene3DConfig } from '../../types/history';
 import { buildHistorical3DScene, type BuiltHistoricalScene } from '../../engines/history3DBuilders';
 import { MaterialLibrary } from '../../engines/materialLibrary';
 import { setupSceneEnvironment, type GraphicsQuality } from '../../engines/environmentManager';
 import { CameraManager, type CameraPresetId } from '../../engines/cameraManager';
-import { LabelManager, type ProjectedLabel } from '../../engines/LabelManager';
+import { LabelManager, type AnchoredProjectedLabel } from '../../engines/LabelManager';
 import { HistoricalLayerManager, type LayerVisibilityMap } from '../../engines/historicalLayerManager';
 import { SceneProgressStore, StageManager } from '../../engines/universalHistoryEngine';
 import { AudioManager } from '../../services/audioManager';
+import { SimulationModeSwitcher } from '../common/SimulationModeSwitcher';
+import { SimulationLabelsOverlay } from './SimulationLabelsOverlay';
 import { Scene2DVisualViewer } from './Scene2DVisualViewer';
 
 interface History3DViewportProps {
   sceneConfig: Scene3DConfig;
   compact?: boolean;
   onTaskComplete?: (taskId: string) => void;
-}
-
-interface ProjectedPin {
-  id: string;
-  index: number;
-  x: number;
-  y: number;
-  shortLabel: string;
-  isSelected: boolean;
-  isExplored: boolean;
-  isStageMatch: boolean;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -86,10 +77,14 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
   const labelManagerRef = useRef(new LabelManager());
   const cameraManagerRef = useRef(new CameraManager());
   const builtSceneRef = useRef<BuiltHistoricalScene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
 
   const initialProgress = useMemo(() => SceneProgressStore.load(sceneConfig), [sceneConfig]);
 
   const [is2DMode, setIs2DMode] = useState(initialProgress.viewMode === '2d');
+  const [zoom2D, setZoom2D] = useState(1);
+  const [hasAnimation, setHasAnimation] = useState(true);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isLoadingScene, setIsLoadingScene] = useState(true);
 
@@ -133,8 +128,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
   const [completedTasks, setCompletedTasks] = useState<string[]>(initialProgress.completedTasks);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [layerQuizAnswer, setLayerQuizAnswer] = useState<number | null>(null);
-  const [projectedLabels, setProjectedLabels] = useState<ProjectedLabel[]>([]);
-  const [projectedPins, setProjectedPins] = useState<ProjectedPin[]>([]);
+  const [projectedLabels, setProjectedLabels] = useState<AnchoredProjectedLabel[]>([]);
   const [inspectorTab, setInspectorTab] = useState<'detail' | 'tasks' | 'quiz'>('detail');
 
   // Refs synced cleanly into the WebGL animation loop without restarting renderer
@@ -162,6 +156,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     const resolved = StageManager.resolveStageFocus(sceneConfig, saved.stageIndex);
     setStageIndex(saved.stageIndex);
     setIs2DMode(saved.viewMode === '2d');
+    setZoom2D(1);
     setGuidedTour(false);
     setPeriodMode(saved.stageIndex >= 1 ? 'ancient' : 'modern');
     setShowContours(sceneConfig.category === 'su_kien_sa_ban');
@@ -352,10 +347,36 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     setHighlightedLayerId((prev) => (prev === layerId ? null : prev));
   }, []);
 
+  const handleModeSwitch = useCallback((nextMode: '2d' | '3d') => {
+    // Preserve active lesson, stage, selected hotspot, progress, tasks, narration, and label visibility
+    setShowCameraMenu(false);
+    setShowAdvancedControls(false);
+    setIs2DMode(nextMode === '2d');
+  }, []);
+
+  const handleZoomIn = useCallback(() => {
+    if (is2DMode) {
+      setZoom2D((z) => Math.min(2.25, Number((z + 0.25).toFixed(2))));
+    } else if (cameraRef.current && controlsRef.current) {
+      setGuidedTour(false);
+      cameraManagerRef.current.zoomBy(cameraRef.current, controlsRef.current, 0.78);
+    }
+  }, [is2DMode]);
+
+  const handleZoomOut = useCallback(() => {
+    if (is2DMode) {
+      setZoom2D((z) => Math.max(1, Number((z - 0.25).toFixed(2))));
+    } else if (cameraRef.current && controlsRef.current) {
+      setGuidedTour(false);
+      cameraManagerRef.current.zoomBy(cameraRef.current, controlsRef.current, 1.28);
+    }
+  }, [is2DMode]);
+
   const handleResetAll = useCallback(() => {
     AudioManager.stop();
     setGuidedTour(false);
     setStageIndex(0);
+    setZoom2D(1);
     setIsPlaying(true);
     setSpeed(1);
     setPeriodMode('modern');
@@ -365,7 +386,9 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     setLayerVisibility(HistoricalLayerManager.getDefaultVisibility(sceneConfig.layers));
     builtSceneRef.current?.onStageChange?.(0);
     cameraManagerRef.current.flyTo(sceneConfig.defaultCamera.pos, sceneConfig.defaultCamera.target);
-    setSelectedHotspotId(sceneConfig.hotspots[0]?.id ?? null);
+    const firstHs = StageManager.resolveStageFocus(sceneConfig, 0).primaryHotspot ?? sceneConfig.hotspots[0];
+    setSelectedHotspotId(firstHs?.id ?? null);
+    if (firstHs) builtSceneRef.current?.setSelectedHotspot?.(firstHs.id);
   }, [sceneConfig]);
 
   const applyCameraPreset = (preset: CameraPresetId) => {
@@ -443,6 +466,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     setSupportsPeriodToggle(Boolean(built.supportsPeriodToggle));
     if (built.periodLabels) setPeriodLabels(built.periodLabels);
     setHasContours(Boolean(built.contourLines));
+    setHasAnimation(Boolean(built.update));
     built.setPeriodMode?.(periodMode);
     built.setLayerVisible?.('contours', showContours);
     built.setLayerVisible?.('routes', showRoutes);
@@ -451,26 +475,35 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     });
     built.setHighlightedLayer?.(highlightedLayerId);
     built.onStageChange?.(stateRef.current.stageIndex);
+    if (stateRef.current.selectedHotspotId) {
+      built.setSelectedHotspot?.(stateRef.current.selectedHotspotId);
+    }
 
     const envHandle = setupSceneEnvironment(scene, renderer, built.environmentPreset, quality);
 
     const resolvedStart = StageManager.resolveStageFocus(sceneConfig, stateRef.current.stageIndex);
+    const activeStartHotspot = sceneConfig.hotspots.find((h) => h.id === stateRef.current.selectedHotspotId);
+    const startCamPos = activeStartHotspot?.cameraPos ?? resolvedStart.cameraPos;
+    const startCamTarget = activeStartHotspot?.cameraTarget ?? resolvedStart.cameraTarget;
+
     const camera = new THREE.PerspectiveCamera(
       42,
       (host.clientWidth || 720) / Math.max(1, host.clientHeight || 480),
       0.1,
       140,
     );
-    camera.position.set(...resolvedStart.cameraPos);
+    camera.position.set(...startCamPos);
+    cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(...resolvedStart.cameraTarget);
+    controls.target.set(...startCamTarget);
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.minDistance = 2.1;
     controls.maxDistance = 23;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.update();
+    controlsRef.current = controls;
 
     const camMgr = cameraManagerRef.current;
     camMgr.configureFromObject(built.root, sceneConfig.defaultCamera, built.heightAt);
@@ -515,7 +548,6 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     let firstFrameDone = false;
     let lastOverlaySync = 0;
     const clock = new THREE.Clock();
-    const tempVec = new THREE.Vector3();
 
     const animate = () => {
       if (disposed) return;
@@ -525,7 +557,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
 
       camMgr.update(camera, controls, dt);
 
-      // §6 Strictly hide 3D reticles belonging to inactive zones/stages
+      // Strictly show 3D reticles belonging only to the active stage/zone
       const activeStageHasScoped = sceneConfig.hotspots.some((hs) => hs.stage === st.stageIndex);
       anchorMeshes.forEach((m, idx) => {
         const hsStage = m.userData.stage as number | undefined;
@@ -555,38 +587,19 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
         const w = host.clientWidth || 720;
         const h = host.clientHeight || 480;
 
-        // §6 Filter projected 3D pins and labels strictly to the active stage/zone
+        // Filter unified 3D anchored labels strictly to the active stage/zone
         const visibleHotspots = activeStageHasScoped
           ? sceneConfig.hotspots.filter((hs) => hs.stage === undefined || hs.stage === st.stageIndex)
           : sceneConfig.hotspots;
 
-        const pins: ProjectedPin[] = [];
-        visibleHotspots.forEach((hs, idx) => {
-          tempVec.set(hs.position[0], hs.position[1], hs.position[2]);
-          tempVec.project(camera);
-          if (tempVec.z > 1 || tempVec.z < -1) return;
-          const x = (tempVec.x * 0.5 + 0.5) * w;
-          const y = (-tempVec.y * 0.5 + 0.5) * h;
-          if (x < 28 || x > w - 28 || y < 68 || y > h - 76) return;
-          pins.push({
-            id: hs.id,
-            index: idx + 1,
-            x: Math.round(x),
-            y: Math.round(y),
-            shortLabel: hs.shortLabel,
-            isSelected: hs.id === st.selectedHotspotId,
-            isExplored: st.completedHotspots.includes(hs.id),
-            isStageMatch: true,
-          });
-        });
-        setProjectedPins(pins);
-
         const projected = labelManagerRef.current.project(
           visibleHotspots.map((hs, idx) => ({
             id: hs.id,
+            index: idx + 1,
             text: hs.shortLabel,
-            worldPos: [hs.position[0], hs.position[1] + 0.45, hs.position[2]],
+            worldPos: [hs.position[0], hs.position[1] + 0.12, hs.position[2]],
             isSelected: hs.id === st.selectedHotspotId,
+            isExplored: st.completedHotspots.includes(hs.id),
             isPrimary: idx === 0 || hs.stage === st.stageIndex,
           })),
           camera,
@@ -611,6 +624,8 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     return () => {
       disposed = true;
       builtSceneRef.current = null;
+      cameraRef.current = null;
+      controlsRef.current = null;
       cancelAnimationFrame(rafId);
       if (timerId !== null) clearTimeout(timerId);
       ro.disconnect();
@@ -656,84 +671,117 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
       {/* LEFT (~72%): Main Interactive 3D / 2D Exploration Viewport */}
       <div
         className={`relative flex-1 min-w-0 bg-[#1e2633] flex flex-col ${
-          compact ? 'min-h-[440px]' : 'min-h-[540px] lg:min-h-[640px]'
+          compact ? 'min-h-[480px]' : 'min-h-[580px] lg:min-h-[680px]'
         }`}
       >
-        {/* Top Minimal Floating Stage Header Overlay */}
-        <div className="absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 pointer-events-none">
-          <div className="bg-white/95 border border-stone-200/90 rounded-xl px-4 py-2 shadow-sm pointer-events-auto max-w-[66%]">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A67C37]">
-              <span>{currentStage?.yearLabel}</span>
-              <span className="text-stone-300">•</span>
+        {/* ZONE 1 — TOP HEADER BAR (Docked cleanly above canvas so it NEVER overlaps 2D/3D content or zoom!) */}
+        <div className="bg-white border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
+          {/* Top-Left: Stage Index & Stage Title (18–20px) */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-[14px] font-bold uppercase tracking-wide text-[#A67C37]">
               <span>
                 Giai đoạn {stageIndex + 1}/{sceneConfig.stages.length}
               </span>
+              {currentStage?.yearLabel && (
+                <>
+                  <span className="text-stone-300">•</span>
+                  <span className="text-slate-600 normal-case font-semibold">
+                    {currentStage.yearLabel}
+                  </span>
+                </>
+              )}
             </div>
-            <h3 className="text-[15px] sm:text-base font-bold text-[#15294B] leading-snug mt-0.5 truncate">
-              {currentStage?.title ?? sceneConfig.title}
+            <h3 className="text-[18px] sm:text-[20px] font-bold text-[#15294B] leading-snug mt-0.5">
+              {(currentStage?.title ?? sceneConfig.title).normalize('NFC')}
             </h3>
           </div>
 
-          <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
-            {supportsPeriodToggle && !is2DMode && (
-              <button
-                type="button"
-                onClick={() => setPeriodMode((m) => (m === 'modern' ? 'ancient' : 'modern'))}
-                className={`px-3 py-2 text-sm font-semibold rounded-lg border shadow-sm flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                  periodMode === 'ancient'
-                    ? 'bg-[#B4883E] text-white border-[#9e7430]'
-                    : 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
-                }`}
-                title="Chuyển đổi giữa hiện trạng ngày nay và phục dựng cổ đại"
-              >
-                <History className="w-4 h-4" />
-                <span className="hidden sm:inline">
-                  {periodMode === 'ancient' ? 'Phục dựng cổ đại' : 'Hiện trạng ngày nay'}
-                </span>
-              </button>
-            )}
-
-            {/* 2D / 3D Synchronized Mode Toggle */}
-            <button
-              type="button"
-              onClick={() => setIs2DMode((v) => !v)}
-              className="px-3.5 py-2 text-sm font-semibold rounded-lg bg-white border border-stone-200 text-[#15294B] hover:bg-stone-50 shadow-sm flex items-center gap-1.5 whitespace-nowrap"
-              title="Chuyển đổi đồng bộ giữa chế độ 3D và 2D trực quan"
-            >
-              <Layers className="w-4 h-4 text-[#A67C37]" />
-              <span>{is2DMode ? 'Xem 3D' : 'Chế độ 2D'}</span>
-            </button>
+          {/* Top-Right: Unified 2D | 3D Switcher, Fullscreen, Collapse/Expand Panel */}
+          <div className="flex items-center gap-2 shrink-0">
+            <SimulationModeSwitcher
+              mode={is2DMode ? '2d' : '3d'}
+              onChange={handleModeSwitch}
+              has2D={true}
+              has3D={!webglError}
+            />
 
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="p-2.5 rounded-lg bg-white border border-stone-200 text-[#15294B] hover:bg-stone-50 shadow-sm"
-              title="Toàn màn hình"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 flex items-center justify-center transition-colors"
+              title={isFullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình'}
+              aria-label={isFullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình'}
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
             </button>
 
             <button
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
-              className="hidden lg:inline-flex p-2.5 rounded-lg bg-white border border-stone-200 text-[#15294B] hover:bg-stone-50 shadow-sm"
+              className="hidden lg:inline-flex min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 items-center justify-center transition-colors"
               title={sidebarOpen ? 'Thu gọn bảng thông tin' : 'Mở bảng thông tin'}
+              aria-label={sidebarOpen ? 'Thu gọn bảng thông tin' : 'Mở bảng thông tin'}
             >
               {sidebarOpen ? (
-                <PanelRightClose className="w-4 h-4" />
+                <PanelRightClose className="w-5 h-5" />
               ) : (
-                <PanelRightOpen className="w-4 h-4" />
+                <PanelRightOpen className="w-5 h-5" />
               )}
             </button>
           </div>
         </div>
 
-        {/* Floating Quick Color-Coded Legend Pill Strip (Bottom-Left over viewport when stage has color layers) */}
-        {stageLayers.primary.length > 0 && (
-          <div className="absolute bottom-3 left-3 z-20 max-w-[92%] sm:max-w-[78%] pointer-events-auto">
-            <div className="bg-white/95 border border-stone-200 rounded-xl px-3 py-2 shadow-md flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#15294B] mr-1">
-                Lớp màu ({stageLayers.primary.length}):
+        {/* MAIN INTERACTIVE CANVAS STAGE (3D WebGL OR Synchronized 2D Visual Viewer) */}
+        <div className="relative flex-1 min-h-[420px] lg:min-h-[520px] flex flex-col">
+          {!is2DMode ? (
+            <div className="relative flex-1 w-full">
+              <div
+                ref={canvasHostRef}
+                className="w-full h-full min-h-[420px] lg:min-h-[520px] cursor-grab active:cursor-grabbing"
+              />
+
+              {isLoadingScene && (
+                <div className="absolute inset-0 z-30 bg-[#1d2633] flex flex-col items-center justify-center gap-3 text-stone-200">
+                  <div className="w-10 h-10 rounded-full border-2 border-[#E5C57B]/30 border-t-[#E5C57B] animate-spin" />
+                  <p className="text-[16px] font-medium">Đang dựng mô hình lịch sử & địa hình...</p>
+                </div>
+              )}
+
+              {/* Unified 3D Anchored Discovery Labels ("1. Tên đối tượng") with Crisp SVG Leader Lines */}
+              {!isLoadingScene && (
+                <SimulationLabelsOverlay
+                  labels={projectedLabels}
+                  showLabels={showLabels}
+                  unit="px"
+                  onSelect={(id) => {
+                    const found = sceneConfig.hotspots.find((h) => h.id === id);
+                    if (found) selectHotspot(found);
+                  }}
+                />
+              )}
+            </div>
+          ) : (
+            <Scene2DVisualViewer
+              sceneConfig={sceneConfig}
+              stageIndex={stageIndex}
+              selectedHotspotId={selectedHotspot?.id ?? null}
+              completedHotspots={completedHotspots}
+              showLabels={showLabels}
+              zoom={zoom2D}
+              onZoomChange={setZoom2D}
+              layerVisibility={layerVisibility}
+              highlightedLayerId={highlightedLayerId}
+              onSelectHotspot={selectHotspot}
+              onSelectLayer={handleSelectLayer}
+              webglError={webglError}
+            />
+          )}
+
+          {/* Contextual Color-Coded Legend Strip (Docked cleanly below canvas area when stage has color layers) */}
+          {stageLayers.primary.length > 0 && (
+            <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex flex-wrap items-center gap-2 z-20">
+              <span className="text-[14px] font-bold uppercase tracking-wide text-[#15294B] mr-1">
+                Chú giải ({stageLayers.primary.length}):
               </span>
               {stageLayers.primary.map((layer) => {
                 const visible = layerVisibility[layer.id] !== false;
@@ -743,17 +791,17 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                     key={layer.id}
                     type="button"
                     onClick={() => handleSelectLayer(layer)}
-                    className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold border flex items-center gap-1.5 transition-all ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-[15px] font-semibold border flex items-center gap-2 transition-all ${
                       !visible
                         ? 'opacity-45 bg-stone-100 border-stone-200 text-slate-500 line-through'
                         : active
-                        ? 'bg-[#15294B] text-white border-[#15294B] shadow-xs'
-                        : 'bg-white text-slate-800 border-stone-200 hover:border-slate-400'
+                          ? 'bg-[#15294B] text-white border-[#15294B] shadow-xs'
+                          : 'bg-white text-[#15294B] border-stone-200 hover:border-[#15294B]/40'
                     }`}
                     title={layer.legend}
                   >
                     <span
-                      className="w-4 h-4 rounded-full text-[11px] font-bold text-white flex items-center justify-center shrink-0"
+                      className="w-5 h-5 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0"
                       style={{ backgroundColor: layer.color }}
                     >
                       {layer.number}
@@ -763,99 +811,13 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                 );
               })}
             </div>
-          </div>
-        )}
-
-        {/* 3D WebGL Viewport OR Standalone Synchronized 2D Visual Mode */}
-        {!is2DMode ? (
-          <div className="relative flex-1 w-full">
-            <div
-              ref={canvasHostRef}
-              className="w-full h-full min-h-[470px] lg:min-h-[600px] cursor-grab active:cursor-grabbing"
-            />
-
-            {isLoadingScene && (
-              <div className="absolute inset-0 z-30 bg-[#1d2633] flex flex-col items-center justify-center gap-3 text-stone-200">
-                <div className="w-10 h-10 rounded-full border-2 border-[#E5C57B]/30 border-t-[#E5C57B] animate-spin" />
-                <p className="text-[15px] font-medium">Đang dựng mô hình lịch sử 3D & địa hình...</p>
-              </div>
-            )}
-
-            {/* Ergonomic >=44x44px Interactive Hotspot Hit Targets (Zero OrbitControls conflict) */}
-            {!isLoadingScene &&
-              projectedPins.map((pin) => (
-                <button
-                  key={`pin-${pin.id}`}
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const found = sceneConfig.hotspots.find((h) => h.id === pin.id);
-                    if (found) selectHotspot(found);
-                  }}
-                  style={{ left: `${pin.x}px`, top: `${pin.y}px` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center group ${
-                    pin.isStageMatch ? 'opacity-100' : 'opacity-70 hover:opacity-100'
-                  }`}
-                  title={pin.shortLabel}
-                >
-                  <span
-                    className={`w-8 h-8 rounded-full border-2 text-sm font-bold flex items-center justify-center shadow-md transition-transform ${
-                      pin.isSelected
-                        ? 'bg-[#15294B] text-[#F4D380] border-[#E5C57B] scale-115 ring-4 ring-[#E5C57B]/35'
-                        : pin.isExplored
-                        ? 'bg-emerald-700 text-white border-emerald-200 group-hover:scale-110'
-                        : 'bg-white text-[#15294B] border-[#B4883E] group-hover:scale-110'
-                    }`}
-                  >
-                    {pin.isExplored && !pin.isSelected ? <Check className="w-4 h-4" /> : pin.index}
-                  </span>
-                </button>
-              ))}
-
-            {/* Readable >=15px Non-Overlapping Labels projected cleanly above pins */}
-            {!isLoadingScene &&
-              showLabels &&
-              projectedLabels.map((lbl) => (
-                <button
-                  key={`lbl-${lbl.id}`}
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const found = sceneConfig.hotspots.find((h) => h.id === lbl.id);
-                    if (found) selectHotspot(found);
-                  }}
-                  style={{ left: `${lbl.x}px`, top: `${Math.max(66, lbl.y - 24)}px` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 px-2.5 py-1 rounded-md text-[15px] font-semibold shadow-sm border transition-colors whitespace-nowrap ${
-                    lbl.isSelected
-                      ? 'bg-[#15294B] text-white border-[#E5C57B]'
-                      : 'bg-white/95 text-[#15294B] border-stone-300 hover:border-[#B4883E]'
-                  }`}
-                >
-                  {lbl.text}
-                </button>
-              ))}
-          </div>
-        ) : (
-          <Scene2DVisualViewer
-            sceneConfig={sceneConfig}
-            stageIndex={stageIndex}
-            selectedHotspotId={selectedHotspot?.id ?? null}
-            completedHotspots={completedHotspots}
-            showLabels={showLabels}
-            layerVisibility={layerVisibility}
-            highlightedLayerId={highlightedLayerId}
-            onSelectHotspot={selectHotspot}
-            onSelectLayer={handleSelectLayer}
-            webglError={webglError}
-          />
-        )}
+          )}
+        </div>
 
         {/* Unified Stage Timeline Scrubber Strip */}
         {sceneConfig.stages.length > 1 && (
-          <div className="bg-[#FAF8F4] border-t border-stone-200 px-3.5 py-2 flex items-center gap-3 z-20">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#A67C37] whitespace-nowrap">
+          <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex items-center gap-3 z-20">
+            <span className="text-[14px] font-bold uppercase tracking-wide text-[#A67C37] whitespace-nowrap">
               Tiến trình:
             </span>
             <div className="flex-1 flex items-center gap-2 min-w-0">
@@ -867,75 +829,68 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                 value={stageIndex}
                 onChange={(e) => handleStageChange(Number(e.target.value))}
                 aria-label="Thanh tiến trình giai đoạn lịch sử"
-                className="flex-1 accent-[#15294B] cursor-pointer h-2"
+                className="flex-1 accent-[#15294B] cursor-pointer h-2.5"
               />
             </div>
-            <div className="hidden md:flex items-center gap-1 shrink-0">
+            <div className="hidden md:flex items-center gap-1.5 shrink-0">
               {sceneConfig.stages.map((st, idx) => (
                 <button
                   key={st.id}
                   type="button"
                   onClick={() => handleStageChange(idx)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[38px] px-3 py-1 rounded-lg text-[15px] font-semibold transition-colors whitespace-nowrap ${
                     idx === stageIndex
                       ? 'bg-[#15294B] text-white'
-                      : 'bg-white border border-stone-200 text-slate-700 hover:border-[#A67C37]'
+                      : 'bg-white border border-stone-200 text-[#15294B] hover:border-[#A67C37]'
                   }`}
                 >
-                  GĐ {idx + 1}
+                  Giai đoạn {idx + 1}
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* Unified Bottom Docked Control Bar (All Standard Controls) */}
-        <div className="bg-white border-t border-stone-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
-          {/* Left: Reset, Stage Prev/Next, Play/Pause, Camera Views */}
+        {/* ZONE 2 — UNIFIED BOTTOM CONTROL BAR (Min 44x44px touch targets, >=16px labels, zero fake buttons) */}
+        <div className="bg-white border-t border-stone-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+          {/* Primary Playback, Stage Navigation, Camera & Zoom */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleResetAll}
-              className="px-2.5 py-2 rounded-lg border border-stone-200 text-slate-700 hover:bg-stone-50 text-sm font-semibold flex items-center gap-1"
-              title="Làm lại từ giai đoạn đầu"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span className="hidden xl:inline">Làm lại</span>
-            </button>
-
-            <div className="flex items-center border border-stone-200 rounded-lg overflow-hidden bg-[#FAF8F4]">
+            {sceneConfig.stages.length > 1 && (
               <button
                 type="button"
                 onClick={() => handleStageChange(stageIndex - 1)}
                 disabled={stageIndex === 0}
-                className="p-2 text-slate-700 hover:bg-stone-100 disabled:opacity-35"
+                className="min-h-[44px] px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] hover:bg-stone-100 disabled:opacity-35 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1 transition-colors"
                 title="Giai đoạn trước"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-5 h-5 shrink-0" />
+                <span className="hidden xl:inline">Giai đoạn trước</span>
               </button>
-              <span className="px-2.5 text-sm font-bold text-[#15294B] whitespace-nowrap">
-                GĐ {stageIndex + 1}/{sceneConfig.stages.length}
-              </span>
+            )}
+
+            {/* Only render Play/Pause when in 3D AND the scene actually has animation */}
+            {!is2DMode && hasAnimation && (
+              <button
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                className="min-h-[44px] px-4 rounded-xl bg-[#15294B] text-white hover:bg-[#1f3b6b] transition-colors text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5"
+                title={isPlaying ? 'Tạm dừng diễn hoạt' : 'Phát diễn hoạt'}
+              >
+                {isPlaying ? <Pause className="w-4 h-4 shrink-0" /> : <Play className="w-4 h-4 shrink-0" />}
+                <span>{isPlaying ? 'Tạm dừng' : 'Phát'}</span>
+              </button>
+            )}
+
+            {sceneConfig.stages.length > 1 && (
               <button
                 type="button"
                 onClick={() => handleStageChange(stageIndex + 1)}
                 disabled={stageIndex >= sceneConfig.stages.length - 1}
-                className="p-2 text-slate-700 hover:bg-stone-100 disabled:opacity-35"
+                className="min-h-[44px] px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] hover:bg-stone-100 disabled:opacity-35 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1 transition-colors"
                 title="Giai đoạn tiếp theo"
               >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {!is2DMode && (
-              <button
-                type="button"
-                onClick={() => setIsPlaying((p) => !p)}
-                className="px-3 py-2 rounded-lg bg-[#15294B] text-white hover:bg-[#1f3b6b] transition-colors text-sm font-semibold flex items-center gap-1.5"
-                title={isPlaying ? 'Tạm dừng diễn hoạt' : 'Tiếp tục diễn hoạt'}
-              >
-                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                <span className="hidden sm:inline">{isPlaying ? 'Tạm dừng' : 'Phát'}</span>
+                <span className="hidden xl:inline">Giai đoạn tiếp theo</span>
+                <ChevronRight className="w-5 h-5 shrink-0" />
               </button>
             )}
 
@@ -944,20 +899,20 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                 <button
                   type="button"
                   onClick={() => setShowCameraMenu((v) => !v)}
-                  className="px-3 py-2 rounded-lg border border-stone-200 text-sm font-semibold text-[#15294B] hover:bg-stone-50 flex items-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 rounded-xl border border-stone-200 text-[15px] sm:text-[16px] font-semibold text-[#15294B] hover:bg-stone-50 flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Camera className="w-4 h-4 text-[#A67C37]" />
+                  <Camera className="w-4 h-4 text-[#A67C37] shrink-0" />
                   <span>Góc nhìn</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
                 {showCameraMenu && (
-                  <div className="absolute left-0 bottom-full mb-2 w-52 bg-white border border-stone-200 rounded-xl shadow-lg py-1.5 z-40">
+                  <div className="absolute left-0 bottom-full mb-2 w-60 bg-white border border-stone-200 rounded-xl shadow-lg py-1.5 z-40">
                     {CAMERA_PRESETS.map((cp) => (
                       <button
                         key={cp.id}
                         type="button"
                         onClick={() => applyCameraPreset(cp.id)}
-                        className="w-full text-left px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF8F4] hover:text-[#15294B]"
+                        className="w-full min-h-[44px] text-left px-4 py-2 text-[15px] font-semibold text-slate-700 hover:bg-[#FAF8F4] hover:text-[#15294B]"
                       >
                         {cp.label}
                       </button>
@@ -969,31 +924,80 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                         setGuidedTour((g) => !g);
                         setShowCameraMenu(false);
                       }}
-                      className="w-full text-left px-3.5 py-2 text-sm font-semibold text-[#A67C37] hover:bg-[#FAF8F4] flex items-center gap-1.5"
+                      className="w-full min-h-[44px] text-left px-4 py-2 text-[15px] font-semibold text-[#A67C37] hover:bg-[#FAF8F4] flex items-center gap-2"
                     >
-                      <Compass className="w-4 h-4" />
+                      <Compass className="w-4 h-4 shrink-0" />
                       <span>{guidedTour ? 'Dừng tham quan tự động' : 'Tham quan có hướng dẫn'}</span>
                     </button>
                   </div>
                 )}
               </div>
             )}
+
+            {/* Unified Zoom In / Zoom Out working smoothly in BOTH 3D and 2D */}
+            <div className="inline-flex items-center rounded-xl border border-stone-200 bg-[#FAF8F4] overflow-hidden">
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                disabled={is2DMode && zoom2D <= 1}
+                className="min-w-[44px] min-h-[44px] px-2.5 text-[#15294B] hover:bg-stone-200/60 disabled:opacity-35 flex items-center justify-center transition-colors"
+                title="Thu nhỏ"
+                aria-label="Thu nhỏ"
+              >
+                <ZoomOut className="w-5 h-5" />
+              </button>
+              <span className="w-px h-6 bg-stone-200" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                disabled={is2DMode && zoom2D >= 2.25}
+                className="min-w-[44px] min-h-[44px] px-2.5 text-[#15294B] hover:bg-stone-200/60 disabled:opacity-35 flex items-center justify-center transition-colors"
+                title="Phóng to"
+                aria-label="Phóng to"
+              >
+                <ZoomIn className="w-5 h-5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="min-h-[44px] px-3 rounded-xl border border-stone-200 text-[#15294B] hover:bg-stone-50 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5"
+              title="Làm lại từ đầu"
+            >
+              <RotateCcw className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Làm lại</span>
+            </button>
           </div>
 
-          {/* Right: Labels, Color Layers Popover, Contours, Routes, Narration, Speed/Quality */}
+          {/* Secondary Controls: Labels, Layers, Period/Map helpers, Narration, Settings */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowLabels((v) => !v)}
-              className={`px-3 py-2 rounded-lg border text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
                 showLabels
-                  ? 'bg-[#15294B]/6 border-[#15294B]/30 text-[#15294B]'
-                  : 'border-stone-200 text-slate-600 hover:bg-stone-50'
+                  ? 'bg-[#15294B] border-[#15294B] text-white'
+                  : 'bg-[#FAF8F4] border-stone-200 text-[#15294B] hover:bg-stone-100'
               }`}
-              title="Hiện / Ẩn nhãn chú thích"
+              title={showLabels ? 'Ẩn nhãn đối tượng' : 'Hiện nhãn đối tượng'}
             >
-              {showLabels ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              <span>Nhãn</span>
+              {showLabels ? <Eye className="w-4 h-4 shrink-0" /> : <EyeOff className="w-4 h-4 shrink-0" />}
+              <span>{showLabels ? 'Ẩn nhãn' : 'Hiện nhãn'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleNarration}
+              className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
+                isSpeaking
+                  ? 'bg-[#A67C37] text-white border-[#A67C37]'
+                  : 'border-stone-200 text-[#15294B] hover:bg-stone-50'
+              }`}
+              title="Thuyết minh tiếng Việt"
+            >
+              {isSpeaking ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
+              <span>{isSpeaking ? 'Dừng thuyết minh' : 'Thuyết minh'}</span>
             </button>
 
             {stageLayers.all.length > 0 && (
@@ -1001,30 +1005,30 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                 <button
                   type="button"
                   onClick={() => setShowLayerPopover((v) => !v)}
-                  className={`px-3 py-2 rounded-lg border text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
                     showLayerPopover
                       ? 'bg-[#15294B] text-white border-[#15294B]'
                       : 'border-stone-200 text-[#15294B] hover:bg-stone-50'
                   }`}
                 >
-                  <Sparkles className="w-4 h-4 text-[#A67C37]" />
-                  <span>Lớp thông tin</span>
+                  <Sparkles className="w-4 h-4 text-[#A67C37] shrink-0" />
+                  <span className="hidden md:inline">Lớp thông tin</span>
                 </button>
                 {showLayerPopover && (
                   <div className="absolute right-0 bottom-full mb-2 w-80 bg-white border border-stone-200 rounded-xl shadow-xl p-3 z-40 space-y-2">
                     <div className="flex items-center justify-between pb-1.5 border-b border-stone-100">
-                      <span className="text-sm font-bold text-[#15294B]">Bật / Tắt lớp bản đồ</span>
+                      <span className="text-[15px] font-bold text-[#15294B]">Bật / Tắt lớp bản đồ</span>
                       <button
                         type="button"
                         onClick={() =>
                           setLayerVisibility(HistoricalLayerManager.setAll(stageLayers.all, true))
                         }
-                        className="text-xs font-semibold text-[#2A527A] hover:underline"
+                        className="text-sm font-semibold text-[#2A527A] hover:underline"
                       >
                         Hiện tất cả
                       </button>
                     </div>
-                    <div className="max-h-56 overflow-y-auto space-y-1.5">
+                    <div className="max-h-60 overflow-y-auto space-y-1.5">
                       {stageLayers.all.map((layer) => {
                         const vis = layerVisibility[layer.id] !== false;
                         return (
@@ -1040,22 +1044,22 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                                 }
                                 handleSelectLayer(layer);
                               }}
-                              className="flex items-center gap-2 text-left flex-1 min-w-0"
+                              className="flex items-center gap-2 text-left flex-1 min-w-0 min-h-[36px]"
                             >
                               <span
-                                className="w-5 h-5 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0"
+                                className="w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0"
                                 style={{ backgroundColor: layer.color }}
                               >
                                 {layer.number}
                               </span>
-                              <span className="text-sm font-semibold text-slate-800 truncate">
+                              <span className="text-[15px] font-semibold text-slate-800 truncate">
                                 {layer.shortName}
                               </span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleToggleLayer(layer.id)}
-                              className={`p-1.5 rounded-md border ${
+                              className={`min-w-[38px] min-h-[38px] p-1.5 rounded-lg border flex items-center justify-center ${
                                 vis
                                   ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                                   : 'bg-stone-100 border-stone-200 text-slate-400'
@@ -1073,19 +1077,37 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
               </div>
             )}
 
+            {supportsPeriodToggle && !is2DMode && (
+              <button
+                type="button"
+                onClick={() => setPeriodMode((m) => (m === 'modern' ? 'ancient' : 'modern'))}
+                className={`min-h-[44px] px-3.5 text-[15px] font-semibold rounded-xl border flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  periodMode === 'ancient'
+                    ? 'bg-[#B4883E] text-white border-[#9e7430]'
+                    : 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
+                }`}
+                title="So sánh hiện trạng ngày nay và phục dựng cổ đại"
+              >
+                <History className="w-4 h-4 shrink-0" />
+                <span className="hidden xl:inline">
+                  {periodMode === 'ancient' ? periodLabels.ancient : periodLabels.modern}
+                </span>
+              </button>
+            )}
+
             {!is2DMode && hasContours && (
               <button
                 type="button"
                 onClick={() => setShowContours((v) => !v)}
-                className={`px-3 py-2 rounded-lg border text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[15px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   showContours
-                    ? 'bg-[#15294B]/6 border-[#15294B]/30 text-[#15294B]'
+                    ? 'bg-[#15294B]/10 border-[#15294B]/30 text-[#15294B]'
                     : 'border-stone-200 text-slate-600 hover:bg-stone-50'
                 }`}
                 title="Bật / Tắt đường đồng mức địa hình"
               >
-                <MapIcon className="w-4 h-4" />
-                <span className="hidden xl:inline">Đồng mức</span>
+                <MapIcon className="w-4 h-4 shrink-0" />
+                <span className="hidden 2xl:inline">Đồng mức</span>
               </button>
             )}
 
@@ -1093,40 +1115,27 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
               <button
                 type="button"
                 onClick={() => setShowRoutes((v) => !v)}
-                className={`px-3 py-2 rounded-lg border text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[15px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   showRoutes
-                    ? 'bg-[#15294B]/6 border-[#15294B]/30 text-[#15294B]'
+                    ? 'bg-[#15294B]/10 border-[#15294B]/30 text-[#15294B]'
                     : 'border-stone-200 text-slate-600 hover:bg-stone-50'
                 }`}
                 title="Bật / Tắt tuyến địa lí lịch sử"
               >
-                <Route className="w-4 h-4" />
-                <span className="hidden xl:inline">Tuyến</span>
+                <Route className="w-4 h-4 shrink-0" />
+                <span className="hidden 2xl:inline">Tuyến</span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={handleToggleNarration}
-              className={`px-3 py-2 rounded-lg border text-sm font-semibold flex items-center gap-1.5 transition-colors ${
-                isSpeaking
-                  ? 'bg-[#A67C37] text-white border-[#A67C37]'
-                  : 'border-stone-200 text-[#15294B] hover:bg-stone-50'
-              }`}
-              title="Thuyết minh tiếng Việt"
-            >
-              {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              <span className="hidden sm:inline">{isSpeaking ? 'Dừng' : 'Thuyết minh'}</span>
-            </button>
 
             {!is2DMode && (
               <button
                 type="button"
                 onClick={() => setShowAdvancedControls((v) => !v)}
-                className={`p-2 rounded-lg border text-slate-600 hover:bg-stone-50 ${
-                  showAdvancedControls ? 'border-[#15294B] text-[#15294B]' : 'border-stone-200'
+                className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border text-slate-600 hover:bg-stone-50 flex items-center justify-center ${
+                  showAdvancedControls ? 'border-[#15294B] text-[#15294B] bg-[#FAF8F4]' : 'border-stone-200'
                 }`}
                 title="Tốc độ diễn hoạt & Chất lượng đồ họa"
+                aria-label="Tốc độ diễn hoạt và chất lượng đồ họa"
               >
                 <SlidersHorizontal className="w-4 h-4" />
               </button>
@@ -1136,7 +1145,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
 
         {/* Collapsible Quality & Speed Bar */}
         {showAdvancedControls && !is2DMode && (
-          <div className="bg-[#FAF8F4] border-t border-stone-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-slate-700">Đồ họa:</span>
               {([
@@ -1148,7 +1157,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                   key={tier.id}
                   type="button"
                   onClick={() => setQuality(tier.id)}
-                  className={`px-3 py-1 rounded-md font-semibold border ${
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg font-semibold border ${
                     quality === tier.id
                       ? 'bg-[#15294B] text-white border-[#15294B]'
                       : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
@@ -1158,23 +1167,25 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-slate-700">Tốc độ:</span>
-              {[0.5, 1, 1.5, 2].map((sp) => (
-                <button
-                  key={sp}
-                  type="button"
-                  onClick={() => setSpeed(sp)}
-                  className={`px-2.5 py-1 rounded-md font-semibold border ${
-                    speed === sp
-                      ? 'bg-[#15294B] text-white border-[#15294B]'
-                      : 'bg-white text-slate-700 border-stone-200'
-                  }`}
-                >
-                  {sp}x
-                </button>
-              ))}
-            </div>
+            {hasAnimation && (
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-slate-700">Tốc độ:</span>
+                {[0.5, 1, 1.5, 2].map((sp) => (
+                  <button
+                    key={sp}
+                    type="button"
+                    onClick={() => setSpeed(sp)}
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg font-semibold border ${
+                      speed === sp
+                        ? 'bg-[#15294B] text-white border-[#15294B]'
+                        : 'bg-white text-slate-700 border-stone-200'
+                    }`}
+                  >
+                    {sp}x
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1426,7 +1437,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                   </div>
                 )}
 
-                {/* Active-Stage / Active-Zone Scoped Hotspot Selector (§6) */}
+                {/* Active-Stage / Active-Zone Scoped Hotspot Selector (Unified "1. Tên đối tượng" format) */}
                 {(() => {
                   const hasStageScoped = sceneConfig.hotspots.some((h) => h.stage === stageIndex);
                   const scopedHotspots = hasStageScoped
@@ -1434,8 +1445,8 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                     : sceneConfig.hotspots;
                   return (
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-                        Điểm khám phá khu vực / giai đoạn hiện tại ({scopedHotspots.length})
+                      <p className="text-[14px] font-bold uppercase tracking-wide text-slate-600 mb-2">
+                        Điểm khám phá giai đoạn hiện tại ({scopedHotspots.length})
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {scopedHotspots.map((hs, idx) => {
@@ -1446,26 +1457,30 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
                               key={hs.id}
                               type="button"
                               onClick={() => selectHotspot(hs)}
-                              className={`min-h-[44px] px-3.5 py-2 rounded-lg text-[15px] font-semibold border transition-colors flex items-center gap-1.5 ${
+                              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-[16px] font-bold border-2 transition-colors flex items-center gap-2 ${
                                 active
                                   ? 'bg-[#15294B] text-white border-[#15294B]'
-                                  : done
-                                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
-                                  : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
+                                  : 'bg-white text-[#15294B] border-[#15294B]/25 hover:border-[#15294B]'
                               }`}
                             >
                               <span
-                                className={`w-5 h-5 rounded-full text-xs flex items-center justify-center shrink-0 ${
+                                className={`w-6 h-6 rounded-full text-[13px] font-extrabold flex items-center justify-center shrink-0 ${
                                   active
                                     ? 'bg-[#E5C57B] text-[#15294B]'
                                     : done
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-stone-100 text-slate-600'
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-[#15294B] text-white'
                                 }`}
                               >
-                                {done && !active ? '✓' : idx + 1}
+                                {idx + 1}
                               </span>
-                              <span>{hs.shortLabel}</span>
+                              <span>{hs.shortLabel.normalize('NFC')}</span>
+                              {done && (
+                                <CheckCircle2
+                                  className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-300' : 'text-emerald-600'}`}
+                                  aria-hidden="true"
+                                />
+                              )}
                             </button>
                           );
                         })}
