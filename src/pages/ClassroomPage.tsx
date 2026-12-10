@@ -228,10 +228,10 @@ export function ClassroomPage() {
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Chế độ Lớp học Ngoại tuyến (IndexedDB trên thiết bị · Xuất/Nhập gói bài JSON)
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Quản lý Lớp học, Giao bài & Phòng làm bài Học sinh
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
@@ -244,8 +244,8 @@ export function ClassroomPage() {
             type="button"
             onClick={() => setRoleView('teacher')}
             className={`px-4 py-2.5 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              roleView === 'teacher' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+roleView === 'teacher' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             <Users className="w-4 h-4" />
             Khu vực Giáo viên
@@ -254,8 +254,8 @@ export function ClassroomPage() {
             type="button"
             onClick={() => setRoleView('student')}
             className={`px-4 py-2.5 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              roleView === 'student' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+roleView === 'student' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             <GraduationCap className="w-4 h-4" />
             Khu vực Học sinh
@@ -312,7 +312,7 @@ export function ClassroomPage() {
             </div>
 
             <div className="bg-white border border-stone-200 rounded-2xl p-4 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase text-slate-500">
                 Danh sách lớp học ({classes.length})
               </p>
               {classes.length === 0 ? (
@@ -324,10 +324,10 @@ export function ClassroomPage() {
                     type="button"
                     onClick={() => setSelectedClassId(c.id)}
                     className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
-                      c.id === selectedClassId
-                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-                    }`}
+c.id === selectedClassId
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
                   >
                     <p className="font-bold text-base">Lớp {c.name}</p>
                     <p className={`text-xs ${c.id === selectedClassId ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -509,7 +509,7 @@ export function ClassroomPage() {
               </div>
 
               <div className="max-w-sm">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Họ và tên học sinh làm bài</label>
+                <label className="text-xs font-bold uppercase text-slate-500">Họ và tên học sinh làm bài</label>
                 <input
                   type="text"
                   value={studentNameInput}
@@ -576,10 +576,10 @@ export function ClassroomPage() {
                               type="button"
                               onClick={() => setMcqAns((p) => ({ ...p, [q.id]: o.key }))}
                               className={`text-left px-3.5 py-2.5 rounded-lg border text-sm ${
-                                mcqAns[q.id] === o.key
-                                  ? 'bg-[#15294B] text-white border-[#15294B]'
-                                  : 'bg-white text-slate-800 border-stone-200'
-                              }`}
+mcqAns[q.id] === o.key
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-slate-800 border-stone-200'
+}`}
                             >
                               <strong>{o.key}.</strong> {o.text}
                             </button>
@@ -611,10 +611,10 @@ export function ClassroomPage() {
                                       }))
                                     }
                                     className={`px-2.5 py-1 rounded text-xs font-bold border ${
-                                      tfAns[q.id]?.[st.key] === val
-                                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                                        : 'bg-[#FAF8F4] text-slate-700 border-stone-300'
-                                    }`}
+tfAns[q.id]?.[st.key] === val
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-slate-700 border-stone-300'
+}`}
                                   >
                                     {val ? 'Đ' : 'S'}
                                   </button>

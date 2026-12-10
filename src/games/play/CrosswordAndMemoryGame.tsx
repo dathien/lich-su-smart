@@ -14,6 +14,7 @@ import {
   type GameReviewItem,
 } from '../gameEngine';
 import { GameHUD } from '../components/GameHUD';
+import { segmentVietnameseGraphemes } from '../../utils/vietnameseText';
 
 const KEYBOARD_ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -288,17 +289,17 @@ export function CrosswordAndMemoryGame({
                     <div
                       key={rIdx}
                       className={`flex items-center gap-1.5 p-1.5 rounded-xl transition-colors ${
-                        isSelectedRow ? 'bg-[#E8CB91]/20' : ''
-                      }`}
+isSelectedRow ? 'bg-[#E8CB91]/20' : ''
+}`}
                     >
                       <button
                         type="button"
                         onClick={() => setActiveCell({ row: rIdx, col: 0 })}
                         className={`w-8 h-10 rounded-lg text-sm font-bold shrink-0 cursor-pointer ${
-                          isSelectedRow
-                            ? 'bg-[#142644] text-[#E8CB91]'
-                            : 'bg-[#F8F6F0] text-[#142644] border border-stone-300'
-                        }`}
+isSelectedRow
+? 'bg-[#142644] text-[#E8CB91]'
+: 'bg-[#F8F6F0] text-[#142644] border border-stone-300'
+}`}
                       >
                         {rIdx + 1}
                       </button>
@@ -308,7 +309,7 @@ export function CrosswordAndMemoryGame({
                         <span key={`sp-${spIdx}`} className="w-9 h-10 sm:w-10 sm:h-11 shrink-0" />
                       ))}
 
-                      {row.answer.split('').map((ansCh, cIdx) => {
+                      {segmentVietnameseGraphemes(row.answer).map((ansCh, cIdx) => {
                         const isHighlight = cIdx === row.highlightIndex;
                         const isFocused = activeCell.row === rIdx && activeCell.col === cIdx;
                         const val = cwGrid[rIdx][cIdx];
@@ -319,16 +320,16 @@ export function CrosswordAndMemoryGame({
                             onClick={() => setActiveCell({ row: rIdx, col: cIdx })}
                             aria-label={`Hàng ${rIdx + 1}, ô ${cIdx + 1}`}
                             className={`w-9 h-10 sm:w-10 sm:h-11 rounded-lg border-2 font-mono font-bold text-lg sm:text-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                              isRowCorrect
-                                ? 'bg-emerald-50 border-[#22C55E] text-emerald-900'
-                                : isRowWrong
-                                  ? 'bg-red-50 border-[#EF4444] text-red-900'
-                                  : isFocused
-                                    ? 'bg-[#142644] border-[#B28A43] text-white scale-105 shadow-sm'
-                                    : isHighlight
-                                      ? 'bg-[#E8CB91]/40 border-[#B28A43] text-[#142644]'
-                                      : 'bg-white border-stone-300 text-[#142644] hover:border-[#B28A43]'
-                            }`}
+isRowCorrect
+? 'bg-emerald-50 border-[#22C55E] text-emerald-900'
+: isRowWrong
+? 'bg-red-50 border-[#EF4444] text-red-900'
+: isFocused
+? 'bg-[#142644] border-[#B28A43] text-white scale-105 shadow-sm'
+: isHighlight
+? 'bg-[#E8CB91]/40 border-[#B28A43] text-[#142644]'
+: 'bg-white border-stone-300 text-[#142644] hover:border-[#B28A43]'
+}`}
                           >
                             {cwChecked && isRowWrong ? ansCh : val}
                           </button>
@@ -376,7 +377,7 @@ export function CrosswordAndMemoryGame({
 
           {/* RIGHT: CLUES LIST */}
           <div className="lg:col-span-5 bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
-            <h2 className="font-serif text-xl font-bold text-[#142644]">
+            <h2 className="text-xl font-bold text-[#142644]">
               Gợi ý 7 hàng ngang
             </h2>
             <div className="space-y-2">
@@ -389,12 +390,12 @@ export function CrosswordAndMemoryGame({
                     type="button"
                     onClick={() => setActiveCell({ row: idx, col: 0 })}
                     className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
-                      done
-                        ? 'bg-emerald-50 border-[#22C55E] text-emerald-950'
-                        : active
-                          ? 'bg-[#142644] border-[#142644] text-white'
-                          : 'bg-[#F8F6F0] border-stone-200 hover:border-[#B28A43] text-[#142644]'
-                    }`}
+done
+? 'bg-emerald-50 border-[#22C55E] text-emerald-950'
+: active
+? 'bg-[#142644] border-[#142644] text-white'
+: 'bg-[#F8F6F0] border-stone-200 hover:border-[#B28A43] text-[#142644]'
+}`}
                   >
                     <p className={`text-xs font-bold ${active ? 'text-[#E8CB91]' : 'text-[#B28A43]'}`}>
                       Hàng ngang {idx + 1} · {row.answer.length} chữ cái
@@ -553,7 +554,7 @@ export function CrosswordAndMemoryGame({
                         <circle cx="30" cy="30" r="14" fill="none" stroke="#B28A43" strokeWidth="1.5" />
                         <circle cx="30" cy="30" r="5" fill="#E8CB91" />
                       </svg>
-                      <span className="text-xs font-bold tracking-wider text-[#E8CB91] mt-1">
+                      <span className="text-xs font-bold text-[#E8CB91] mt-1">
                         HISTORY 3D
                       </span>
                     </div>
@@ -561,10 +562,10 @@ export function CrosswordAndMemoryGame({
                     {/* CARD FRONT: HISTORICAL KNOWLEDGE */}
                     <div
                       className={`hs-flip-face hs-flip-back rounded-2xl border-2 p-3.5 flex flex-col justify-between shadow-sm ${
-                        isSolved
-                          ? 'bg-emerald-50 border-[#22C55E] text-emerald-950'
-                          : 'bg-white border-[#142644] text-[#142644]'
-                      }`}
+isSolved
+? 'bg-emerald-50 border-[#22C55E] text-emerald-950'
+: 'bg-white border-[#142644] text-[#142644]'
+}`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold text-[#B28A43]">
                         <span>{card.role}</span>
@@ -689,10 +690,10 @@ export function CrosswordAndMemoryGame({
                   setPuzzleSolved(false);
                 }}
                 className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer transition-colors ${
-                  idx === plateIdx
-                    ? 'bg-[#142644] text-white border-[#142644]'
-                    : 'bg-white text-[#142644] border-stone-300 hover:border-[#B28A43]'
-                }`}
+idx === plateIdx
+? 'bg-[#142644] text-white border-[#142644]'
+: 'bg-white text-[#142644] border-stone-300 hover:border-[#B28A43]'
+}`}
               >
                 {pl.title}
               </button>
@@ -730,14 +731,14 @@ export function CrosswordAndMemoryGame({
                     backgroundPosition: `${col * 50}% ${row * 50}%`,
                   }}
                   className={`rounded-xl relative overflow-hidden border-2 transition-transform cursor-pointer ${
-                    isPicked
-                      ? 'border-[#E8CB91] scale-95 ring-2 ring-[#E8CB91]'
-                      : isHinted
-                        ? 'border-amber-400 ring-2 ring-amber-300'
-                        : isRight
-                          ? 'border-[#22C55E]'
-                          : 'border-white/75'
-                  }`}
+isPicked
+? 'border-[#E8CB91] scale-95 ring-2 ring-[#E8CB91]'
+: isHinted
+? 'border-amber-400 ring-2 ring-amber-300'
+: isRight
+? 'border-[#22C55E]'
+: 'border-white/75'
+}`}
                 >
                   <span className="absolute top-1.5 left-1.5 bg-[#142644]/80 text-[#E8CB91] text-xs font-bold px-2 py-0.5 rounded-md tabular-nums">
                     {tileNum + 1}
@@ -752,7 +753,7 @@ export function CrosswordAndMemoryGame({
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-serif text-xl font-bold text-[#142644]">{activePlate.title}</h3>
+              <h3 className="text-xl font-bold text-[#142644]">{activePlate.title}</h3>
               <span className="text-sm font-bold text-[#B28A43] tabular-nums">{puzzleMoves} bước</span>
             </div>
             <p className="text-sm text-[#795C3A] font-medium">{activePlate.era}</p>

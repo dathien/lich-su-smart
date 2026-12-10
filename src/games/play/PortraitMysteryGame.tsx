@@ -278,7 +278,7 @@ export function PortraitMysteryGame({
                   <p className="text-xs font-semibold text-[#E8CB91]">
                     {answered ? current.era : `Đoán đúng lúc này nhận +${potentialPts} điểm`}
                   </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-bold mt-1">
+                  <h2 className="text-2xl sm:text-3xl font-bold mt-1">
                     {answered ? current.answerTitle : 'Danh nhân bí ẩn'}
                   </h2>
                   <p className="text-xs text-slate-300 mt-2">
@@ -295,14 +295,14 @@ export function PortraitMysteryGame({
                       alt={answered ? current.answerTitle : 'Hiện vật bảo tàng đang giải mã'}
                       referrerPolicy="no-referrer"
                       className={`w-full h-full object-cover transition-all duration-500 ${
-                        answered
-                          ? 'blur-0 scale-100'
-                          : revealedClues === 1
-                            ? 'blur-[5px] scale-105 brightness-90'
-                            : revealedClues === 2
-                              ? 'blur-[2px] scale-102'
-                              : 'blur-0'
-                      }`}
+answered
+? 'blur-0 scale-100'
+: revealedClues === 1
+? 'blur-[5px] scale-105 brightness-90'
+: revealedClues === 2
+? 'blur-[2px] scale-102'
+: 'blur-0'
+}`}
                     />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#142644]/90 via-transparent to-transparent" />
@@ -311,7 +311,7 @@ export function PortraitMysteryGame({
                       <p className="text-xs font-semibold text-[#E8CB91]">
                         {answered ? current.era : `Thưởng hiện tại: +${potentialPts} điểm`}
                       </p>
-                      <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">
+                      <h2 className="text-xl sm:text-2xl font-bold text-white">
                         {answered ? current.answerTitle : 'Hiện vật đang giám định'}
                       </h2>
                     </div>
@@ -364,10 +364,10 @@ export function PortraitMysteryGame({
                 <div
                   key={idx}
                   className={`rounded-xl border p-4 transition-all ${
-                    isOpen
-                      ? 'bg-white border-[#B28A43]/45 text-[#142644] shadow-xs hs-pop'
-                      : 'bg-stone-100/90 border-stone-200 text-slate-500'
-                  }`}
+isOpen
+? 'bg-white border-[#B28A43]/45 text-[#142644] shadow-xs hs-pop'
+: 'bg-stone-100/90 border-stone-200 text-slate-500'
+}`}
                 >
                   {isOpen ? (
                     <div className="flex items-start gap-3">
@@ -444,10 +444,10 @@ export function PortraitMysteryGame({
           {answered && (
             <div
               className={`rounded-2xl border-2 p-5 space-y-3 hs-pop ${
-                isCorrect
-                  ? 'bg-emerald-50/70 border-[#22C55E]'
-                  : 'bg-amber-50/70 border-[#B28A43]'
-              }`}
+isCorrect
+? 'bg-emerald-50/70 border-[#22C55E]'
+: 'bg-amber-50/70 border-[#B28A43]'
+}`}
             >
               <div className="flex items-center gap-2">
                 {isCorrect ? (
@@ -455,7 +455,7 @@ export function PortraitMysteryGame({
                 ) : (
                   <XCircle className="w-6 h-6 text-[#EF4444] shrink-0" />
                 )}
-                <h3 className="font-serif text-xl font-bold text-[#142644]">
+                <h3 className="text-xl font-bold text-[#142644]">
                   {isCorrect
                     ? `Giải mã chính xác (+${potentialPts} điểm)! Hồ sơ: ${current.answerTitle}`
                     : `Đáp án đúng: ${current.answerTitle}`}

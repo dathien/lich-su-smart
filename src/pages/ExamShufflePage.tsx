@@ -75,7 +75,7 @@ export function ExamShufflePage() {
   return (
     <div className="space-y-6">
       <header className="bg-white border border-stone-200/90 rounded-2xl p-6 space-y-1.5">
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] tracking-tight leading-tight">
+        <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
           TRỘN ĐỀ THI LỊCH SỬ
         </h1>
         <p className="text-base text-slate-600">
@@ -240,10 +240,10 @@ export function ExamShufflePage() {
                       type="button"
                       onClick={() => setPreviewCode(v.examCode)}
                       className={`min-h-[44px] px-4 rounded-xl text-[15px] font-bold tabular-nums border cursor-pointer ${
-                        v.examCode === activeVariant.examCode
-                          ? 'bg-[#15294B] text-white border-[#15294B]'
-                          : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-                      }`}
+v.examCode === activeVariant.examCode
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
                     >
                       {v.examCode}
                     </button>
@@ -292,10 +292,10 @@ export function ExamShufflePage() {
                     type="button"
                     onClick={() => setPreviewTab('verify')}
                     className={`min-h-[44px] px-4 rounded-xl text-[15px] font-semibold border whitespace-nowrap cursor-pointer ${
-                      previewTab === 'verify'
-                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-white text-[#15294B] border-stone-200'
-                    }`}
+previewTab === 'verify'
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-[#15294B] border-stone-200'
+}`}
                   >
                     Bảng đối chiếu đáp án
                   </button>
@@ -303,10 +303,10 @@ export function ExamShufflePage() {
                     type="button"
                     onClick={() => setPreviewTab('questions')}
                     className={`min-h-[44px] px-4 rounded-xl text-[15px] font-semibold border whitespace-nowrap cursor-pointer ${
-                      previewTab === 'questions'
-                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-white text-[#15294B] border-stone-200'
-                    }`}
+previewTab === 'questions'
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-[#15294B] border-stone-200'
+}`}
                   >
                     Nội dung Mã {activeVariant.examCode}
                   </button>

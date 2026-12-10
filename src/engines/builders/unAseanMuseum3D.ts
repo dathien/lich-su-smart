@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from '../materialLibrary';
 import type { BuiltHistoricalScene } from '../history3DBuilders';
+import { APP_FONT_FAMILY, normalizeVietnameseText, waitForAppFonts } from '../../utils/vietnameseText';
 
-/** Helper: render a crisp high-res CanvasTexture with sRGB color space */
+/** Helper: render a crisp high-res CanvasTexture with sRGB color space and Be Vietnam Pro font readiness */
 function makeCanvasTex(
   w: number,
   h: number,
@@ -16,6 +17,11 @@ function makeCanvasTex(
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  void waitForAppFonts().then(() => {
+    ctx.clearRect(0, 0, w, h);
+    draw(ctx, w, h);
+    tex.needsUpdate = true;
+  });
   return tex;
 }
 
@@ -230,16 +236,16 @@ function createInfoPanelTexture(
     ctx.fillRect(0, 96, w, 5);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px Georgia, serif';
-    ctx.fillText(title, 28, 46);
+    ctx.font = `700 28px ${APP_FONT_FAMILY}`;
+    ctx.fillText(normalizeVietnameseText(title), 28, 46);
 
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText(subtitle, 28, 78);
+    ctx.font = `600 18px ${APP_FONT_FAMILY}`;
+    ctx.fillText(normalizeVietnameseText(subtitle), 28, 78);
 
     // Body bullets
     let y = 144;
-    ctx.font = '600 20px system-ui, sans-serif';
+    ctx.font = `600 20px ${APP_FONT_FAMILY}`;
     bullets.forEach((b) => {
       ctx.fillStyle = headerBg;
       ctx.beginPath();
@@ -248,7 +254,7 @@ function createInfoPanelTexture(
 
       ctx.fillStyle = '#1E293B';
       // Simple line wrap at 46 chars
-      const words = b.split(' ');
+      const words = normalizeVietnameseText(b).split(' ');
       let line = '';
       words.forEach((word) => {
         const test = line ? `${line} ${word}` : word;
@@ -270,8 +276,8 @@ function createInfoPanelTexture(
       ctx.fillStyle = '#E7E2D8';
       ctx.fillRect(0, h - 46, w, 46);
       ctx.fillStyle = '#475569';
-      ctx.font = 'italic 16px system-ui, sans-serif';
-      ctx.fillText(footerNote, 24, h - 17);
+      ctx.font = `italic 16px ${APP_FONT_FAMILY}`;
+      ctx.fillText(normalizeVietnameseText(footerNote), 24, h - 17);
     }
 
     ctx.strokeStyle = '#C9B99B';
@@ -317,8 +323,8 @@ function createSeaMapTexture(): THREE.CanvasTexture {
       ctx.stroke();
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText(label, lx, ly);
+      ctx.font = `700 15px ${APP_FONT_FAMILY}`;
+      ctx.fillText(normalizeVietnameseText(label), lx, ly);
     };
 
     // Mainland Southeast Asia
@@ -338,10 +344,10 @@ function createSeaMapTexture(): THREE.CanvasTexture {
 
     // Map Header
     ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.fillRect(14, 12, 390, 34);
+    ctx.fillRect(14, 12, 420, 36);
     ctx.fillStyle = '#FDE68A';
-    ctx.font = 'bold 16px system-ui, sans-serif';
-    ctx.fillText('BẢN ĐỒ KHU VỰC ĐÔNG NAM Á – 10 NƯỚC ASEAN', 24, 34);
+    ctx.font = `700 16px ${APP_FONT_FAMILY}`;
+    ctx.fillText('BẢN ĐỒ KHU VỰC ĐÔNG NAM Á – 10 NƯỚC ASEAN', 24, 35);
   });
 }
 

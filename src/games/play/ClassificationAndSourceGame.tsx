@@ -230,10 +230,10 @@ export function ClassificationAndSourceGame({
                     setScore(0);
                   }}
                   className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer ${
-                    i === deckIdx
-                      ? 'bg-[#142644] text-white border-[#142644]'
-                      : 'bg-[#F8F6F0] text-[#142644] border-stone-300 hover:border-[#B28A43]'
-                  }`}
+i === deckIdx
+? 'bg-[#142644] text-white border-[#142644]'
+: 'bg-[#F8F6F0] text-[#142644] border-stone-300 hover:border-[#B28A43]'
+}`}
                 >
                   {dk.title}
                 </button>
@@ -313,7 +313,7 @@ export function ClassificationAndSourceGame({
               >
                 <div className="pb-3 border-b border-stone-200">
                   <p className="text-xs font-bold text-[#B28A43]">Nhóm {zone.key} ({zone.items.length} thẻ)</p>
-                  <h3 className="font-serif text-xl font-bold text-[#142644] mt-0.5">{zone.title}</h3>
+                  <h3 className="text-xl font-bold text-[#142644] mt-0.5">{zone.title}</h3>
                   <p className="text-sm text-slate-500 mt-0.5">{zone.sub}</p>
                 </div>
 
@@ -330,12 +330,12 @@ export function ClassificationAndSourceGame({
                         <div
                           key={it.id}
                           className={`p-3.5 rounded-xl border-2 flex items-start justify-between gap-2 hs-pop ${
-                            ok
-                              ? 'bg-emerald-50 border-[#22C55E] text-emerald-950'
-                              : wrong
-                                ? 'bg-red-50 border-[#EF4444] text-red-950'
-                                : 'bg-[#F8F6F0] border-stone-200 text-[#142644]'
-                          }`}
+ok
+? 'bg-emerald-50 border-[#22C55E] text-emerald-950'
+: wrong
+? 'bg-red-50 border-[#EF4444] text-red-950'
+: 'bg-[#F8F6F0] border-stone-200 text-[#142644]'
+}`}
                         >
                           <div className="space-y-1">
                             <p className="font-semibold text-[15px]">{it.text}</p>
@@ -548,7 +548,7 @@ export function ClassificationAndSourceGame({
             )}
           </div>
 
-          <h2 className={`font-serif font-bold text-[#142644] ${isPresentation ? 'text-3xl' : 'text-2xl'}`}>
+          <h2 className={`font-bold text-[#142644] ${isPresentation ? 'text-3xl' : 'text-2xl'}`}>
             {currentData.title}
           </h2>
 
@@ -556,7 +556,7 @@ export function ClassificationAndSourceGame({
           {isSourceDecode && (
             <div
               style={{ fontSize: `${textZoom}%` }}
-              className="p-5 rounded-xl bg-[#F5ECD7]/65 border border-[#B28A43]/40 leading-relaxed text-[#142644] font-serif transition-all"
+              className="p-5 rounded-xl bg-[#F5ECD7]/65 border border-[#B28A43]/40 leading-relaxed text-[#142644] transition-all"
             >
               “
               {sourceTokens.map((tok, i) => {
@@ -571,8 +571,8 @@ export function ClassificationAndSourceGame({
                       )
                     }
                     className={`inline mx-0.5 px-0.5 rounded transition-colors cursor-pointer ${
-                      isHl ? 'bg-[#E8CB91] text-[#142644] font-semibold' : 'hover:bg-[#E8CB91]/40'
-                    }`}
+isHl ? 'bg-[#E8CB91] text-[#142644] font-semibold' : 'hover:bg-[#E8CB91]/40'
+}`}
                   >
                     {tok}
                   </button>
@@ -584,7 +584,7 @@ export function ClassificationAndSourceGame({
 
           {/* Historical Newsroom Dispatch (Game 18) */}
           {isHistorianCritic && (
-            <div className="p-5 rounded-xl bg-[#F8F6F0] border border-[#795C3A]/35 text-[#142644] leading-relaxed font-serif text-lg sm:text-xl relative">
+            <div className="p-5 rounded-xl bg-[#F8F6F0] border border-[#795C3A]/35 text-[#142644] leading-relaxed text-lg sm:text-xl relative">
               {showClueHint && currentData.suspectSpan && currentData.bodyText.includes(currentData.suspectSpan) ? (
                 <>
                   {currentData.bodyText.split(currentData.suspectSpan)[0]}
@@ -641,10 +641,10 @@ export function ClassificationAndSourceGame({
         {answered && (
           <div
             className={`rounded-2xl border-2 p-5 flex items-start gap-3 hs-pop ${
-              selectedIdx === currentData.correctIndex
-                ? 'bg-emerald-50 border-[#22C55E]'
-                : 'bg-amber-50 border-[#B28A43]'
-            }`}
+selectedIdx === currentData.correctIndex
+? 'bg-emerald-50 border-[#22C55E]'
+: 'bg-amber-50 border-[#B28A43]'
+}`}
           >
             {selectedIdx === currentData.correctIndex ? (
               <CheckCircle2 className="w-6 h-6 text-[#22C55E] shrink-0 mt-0.5" />

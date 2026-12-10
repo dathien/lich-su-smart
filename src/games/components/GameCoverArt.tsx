@@ -212,7 +212,7 @@ export function GameCoverArt({
       {/* Measured scrim for crisp overlay readability */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#142644]/90 via-[#142644]/25 to-transparent" />
       <div className="pointer-events-none absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between gap-2 text-white">
-        <span className="text-xs font-semibold tracking-wide text-[#E8CB91]">
+        <span className="text-xs font-semibold text-[#E8CB91]">
           #{String(game.number).padStart(2, '0')} · {game.displayBadgeTitle}
         </span>
       </div>

@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { feature } from 'topojson-client';
 import { geoEquirectangular, geoPath } from 'd3-geo';
 import worldAtlas from 'world-atlas/countries-110m.json';
+import { APP_FONT_FAMILY, normalizeVietnameseText, waitForAppFonts } from '../../utils/vietnameseText';
 
 export interface GlobePin {
   id: string;
@@ -37,68 +38,78 @@ function createAccurateWorldTexture(): THREE.CanvasTexture {
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
-  // Ocean base
-  ctx.fillStyle = '#25587c';
-  ctx.fillRect(0, 0, width, height);
+  const drawTexture = () => {
+    // Ocean base
+    ctx.fillStyle = '#25587c';
+    ctx.fillRect(0, 0, width, height);
 
-  // Subtle graticule lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= width; x += width / 12) {
+    // Subtle graticule lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= width; x += width / 12) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= height; y += height / 6) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+
+    // Draw verified TopoJSON world-atlas countries
+    const topo = worldAtlas as unknown as {
+      type: 'Topology';
+      objects: { countries: { type: 'GeometryCollection'; geometries: unknown[] } };
+    };
+    const geo = feature(topo as never, topo.objects.countries as never);
+    const projection = geoEquirectangular().fitSize([width, height], geo as never);
+    const path = geoPath(projection, ctx);
+
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= height; y += height / 6) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
-  }
-
-  // Draw verified TopoJSON world-atlas countries
-  const topo = worldAtlas as unknown as {
-    type: 'Topology';
-    objects: { countries: { type: 'GeometryCollection'; geometries: unknown[] } };
-  };
-  const geo = feature(topo as never, topo.objects.countries as never);
-  const projection = geoEquirectangular().fitSize([width, height], geo as never);
-  const path = geoPath(projection, ctx);
-
-  ctx.beginPath();
-  path(geo as never);
-  ctx.fillStyle = '#d8ccb4';
-  ctx.fill();
-  ctx.strokeStyle = '#8b7e65';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // Highlight Hoang Sa & Truong Sa archipelagos clearly on East Sea
-  const drawArchipelago = (lng: number, lat: number, label: string) => {
-    const pt = projection([lng, lat]);
-    if (!pt) return;
-    ctx.fillStyle = '#d93829';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(pt[0], pt[1], 6, 0, Math.PI * 2);
+    path(geo as never);
+    ctx.fillStyle = '#d8ccb4';
     ctx.fill();
+    ctx.strokeStyle = '#8b7e65';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    ctx.font = 'bold 20px Arial, sans-serif';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(15, 29, 51, 0.88)';
-    ctx.strokeText(label, pt[0] + 10, pt[1] + 6);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(label, pt[0] + 10, pt[1] + 6);
-  };
-  drawArchipelago(112.0, 16.5, 'Hoàng Sa (VN)');
-  drawArchipelago(114.2, 9.8, 'Trường Sa (VN)');
+    // Highlight Hoang Sa & Truong Sa archipelagos clearly on East Sea
+    const drawArchipelago = (lng: number, lat: number, label: string) => {
+      const pt = projection([lng, lat]);
+      if (!pt) return;
+      ctx.fillStyle = '#d93829';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
+      const text = normalizeVietnameseText(label);
+      ctx.font = `700 20px ${APP_FONT_FAMILY}`;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(15, 29, 51, 0.88)';
+      ctx.strokeText(text, pt[0] + 10, pt[1] + 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, pt[0] + 10, pt[1] + 6);
+    };
+    drawArchipelago(112.0, 16.5, 'Hoàng Sa (VN)');
+    drawArchipelago(114.2, 9.8, 'Trường Sa (VN)');
+  };
+
+  drawTexture();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
+
+  void waitForAppFonts().then(() => {
+    drawTexture();
+    tex.needsUpdate = true;
+  });
+
   return tex;
 }
 

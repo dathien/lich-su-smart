@@ -87,7 +87,7 @@ export function GameCard({
               <Icon className="w-4 h-4 text-[#B28A43]" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-serif text-lg font-bold text-[#142644] leading-snug group-hover:text-[#795C3A] transition-colors">
+              <h3 className="text-lg font-bold text-[#142644] leading-snug group-hover:text-[#795C3A] transition-colors">
                 {game.title}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -111,10 +111,10 @@ export function GameCard({
                 <Star
                   key={s}
                   className={`w-4 h-4 ${
-                    s <= stars
-                      ? 'text-[#B28A43] fill-[#E8CB91]'
-                      : 'text-stone-300'
-                  }`}
+s <= stars
+? 'text-[#B28A43] fill-[#E8CB91]'
+: 'text-stone-300'
+}`}
                 />
               ))}
             </div>

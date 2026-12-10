@@ -84,10 +84,10 @@ export function OfflineSettingsPage() {
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Ứng dụng Web tiến bộ (PWA) · Ưu tiên xử lý trên thiết bị
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Cài đặt Ứng dụng Offline & Quản lý Sao lưu
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
@@ -185,10 +185,10 @@ export function OfflineSettingsPage() {
                     type="button"
                     onClick={() => handleSavePack(p.id, p.label, p.sizeKB)}
                     className={`px-3.5 py-2 rounded-lg text-xs font-semibold border ${
-                      saved
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-[#15294B] text-white border-[#15294B]'
-                    }`}
+saved
+? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+: 'bg-[#15294B] text-white border-[#15294B]'
+}`}
                   >
                     {saved ? 'Cập nhật lại' : 'Lưu dùng Offline'}
                   </button>

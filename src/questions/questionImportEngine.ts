@@ -11,6 +11,7 @@ import type {
 } from '../types/history';
 import { sanitizeRichHtml, stripHtmlToPlainText } from './htmlSanitizer';
 import { QuestionQualityEngine, type QuestionQualityReport } from './questionQualityEngine';
+import { normalizeVietnameseText } from '../utils/vietnameseText';
 
 // Configure local bundled PDF.js worker (works offline / PWA without CDN)
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -395,15 +396,15 @@ export const QuestionImportEngine = {
       },
     );
 
-    const safeHtml = sanitizeRichHtml(result.value);
+    const safeHtml = normalizeVietnameseText(sanitizeRichHtml(result.value));
     const parser = new DOMParser();
     const doc = parser.parseFromString(safeHtml, 'text/html');
     const blocks = Array.from(doc.body.children);
 
     const parsedLines: Array<{ text: string; html?: string; hasUnderlineOrRed?: boolean }> = [];
     for (const el of blocks) {
-      const text = (el.textContent ?? '').replace(/\u00a0/g, ' ').trim();
-      const outer = el.outerHTML;
+      const text = normalizeVietnameseText((el.textContent ?? '').replace(/\u00a0/g, ' ')).trim();
+      const outer = normalizeVietnameseText(el.outerHTML);
       const hasUnderlineOrRed =
         Boolean(el.querySelector('u')) || /color:\s*(?:#(?:dc2626|ef4444|b91c1c|ff0000)|red)/i.test(outer);
       if (text || el.querySelector('img') || el.tagName === 'TABLE') {
@@ -439,16 +440,17 @@ export const QuestionImportEngine = {
 
       for (const item of textContent.items) {
         if (!('str' in item)) continue;
+        const piece = normalizeVietnameseText(item.str);
         const y = Array.isArray(item.transform) ? Math.round(item.transform[5]) : null;
         if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-          if (currentLine.trim()) allLines.push({ text: currentLine.trim() });
-          currentLine = item.str;
+          if (currentLine.trim()) allLines.push({ text: normalizeVietnameseText(currentLine).trim() });
+          currentLine = piece;
         } else {
-          currentLine += (currentLine && !currentLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+          currentLine += (currentLine && !currentLine.endsWith(' ') && !piece.startsWith(' ') ? ' ' : '') + piece;
         }
         if (y !== null) lastY = y;
       }
-      if (currentLine.trim()) allLines.push({ text: currentLine.trim() });
+      if (currentLine.trim()) allLines.push({ text: normalizeVietnameseText(currentLine).trim() });
     }
 
     const { drafts, warnings } = parseLinesToDrafts(allLines, grade, file.name, 'pdf');
@@ -480,18 +482,18 @@ export const QuestionImportEngine = {
 
     ws.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return;
-      const content = String(row.getCell(1).value ?? '').trim();
+      const content = normalizeVietnameseText(String(row.getCell(1).value ?? '')).trim();
       if (!content) return;
 
-      const optA = String(row.getCell(2).value ?? '').trim();
-      const optB = String(row.getCell(3).value ?? '').trim();
-      const optC = String(row.getCell(4).value ?? '').trim();
-      const optD = String(row.getCell(5).value ?? '').trim();
-      const rawAns = String(row.getCell(6).value ?? '').trim().toUpperCase();
-      const level = parseLevel(String(row.getCell(7).value ?? 'nhan_biet'));
-      const themeTitle = String(row.getCell(8).value ?? 'Nhập từ Excel').trim() || 'Nhập từ Excel';
-      const explanation = String(row.getCell(9).value ?? '').trim();
-      const rawType = String(row.getCell(12).value ?? '').trim().toLowerCase();
+      const optA = normalizeVietnameseText(String(row.getCell(2).value ?? '')).trim();
+      const optB = normalizeVietnameseText(String(row.getCell(3).value ?? '')).trim();
+      const optC = normalizeVietnameseText(String(row.getCell(4).value ?? '')).trim();
+      const optD = normalizeVietnameseText(String(row.getCell(5).value ?? '')).trim();
+      const rawAns = normalizeVietnameseText(String(row.getCell(6).value ?? '')).trim().toUpperCase();
+      const level = parseLevel(normalizeVietnameseText(String(row.getCell(7).value ?? 'nhan_biet')));
+      const themeTitle = normalizeVietnameseText(String(row.getCell(8).value ?? 'Nhập từ Excel')).trim() || 'Nhập từ Excel';
+      const explanation = normalizeVietnameseText(String(row.getCell(9).value ?? '')).trim();
+      const rawType = normalizeVietnameseText(String(row.getCell(12).value ?? '')).trim().toLowerCase();
 
       const qId = `xls-${Date.now()}-${rowNumber}`;
       const importWarnings: string[] = [];

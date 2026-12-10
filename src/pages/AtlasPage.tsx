@@ -299,10 +299,10 @@ export function AtlasPage() {
       {/* Header */}
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Atlas Lịch sử & Hệ thống thông tin địa lí lịch sử
           </p>
-          <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
             Atlas Lịch sử Việt Nam, Biển Đông & Địa cầu trực quan
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
@@ -321,10 +321,10 @@ export function AtlasPage() {
             onClick={() => setViewMode((v) => (v === 'compare' ? 'map2d' : 'compare'))}
             aria-pressed={viewMode === 'compare'}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] sm:text-[16px] font-semibold border flex items-center gap-2 transition-colors whitespace-nowrap ${
-              viewMode === 'compare'
-                ? 'bg-[#15294B] text-white border-[#15294B]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
-            }`}
+viewMode === 'compare'
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
+}`}
           >
             <Columns2 className="w-4 h-4" />
             So sánh 2 thời kì
@@ -342,10 +342,10 @@ export function AtlasPage() {
               onClick={() => setRegion(key)}
               disabled={viewMode === 'globe3d'}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border disabled:opacity-40 ${
-                region === key
-                  ? 'bg-[#15294B] text-white border-[#15294B]'
-                  : 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#A67C37]'
-              }`}
+region === key
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#A67C37]'
+}`}
             >
               {REGIONS[key].label}
             </button>
@@ -360,10 +360,10 @@ export function AtlasPage() {
                 type="button"
                 onClick={() => setGradeFilter(g)}
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                  gradeFilter === g
-                    ? 'bg-[#15294B] text-white'
-                    : 'text-slate-700 hover:bg-stone-200/70'
-                }`}
+gradeFilter === g
+? 'bg-[#15294B] text-white'
+: 'text-slate-700 hover:bg-stone-200/70'
+}`}
               >
                 {g === 'all' ? 'Tất cả lớp' : `Lớp ${g}`}
               </button>
@@ -515,7 +515,7 @@ export function AtlasPage() {
         <aside className="lg:col-span-4 space-y-4">
           {selectedEvent ? (
             <div className="bg-white border border-stone-200 rounded-2xl p-5 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+              <p className="text-xs font-semibold uppercase text-[#A67C37]">
                 {selectedEvent.yearDisplay} · {selectedEvent.locationName || 'Địa danh lịch sử'}
               </p>
               <h2 className="text-xl font-bold text-[#15294B]">{selectedEvent.title}</h2>
@@ -548,7 +548,7 @@ export function AtlasPage() {
           ) : null}
 
           <div className="bg-white border border-stone-200 rounded-2xl p-4 max-h-[300px] overflow-y-auto space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            <p className="text-xs font-bold uppercase text-slate-500 mb-2">
               Danh sách địa điểm ({visibleEvents.length})
             </p>
             {visibleEvents.map((ev) => (
@@ -557,10 +557,10 @@ export function AtlasPage() {
                 type="button"
                 onClick={() => handleSelectEvent(ev.id)}
                 className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                  ev.id === selectedEvent?.id
-                    ? 'bg-[#15294B] text-white font-semibold'
-                    : 'hover:bg-[#FAF8F4] text-slate-700'
-                }`}
+ev.id === selectedEvent?.id
+? 'bg-[#15294B] text-white font-semibold'
+: 'hover:bg-[#FAF8F4] text-slate-700'
+}`}
               >
                 <span className="font-semibold">{ev.yearDisplay}</span> – {ev.title}
                 <span className="ml-1.5 text-[11px] opacity-75">(Lớp {ev.grade})</span>

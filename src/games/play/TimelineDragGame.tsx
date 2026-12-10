@@ -202,7 +202,7 @@ export function TimelineDragGame({
               <History className="w-6 h-6 text-[#B28A43] shrink-0" />
             )}
             <div>
-              <h2 className={`font-serif font-bold text-[#142644] ${isPresentation ? 'text-2xl' : 'text-xl'}`}>
+              <h2 className={`font-bold text-[#142644] ${isPresentation ? 'text-2xl' : 'text-xl'}`}>
                 {isTimeJourney
                   ? 'Sắp xếp 5 trạm hành trình từ Cổ đại đến Hiện đại'
                   : 'Kéo thả 5 sự kiện theo đúng trình tự từ sớm nhất (1) đến muộn nhất (5)'}
@@ -247,24 +247,24 @@ export function TimelineDragGame({
                   setDragOverIdx(null);
                 }}
                 className={`relative rounded-2xl border-2 p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 transition-all ${
-                  isRightSlot
-                    ? 'bg-emerald-50 border-[#22C55E]'
-                    : isWrongSlot
-                      ? 'bg-red-50 border-[#EF4444]'
-                      : dragOverIdx === idx
-                        ? 'bg-[#E8CB91]/25 border-[#B28A43] scale-[1.01]'
-                        : 'bg-white border-stone-200 hover:border-[#B28A43] cursor-grab active:cursor-grabbing'
-                }`}
+isRightSlot
+? 'bg-emerald-50 border-[#22C55E]'
+: isWrongSlot
+? 'bg-red-50 border-[#EF4444]'
+: dragOverIdx === idx
+? 'bg-[#E8CB91]/25 border-[#B28A43] scale-[1.01]'
+: 'bg-white border-stone-200 hover:border-[#B28A43] cursor-grab active:cursor-grabbing'
+}`}
               >
                 {/* Timeline node marker */}
                 <div
                   className={`absolute -left-[22px] sm:-left-[30px] w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-sm tabular-nums ${
-                    isRightSlot
-                      ? 'bg-[#22C55E] border-white text-white'
-                      : isWrongSlot
-                        ? 'bg-[#EF4444] border-white text-white'
-                        : 'bg-[#142644] border-[#E8CB91] text-[#E8CB91]'
-                  }`}
+isRightSlot
+? 'bg-[#22C55E] border-white text-white'
+: isWrongSlot
+? 'bg-[#EF4444] border-white text-white'
+: 'bg-[#142644] border-[#E8CB91] text-[#E8CB91]'
+}`}
                 >
                   {idx + 1}
                 </div>
@@ -332,7 +332,7 @@ export function TimelineDragGame({
         {/* Auto-sorted Chronological Explanation Reference after Check */}
         {checked && (
           <div className="bg-white border border-[#B28A43]/45 rounded-2xl p-5 space-y-3 hs-pop">
-            <h3 className="font-serif text-xl font-bold text-[#142644]">
+            <h3 className="text-xl font-bold text-[#142644]">
               Trình tự biên niên sử chuẩn xác (tự động sắp xếp đối chiếu)
             </h3>
             <ol className="space-y-2.5">

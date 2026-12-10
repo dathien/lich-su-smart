@@ -38,12 +38,12 @@ function MindMapBranch({ node, depth = 0 }: { node: MindMapNode; depth?: number 
         type="button"
         onClick={() => hasChildren && setOpen((v) => !v)}
         className={`text-left px-4 py-2.5 rounded-xl border transition-colors ${
-          depth === 0
-            ? 'bg-[#15294B] text-white border-[#15294B] font-bold text-base'
-            : depth === 1
-              ? 'bg-[#FAF8F4] text-[#15294B] border-[#C49A4C]/50 font-semibold text-[15px]'
-              : 'bg-white text-slate-700 border-stone-200 text-sm'
-        }`}
+depth === 0
+? 'bg-[#15294B] text-white border-[#15294B] font-bold text-base'
+: depth === 1
+? 'bg-[#FAF8F4] text-[#15294B] border-[#C49A4C]/50 font-semibold text-[15px]'
+: 'bg-white text-slate-700 border-stone-200 text-sm'
+}`}
       >
         <span>{node.label}</span>
         {node.note && <span className="block text-xs opacity-80 mt-0.5">{node.note}</span>}
@@ -198,10 +198,10 @@ export function LessonDetailPage() {
               type="button"
               onClick={toggleNarration}
               className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 transition-colors ${
-                isSpeaking
-                  ? 'bg-[#A67C37] text-white border-[#A67C37]'
-                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-              }`}
+isSpeaking
+? 'bg-[#A67C37] text-white border-[#A67C37]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
             >
               {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               {isSpeaking ? 'Dừng đọc bài' : 'Đọc thuyết minh bài'}
@@ -210,10 +210,10 @@ export function LessonDetailPage() {
               type="button"
               onClick={handleMarkCompleted}
               className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 transition-colors ${
-                progress?.completed
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
-              }`}
+progress?.completed
+? 'bg-emerald-600 text-white border-emerald-600'
+: 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
+}`}
             >
               <CheckCircle2 className="w-4 h-4" />
               {progress?.completed ? 'Đã hoàn thành bài học' : 'Đánh dấu hoàn thành'}
@@ -222,10 +222,10 @@ export function LessonDetailPage() {
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             {lesson.textbookRef} · {lesson.themeTitle}
           </p>
-          <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
+          <h1 className="text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
             {lesson.isTopicSpecial ? `Chuyên đề ${lesson.lessonNumber}: ` : `Bài ${lesson.lessonNumber}: `}
             {lesson.title}
           </h1>
@@ -241,10 +241,10 @@ export function LessonDetailPage() {
                 type="button"
                 onClick={() => setActiveTab(t.id)}
                 className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition-colors ${
-                  activeTab === t.id
-                    ? 'bg-[#15294B] text-white'
-                    : 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
-                }`}
+activeTab === t.id
+? 'bg-[#15294B] text-white'
+: 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
+}`}
               >
                 <Icon className="w-4 h-4" />
                 {t.label}
@@ -280,7 +280,7 @@ export function LessonDetailPage() {
 
             {/* Section 3: Kiến thức trọng tâm */}
             <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
-              <h2 className="font-serif text-xl font-bold text-[#15294B]">3. Kiến thức trọng tâm theo SGK</h2>
+              <h2 className="text-xl font-bold text-[#15294B]">3. Kiến thức trọng tâm theo SGK</h2>
               {lesson.keyKnowledge.map((section, idx) => (
                 <div key={idx} className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-2">
                   <h3 className="text-base font-bold text-[#15294B]">{section.heading}</h3>
@@ -300,7 +300,7 @@ export function LessonDetailPage() {
 
             {/* Section 17: Tài liệu tham khảo */}
             <div className="bg-white border border-stone-200 rounded-2xl p-5">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <h3 className="text-sm font-bold uppercase text-slate-500 mb-2">
                 Nguồn tư liệu & Tài liệu tham khảo đối chiếu
               </h3>
               <ul className="text-sm text-slate-600 list-disc pl-5 space-y-1">
@@ -368,7 +368,7 @@ export function LessonDetailPage() {
           <div className="lg:col-span-7 space-y-4">
             {lesson.historicalSources.map((src, idx) => (
               <div key={idx} className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+                <p className="text-xs font-semibold uppercase text-[#A67C37]">
                   Tư liệu lịch sử {idx + 1} · {src.origin}
                 </p>
                 <h3 className="text-lg font-bold text-[#15294B]">{src.title}</h3>
@@ -395,7 +395,7 @@ export function LessonDetailPage() {
             <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
               <div className="flex items-center gap-2 text-[#A67C37]">
                 <MapPin className="w-5 h-5" />
-                <span className="text-xs font-bold uppercase tracking-wider">Không gian địa lí – Lịch sử</span>
+                <span className="text-xs font-bold uppercase">Không gian địa lí – Lịch sử</span>
               </div>
               <h3 className="text-lg font-bold text-[#15294B]">{lesson.mapFocus.label}</h3>
               <p className="text-[15px] text-slate-600 leading-relaxed">{lesson.mapFocus.description}</p>
@@ -424,7 +424,7 @@ export function LessonDetailPage() {
         <div className="space-y-4">
           <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
+              <p className="text-xs font-bold uppercase text-[#A67C37]">
                 Không gian 2D/3D đồng bộ với {lesson.isTopicSpecial ? `Chuyên đề ${lesson.lessonNumber}` : `Bài ${lesson.lessonNumber}`} (Lớp {lesson.grade})
               </p>
               <h2 className="text-lg font-bold text-[#15294B]">{scene3D.title}</h2>
@@ -491,12 +491,12 @@ export function LessonDetailPage() {
                       setFlippedCards((prev) => ({ ...prev, [card.id]: !prev[card.id] }))
                     }
                     className={`w-full text-left p-5 rounded-xl border transition-all min-h-[120px] flex flex-col justify-between ${
-                      flipped
-                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-                    }`}
+flipped
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
                   >
-                    <p className="text-xs font-semibold uppercase tracking-wider opacity-75">
+                    <p className="text-xs font-semibold uppercase opacity-75">
                       {flipped ? 'Mặt sau · Giải thích / Đáp án' : 'Mặt trước · Nhấn để lật thẻ'}
                     </p>
                     <p className="text-[15px] font-semibold mt-2 leading-relaxed">

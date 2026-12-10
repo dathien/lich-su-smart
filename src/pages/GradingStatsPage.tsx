@@ -79,10 +79,10 @@ export function GradingStatsPage() {
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Chấm điểm tự động Trắc nghiệm + Rubric Tự luận & Phân tích phổ điểm
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Chấm điểm & Thống kê Kết quả Học tập
           </h1>
         </div>
@@ -174,8 +174,8 @@ export function GradingStatsPage() {
                   setCommentInput(sub.teacherComment);
                 }}
                 className={`w-full text-left p-4 flex items-center justify-between gap-2 ${
-                  sub.id === activeSub?.id ? 'bg-[#15294B]/8' : 'hover:bg-[#FAF8F4]'
-                }`}
+sub.id === activeSub?.id ? 'bg-[#15294B]/8' : 'hover:bg-[#FAF8F4]'
+}`}
               >
                 <div>
                   <p className="font-bold text-[#15294B] text-sm">{sub.studentName}</p>

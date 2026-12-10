@@ -88,10 +88,10 @@ export function SourcesPage() {
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Kho tư liệu gốc, thứ cấp & Công cụ phân tích sử liệu 5 bước
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Kho Tư liệu Lịch sử THPT
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
@@ -184,8 +184,8 @@ export function SourcesPage() {
               type="button"
               onClick={() => setTypeFilter(t.id)}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-                typeFilter === t.id ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
-              }`}
+typeFilter === t.id ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
+}`}
             >
               {t.label}
             </button>
@@ -215,10 +215,10 @@ export function SourcesPage() {
                 setStudentAnalysis({ reflects: '', period: '', origin: '', commentary: '', limitations: '' });
               }}
               className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                src.id === active.id
-                  ? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
-                  : 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
-              }`}
+src.id === active.id
+? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
+: 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
+}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <p className={`text-xs font-semibold ${src.id === active.id ? 'text-[#E5C57B]' : 'text-[#A67C37]'}`}>
@@ -250,12 +250,12 @@ export function SourcesPage() {
         {active && (
           <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37] flex items-center gap-1.5">
+              <p className="text-xs font-semibold uppercase text-[#A67C37] flex items-center gap-1.5">
                 <ScrollText className="w-4 h-4" />
                 {active.authorOrOrg} · {active.datePublished} ·{' '}
                 {active.verificationStatus === 'verified' ? 'Đã đối chiếu SGK' : 'Tư liệu giáo viên nhập (Chờ kiểm duyệt)'}
               </p>
-              <h2 className="font-serif text-2xl font-bold text-[#15294B] mt-1">{active.title}</h2>
+              <h2 className="text-2xl font-bold text-[#15294B] mt-1">{active.title}</h2>
             </div>
 
             <blockquote className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[15px] text-slate-800 leading-relaxed whitespace-pre-line">

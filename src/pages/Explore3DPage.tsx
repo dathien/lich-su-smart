@@ -62,12 +62,12 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
       <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
+            <p className="text-xs font-bold uppercase text-[#A67C37]">
               {defaultSandtable
                 ? 'Sa bàn địa lí lịch sử'
                 : 'Phòng khám phá di sản, kiến trúc & hiện vật'}
             </p>
-            <h1 className="font-serif text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
               {activeScene.title}
             </h1>
             <p className="text-[15px] text-slate-600 mt-1">
@@ -94,10 +94,10 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
               type="button"
               onClick={() => setCategory(c.id)}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold transition-colors whitespace-nowrap ${
-                category === c.id
-                  ? 'bg-[#15294B] text-white'
-                  : 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
-              }`}
+category === c.id
+? 'bg-[#15294B] text-white'
+: 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
+}`}
             >
               {c.label}
             </button>
@@ -121,10 +121,10 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
               type="button"
               onClick={() => setSelectedId(scene.id)}
               className={`text-left p-4 rounded-xl border transition-all ${
-                scene.id === activeScene.id
-                  ? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
-                  : 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
-              }`}
+scene.id === activeScene.id
+? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
+: 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
+}`}
             >
               <p className={`text-xs font-semibold ${scene.id === activeScene.id ? 'text-[#E5C57B]' : 'text-[#A67C37]'}`}>
                 Lớp {scene.grade} · {scene.hotspots.length} điểm tương tác · {scene.stages.length} giai đoạn
@@ -179,10 +179,10 @@ export function Explore3DPage({ defaultSandtable = false }: Explore3DPageProps) 
                     type="button"
                     onClick={() => setAuditFilter(tab.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                      auditFilter === tab.id
-                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#A67C37]'
-                    }`}
+auditFilter === tab.id
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#A67C37]'
+}`}
                   >
                     {tab.label}
                   </button>

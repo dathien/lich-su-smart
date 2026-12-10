@@ -96,8 +96,8 @@ export function GameHUD({
   return (
     <div
       className={`bg-[#F8F6F0] border border-[#795C3A]/25 rounded-2xl overflow-hidden flex flex-col ${
-        isFullscreen ? 'min-h-screen rounded-none border-0' : ''
-      }`}
+isFullscreen ? 'min-h-screen rounded-none border-0' : ''
+}`}
     >
       {/* ZONE A: TOP INFORMATION BAR */}
       <header className="bg-[#142644] text-white px-4 sm:px-6 py-4 space-y-3">
@@ -117,9 +117,9 @@ export function GameHUD({
                 Trò chơi #{game.number} · {MODE_LABELS[playMode]} · {roundLabel}
               </p>
               <h1
-                className={`font-serif font-bold text-white leading-tight truncate ${
-                  isPresentation ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-[28px]'
-                }`}
+                className={`font-bold text-white leading-tight truncate ${
+isPresentation ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-[28px]'
+}`}
               >
                 {game.title}
               </h1>
@@ -131,10 +131,10 @@ export function GameHUD({
             {timerSeconds !== undefined && timerSeconds !== null && (
               <div
                 className={`px-3.5 py-2 rounded-xl border flex items-center gap-1.5 font-bold tabular-nums ${
-                  timerSeconds <= 15
-                    ? 'bg-[#EF4444]/20 border-[#EF4444] text-red-100'
-                    : 'bg-white/10 border-[#E8CB91]/40 text-[#E8CB91]'
-                } text-lg sm:text-xl`}
+timerSeconds <= 15
+? 'bg-[#EF4444]/20 border-[#EF4444] text-red-100'
+: 'bg-white/10 border-[#E8CB91]/40 text-[#E8CB91]'
+} text-lg sm:text-xl`}
               >
                 <Clock className="w-5 h-5" />
                 <span>{timerSeconds}s</span>
@@ -198,10 +198,10 @@ export function GameHUD({
                     type="button"
                     onClick={() => onSwitchTeam(t)}
                     className={`min-h-[44px] px-4 py-1.5 rounded-xl border text-base font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
-                      isAct
-                        ? 'bg-[#E8CB91] text-[#142644] border-[#E8CB91]'
-                        : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
-                    }`}
+isAct
+? 'bg-[#E8CB91] text-[#142644] border-[#E8CB91]'
+: 'bg-white/10 text-white border-white/25 hover:bg-white/20'
+}`}
                   >
                     Đội {t}: {val}đ {isAct ? '· Lượt đang chơi' : ''}
                   </button>
@@ -223,8 +223,8 @@ export function GameHUD({
       {/* ZONE B: MAIN INTERACTION STAGE */}
       <main
         className={`flex-1 p-4 sm:p-6 lg:p-8 ${
-          isPresentation ? 'text-xl leading-relaxed' : 'text-base'
-        }`}
+isPresentation ? 'text-xl leading-relaxed' : 'text-base'
+}`}
       >
         {children}
       </main>
@@ -313,7 +313,7 @@ export function GameHUD({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-[#B28A43]">Luật chơi & Cách tính điểm</p>
-                <h2 className="font-serif text-2xl font-bold text-[#142644] mt-0.5">{game.title}</h2>
+                <h2 className="text-2xl font-bold text-[#142644] mt-0.5">{game.title}</h2>
               </div>
               <button
                 type="button"

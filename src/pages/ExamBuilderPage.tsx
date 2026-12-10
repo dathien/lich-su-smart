@@ -342,7 +342,7 @@ export function ExamBuilderPage() {
       {/* Header (§11 & §12) */}
       <header className="bg-white border border-stone-200/90 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] tracking-tight leading-tight">
+          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
             TẠO VÀ SOẠN THẢO ĐỀ KIỂM TRA
           </h1>
           <p className="text-base text-slate-600">
@@ -394,10 +394,10 @@ export function ExamBuilderPage() {
               type="button"
               onClick={() => setMethod(m.id)}
               className={`min-h-[44px] px-5 rounded-xl text-base font-semibold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                method === m.id
-                  ? 'bg-[#15294B] text-white border-[#15294B]'
-                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:bg-stone-100'
-              }`}
+method === m.id
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:bg-stone-100'
+}`}
             >
               {m.label}
             </button>
@@ -707,10 +707,10 @@ export function ExamBuilderPage() {
                   type="button"
                   onClick={() => setWorkspaceTab(t.id)}
                   className={`inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl text-base font-semibold border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    workspaceTab === t.id
-                      ? 'bg-[#15294B] text-white border-[#15294B]'
-                      : 'bg-white text-[#15294B] border-stone-200 hover:bg-[#FAF8F4]'
-                  }`}
+workspaceTab === t.id
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-[#15294B] border-stone-200 hover:bg-[#FAF8F4]'
+}`}
                 >
                   <Icon className="w-4 h-4" /> {t.label}
                 </button>
@@ -796,10 +796,10 @@ export function ExamBuilderPage() {
                           <div
                             key={o.id || o.key}
                             className={`rounded-xl border px-4 py-3 ${
-                              o.key === q.correctOption
-                                ? 'bg-emerald-50 border-emerald-400 font-semibold text-emerald-950'
-                                : 'bg-[#FAF8F4]/50 border-stone-200/80 text-slate-800'
-                            }`}
+o.key === q.correctOption
+? 'bg-emerald-50 border-emerald-400 font-semibold text-emerald-950'
+: 'bg-[#FAF8F4]/50 border-stone-200/80 text-slate-800'
+}`}
                           >
                             <strong className="mr-1.5">{o.key}.</strong>{' '}
                             <SafeRichHtml html={o.html} fallbackText={o.text} className="inline" />

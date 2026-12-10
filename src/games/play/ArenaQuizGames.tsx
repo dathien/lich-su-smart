@@ -383,12 +383,12 @@ export function ArenaQuizGames({
                 <div
                   key={label}
                   className={`p-3 rounded-xl border text-center text-xs sm:text-sm font-bold transition-colors ${
-                    isActive
-                      ? 'bg-[#142644] text-[#E8CB91] border-[#B28A43]'
-                      : isPast
-                        ? 'bg-emerald-50 text-emerald-800 border-[#22C55E]/50'
-                        : 'bg-white text-slate-500 border-stone-200'
-                  }`}
+isActive
+? 'bg-[#142644] text-[#E8CB91] border-[#B28A43]'
+: isPast
+? 'bg-emerald-50 text-emerald-800 border-[#22C55E]/50'
+: 'bg-white text-slate-500 border-stone-200'
+}`}
                 >
                   {label}
                 </div>
@@ -414,10 +414,10 @@ export function ArenaQuizGames({
                 <span
                   key={lv}
                   className={`px-3 py-1 rounded-lg text-sm font-bold tabular-nums ${
-                    lv <= comboMultiplier
-                      ? 'bg-[#E8CB91] text-[#142644]'
-                      : 'bg-white/10 text-slate-400'
-                  }`}
+lv <= comboMultiplier
+? 'bg-[#E8CB91] text-[#142644]'
+: 'bg-white/10 text-slate-400'
+}`}
                 >
                   ×{lv}
                 </span>
@@ -441,8 +441,8 @@ export function ArenaQuizGames({
               <div className="w-48 h-2.5 rounded-full bg-stone-200 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-500 ${
-                    timeLeft <= 15 ? 'bg-[#EF4444]' : 'bg-[#B28A43]'
-                  }`}
+timeLeft <= 15 ? 'bg-[#EF4444]' : 'bg-[#B28A43]'
+}`}
                   style={{ width: `${(timeLeft / 60) * 100}%` }}
                 />
               </div>
@@ -467,9 +467,9 @@ export function ArenaQuizGames({
           </div>
 
           <h2
-            className={`font-serif font-bold text-[#142644] leading-snug ${
-              isPresentation ? 'text-3xl sm:text-4xl' : 'text-xl sm:text-2xl'
-            }`}
+            className={`font-bold text-[#142644] leading-snug ${
+isPresentation ? 'text-3xl sm:text-4xl' : 'text-xl sm:text-2xl'
+}`}
           >
             {current.isTrueFalse ? `“${current.prompt}”` : current.prompt}
           </h2>
@@ -502,9 +502,9 @@ export function ArenaQuizGames({
                   type="button"
                   disabled={answered}
                   onClick={() => handleAnswer(opt.key)}
-                  className={`min-h-[84px] rounded-2xl border-2 font-serif font-bold transition-all flex items-center justify-center gap-3 cursor-pointer disabled:cursor-default ${
-                    isPresentation ? 'text-3xl' : 'text-2xl'
-                  } ${cls}`}
+                  className={`min-h-[84px] rounded-2xl border-2 font-bold transition-all flex items-center justify-center gap-3 cursor-pointer disabled:cursor-default ${
+isPresentation ? 'text-3xl' : 'text-2xl'
+} ${cls}`}
                 >
                   {isTrueBtn ? <CheckCircle2 className="w-7 h-7" /> : <XCircle className="w-7 h-7" />}
                   {opt.text}
@@ -553,10 +553,10 @@ export function ArenaQuizGames({
         {answered && (
           <div
             className={`rounded-2xl border-2 p-5 flex items-start gap-3 hs-pop ${
-              selectedKey === current.correctKey
-                ? 'bg-emerald-50 border-[#22C55E]'
-                : 'bg-amber-50 border-[#B28A43]'
-            }`}
+selectedKey === current.correctKey
+? 'bg-emerald-50 border-[#22C55E]'
+: 'bg-amber-50 border-[#B28A43]'
+}`}
           >
             {selectedKey === current.correctKey ? (
               <CheckCircle2 className="w-6 h-6 text-[#22C55E] shrink-0 mt-0.5" />

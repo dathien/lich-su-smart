@@ -82,10 +82,10 @@ export function GraduationPrepPage() {
     return (
       <div className="space-y-6">
         <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             {policy.documentNumber} · Đề luyện tập chuẩn hóa
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B]">
             Ôn tập & Luyện thi Tốt nghiệp THPT môn Lịch sử (2025 – 2026)
           </h1>
           <p className="text-[15px] text-slate-600 max-w-3xl leading-relaxed">
@@ -110,7 +110,7 @@ export function GraduationPrepPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-[#15294B] text-white rounded-2xl p-6 flex flex-col justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#E5C57B]">Chuẩn 2025 – 2026</p>
+              <p className="text-xs font-semibold uppercase text-[#E5C57B]">Chuẩn 2025 – 2026</p>
               <h3 className="text-xl font-bold mt-1">Thi thử TN THPT (50 phút)</h3>
               <p className="text-sm text-slate-200 mt-2">
                 24 câu Trắc nghiệm nhiều lựa chọn (6,0đ) + 4 câu Đúng/Sai 4 ý (4,0đ) = 10,0 điểm.
@@ -131,7 +131,7 @@ export function GraduationPrepPage() {
           {([12, 11, 10] as const).map((g) => (
             <div key={g} className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">Ôn tập theo khối</p>
+                <p className="text-xs font-semibold uppercase text-[#A67C37]">Ôn tập theo khối</p>
                 <h3 className="text-xl font-bold text-[#15294B] mt-1">Luyện đề Lịch sử lớp {g}</h3>
                 <p className="text-sm text-slate-600 mt-2">
                   Tổng hợp câu hỏi trắc nghiệm nhiều lựa chọn và Đúng/Sai có giải thích chi tiết chuẩn SGK lớp {g}.
@@ -160,7 +160,7 @@ export function GraduationPrepPage() {
         {/* Sticky Exam Timer Bar */}
         <div className="sticky top-[74px] z-30 bg-white border border-stone-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+            <p className="text-xs font-semibold uppercase text-[#A67C37]">
               {practiceScope === 'tn_thpt_2025' ? 'Thi thử Tốt nghiệp THPT 2025–2026' : `Ôn tập Lịch sử lớp ${practiceScope}`}
             </p>
             <h2 className="text-base font-bold text-[#15294B]">
@@ -186,7 +186,7 @@ export function GraduationPrepPage() {
         {/* Part I: MCQ */}
         {mcqList.length > 0 && (
           <section className="space-y-4">
-            <h3 className="font-serif text-xl font-bold text-[#15294B]">
+            <h3 className="text-xl font-bold text-[#15294B]">
               PHẦN I. Trắc nghiệm nhiều phương án lựa chọn ({mcqList.length} câu – 0,25 điểm/câu)
             </h3>
             {mcqList.map((q, idx) => {
@@ -203,8 +203,8 @@ export function GraduationPrepPage() {
                         setFlaggedIds((p) => (p.includes(q.id) ? p.filter((x) => x !== q.id) : [...p, q.id]))
                       }
                       className={`p-1.5 rounded-lg border shrink-0 ${
-                        flagged ? 'bg-amber-100 border-amber-400 text-amber-800' : 'border-stone-200 text-slate-400'
-                      }`}
+flagged ? 'bg-amber-100 border-amber-400 text-amber-800' : 'border-stone-200 text-slate-400'
+}`}
                       title="Đánh dấu xem lại"
                     >
                       <Flag className="w-4 h-4" />
@@ -219,10 +219,10 @@ export function GraduationPrepPage() {
                           type="button"
                           onClick={() => setMcqAnswers((p) => ({ ...p, [q.id]: o.key }))}
                           className={`text-left px-4 py-3 rounded-xl border text-sm transition-colors ${
-                            picked
-                              ? 'bg-[#15294B] text-white border-[#15294B] font-semibold'
-                              : 'bg-[#FAF8F4] text-slate-800 border-stone-200 hover:border-[#A67C37]'
-                          }`}
+picked
+? 'bg-[#15294B] text-white border-[#15294B] font-semibold'
+: 'bg-[#FAF8F4] text-slate-800 border-stone-200 hover:border-[#A67C37]'
+}`}
                         >
                           <strong>{o.key}.</strong> {o.text}
                         </button>
@@ -238,7 +238,7 @@ export function GraduationPrepPage() {
         {/* Part II: True/False 4 statements */}
         {tfList.length > 0 && (
           <section className="space-y-4">
-            <h3 className="font-serif text-xl font-bold text-[#15294B]">
+            <h3 className="text-xl font-bold text-[#15294B]">
               PHẦN II. Trắc nghiệm Đúng/Sai ({tfList.length} câu – tối đa 1,0 điểm/câu)
             </h3>
             {tfList.map((q, idx) => (
@@ -281,12 +281,12 @@ export function GraduationPrepPage() {
                                 }))
                               }
                               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border ${
-                                currentVal === val
-                                  ? val
-                                    ? 'bg-emerald-600 text-white border-emerald-600'
-                                    : 'bg-rose-600 text-white border-rose-600'
-                                  : 'bg-white text-slate-700 border-stone-300'
-                              }`}
+currentVal === val
+? val
+? 'bg-emerald-600 text-white border-emerald-600'
+: 'bg-rose-600 text-white border-rose-600'
+: 'bg-white text-slate-700 border-stone-300'
+}`}
                             >
                               {val ? 'Đúng' : 'Sai'}
                             </button>
@@ -313,7 +313,7 @@ export function GraduationPrepPage() {
             <Trophy className="w-8 h-8" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+            <p className="text-xs font-semibold uppercase text-[#A67C37]">
               Kết quả chấm tự động theo thang điểm Bộ GD&ĐT
             </p>
             <h2 className="text-3xl font-bold text-[#15294B] tabular-nums">

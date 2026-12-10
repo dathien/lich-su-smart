@@ -60,10 +60,10 @@ export function TimelinePage() {
       {/* Header */}
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Trục thời gian lịch sử thống nhất (TCN – SCN)
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Dòng thời gian Lịch sử Việt Nam & Thế giới
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
@@ -76,8 +76,8 @@ export function TimelinePage() {
             type="button"
             onClick={() => setMode('chronological')}
             className={`px-3.5 py-2 rounded-xl text-sm font-semibold border ${
-              mode === 'chronological' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+mode === 'chronological' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             Trục thời gian
           </button>
@@ -85,8 +85,8 @@ export function TimelinePage() {
             type="button"
             onClick={() => setMode('parallel')}
             className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              mode === 'parallel' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+mode === 'parallel' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             <Columns2 className="w-4 h-4" />
             Song song VN – Thế giới
@@ -95,8 +95,8 @@ export function TimelinePage() {
             type="button"
             onClick={() => setMode('exercise')}
             className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              mode === 'exercise' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+mode === 'exercise' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             <ListOrdered className="w-4 h-4" />
             Bài tập sắp xếp
@@ -122,8 +122,8 @@ export function TimelinePage() {
                 type="button"
                 onClick={() => setScope(s)}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-                  scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
-                }`}
+scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
+}`}
               >
                 {s === 'all' ? 'Tất cả phạm vi' : s === 'vietnam' ? 'Lịch sử Việt Nam' : 'Lịch sử Thế giới'}
               </button>
@@ -135,8 +135,8 @@ export function TimelinePage() {
                 type="button"
                 onClick={() => setGrade(g)}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-                  grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
-                }`}
+grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
+}`}
               >
                 {g === 'all' ? 'Cả 3 khối' : `Lớp ${g}`}
               </button>
@@ -168,10 +168,10 @@ export function TimelinePage() {
                   type="button"
                   onClick={() => setSelected(ev)}
                   className={`w-full text-left p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-start gap-4 ${
-                    isSel
-                      ? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
-                      : 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
-                  }`}
+isSel
+? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
+: 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
+}`}
                 >
                   <div className="sm:w-36 shrink-0">
                     <p className={`text-sm font-bold tabular-nums ${isSel ? 'text-[#E5C57B]' : 'text-[#A67C37]'}`}>
@@ -195,10 +195,10 @@ export function TimelinePage() {
           {!presentation && selected && (
             <aside className="lg:col-span-5">
               <div className="sticky top-24 bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+                <p className="text-xs font-semibold uppercase text-[#A67C37]">
                   {selected.yearDisplay} · {selected.period} · {selected.century}
                 </p>
-                <h2 className="font-serif text-2xl font-bold text-[#15294B]">{selected.title}</h2>
+                <h2 className="text-2xl font-bold text-[#15294B]">{selected.title}</h2>
                 {selected.isApproximate && (
                   <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
                     Lưu ý niên đại ước lượng theo kết quả khảo cổ học và SGK GDPT 2018.
@@ -285,12 +285,12 @@ export function TimelinePage() {
                 <div
                   key={ev.id}
                   className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
-                    orderChecked
-                      ? ok
-                        ? 'bg-emerald-50 border-emerald-300'
-                        : 'bg-rose-50 border-rose-300'
-                      : 'bg-[#FAF8F4] border-stone-200'
-                  }`}
+orderChecked
+? ok
+? 'bg-emerald-50 border-emerald-300'
+: 'bg-rose-50 border-rose-300'
+: 'bg-[#FAF8F4] border-stone-200'
+}`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="w-8 h-8 rounded-lg bg-[#15294B] text-white font-bold text-sm flex items-center justify-center tabular-nums">

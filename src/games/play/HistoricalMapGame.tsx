@@ -214,7 +214,7 @@ export function HistoricalMapGame({
               <MapPin className="w-4 h-4" />
               {current.era} · Nhiệm vụ {targetIdx + 1}/{targets.length}
             </p>
-            <h2 className={`font-serif font-bold text-[#142644] ${isPresentation ? 'text-3xl' : 'text-2xl'}`}>
+            <h2 className={`font-bold text-[#142644] ${isPresentation ? 'text-3xl' : 'text-2xl'}`}>
               {current.name}
             </h2>
             <p className={isPresentation ? 'text-xl text-slate-700 leading-relaxed' : 'text-base text-slate-700 leading-relaxed'}>
@@ -229,12 +229,12 @@ export function HistoricalMapGame({
           {attempt && (
             <div
               className={`rounded-2xl border-2 p-5 space-y-2 hs-pop ${
-                attempt.status === 'exact'
-                  ? 'bg-emerald-50 border-[#22C55E]'
-                  : attempt.status === 'close'
-                    ? 'bg-amber-50 border-[#B28A43]'
-                    : 'bg-red-50 border-[#EF4444]'
-              }`}
+attempt.status === 'exact'
+? 'bg-emerald-50 border-[#22C55E]'
+: attempt.status === 'close'
+? 'bg-amber-50 border-[#B28A43]'
+: 'bg-red-50 border-[#EF4444]'
+}`}
             >
               <div className="flex items-center gap-2 font-bold text-lg text-[#142644]">
                 {attempt.pts > 0 ? (

@@ -652,418 +652,44 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
   const progressPct = Math.round(
     (completedHotspots.length / Math.max(1, sceneConfig.hotspots.length)) * 100,
   );
-  const isSandtable = sceneConfig.category === 'su_kien_sa_ban';
-  const allQuizzes = useMemo(() => {
-    const hsQ = sceneConfig.hotspots
-      .filter((h) => Boolean(h.quiz))
-      .map((h) => ({ id: h.id, label: h.shortLabel, quiz: h.quiz! }));
-    const layerQ = (sceneConfig.layers ?? [])
-      .filter((l) => Boolean(l.quiz))
-      .map((l) => ({ id: l.id, label: l.shortName, quiz: l.quiz! }));
-    return [...hsQ, ...layerQ];
-  }, [sceneConfig.hotspots, sceneConfig.layers]);
-
-  return (
-    <div
-      ref={containerRef}
-      className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm flex flex-col lg:flex-row"
-    >
-      {/* LEFT (~72%): Main Interactive 3D / 2D Exploration Viewport */}
-      <div
-        className={`relative flex-1 min-w-0 bg-[#1e2633] flex flex-col ${
-          compact ? 'min-h-[480px]' : 'min-h-[580px] lg:min-h-[680px]'
-        }`}
-      >
-        {/* ZONE 1 — TOP HEADER BAR (Docked cleanly above canvas so it NEVER overlaps 2D/3D content or zoom!) */}
-        <div className="bg-white border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
-          {/* Top-Left: Stage Index & Stage Title (18–20px) */}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-[14px] font-bold uppercase tracking-wide text-[#A67C37]">
-              <span>
-                Giai đoạn {stageIndex + 1}/{sceneConfig.stages.length}
-              </span>
-              {currentStage?.yearLabel && (
-                <>
-                  <span className="text-stone-300">•</span>
-                  <span className="text-slate-600 normal-case font-semibold">
-                    {currentStage.yearLabel}
-                  </span>
-                </>
-              )}
-            </div>
-            <h3 className="text-[18px] sm:text-[20px] font-bold text-[#15294B] leading-snug mt-0.5">
-              {(currentStage?.title ?? sceneConfig.title).normalize('NFC')}
-            </h3>
-          </div>
-
-          {/* Top-Right: Unified 2D | 3D Switcher, Fullscreen, Collapse/Expand Panel */}
-          <div className="flex items-center gap-2 shrink-0">
-            <SimulationModeSwitcher
-              mode={is2DMode ? '2d' : '3d'}
-              onChange={handleModeSwitch}
-              has2D={true}
-              has3D={!webglError}
-            />
-
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 flex items-center justify-center transition-colors"
-              title={isFullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình'}
-              aria-label={isFullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình'}
-            >
-              {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((v) => !v)}
-              className="hidden lg:inline-flex min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 items-center justify-center transition-colors"
-              title={sidebarOpen ? 'Thu gọn bảng thông tin' : 'Mở bảng thông tin'}
-              aria-label={sidebarOpen ? 'Thu gọn bảng thông tin' : 'Mở bảng thông tin'}
-            >
-              {sidebarOpen ? (
-                <PanelRightClose className="w-5 h-5" />
-              ) : (
-                <PanelRightOpen className="w-5 h-5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* MAIN INTERACTIVE CANVAS STAGE (3D WebGL OR Synchronized 2D Visual Viewer) */}
-        <div className="relative flex-1 min-h-[420px] lg:min-h-[520px] flex flex-col">
-          {!is2DMode ? (
-            <div className="relative flex-1 w-full">
-              <div
-                ref={canvasHostRef}
-                className="w-full h-full min-h-[420px] lg:min-h-[520px] cursor-grab active:cursor-grabbing"
-              />
-
-              {isLoadingScene && (
-                <div className="absolute inset-0 z-30 bg-[#1d2633] flex flex-col items-center justify-center gap-3 text-stone-200">
-                  <div className="w-10 h-10 rounded-full border-2 border-[#E5C57B]/30 border-t-[#E5C57B] animate-spin" />
-                  <p className="text-[16px] font-medium">Đang dựng mô hình lịch sử & địa hình...</p>
-                </div>
-              )}
-
-              {/* Unified 3D Anchored Discovery Labels ("1. Tên đối tượng") with Crisp SVG Leader Lines */}
-              {!isLoadingScene && (
-                <SimulationLabelsOverlay
-                  labels={projectedLabels}
-                  showLabels={showLabels}
-                  unit="px"
-                  onSelect={(id) => {
-                    const found = sceneConfig.hotspots.find((h) => h.id === id);
-                    if (found) selectHotspot(found);
-                  }}
-                />
-              )}
-            </div>
-          ) : (
-            <Scene2DVisualViewer
-              sceneConfig={sceneConfig}
-              stageIndex={stageIndex}
-              selectedHotspotId={selectedHotspot?.id ?? null}
-              completedHotspots={completedHotspots}
-              showLabels={showLabels}
-              zoom={zoom2D}
-              onZoomChange={setZoom2D}
-              layerVisibility={layerVisibility}
-              highlightedLayerId={highlightedLayerId}
-              onSelectHotspot={selectHotspot}
-              onSelectLayer={handleSelectLayer}
-              webglError={webglError}
-            />
-          )}
-
-          {/* Contextual Color-Coded Legend Strip (Docked cleanly below canvas area when stage has color layers) */}
-          {stageLayers.primary.length > 0 && (
-            <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex flex-wrap items-center gap-2 z-20">
-              <span className="text-[14px] font-bold uppercase tracking-wide text-[#15294B] mr-1">
-                Chú giải ({stageLayers.primary.length}):
-              </span>
-              {stageLayers.primary.map((layer) => {
-                const visible = layerVisibility[layer.id] !== false;
-                const active = highlightedLayerId === layer.id;
-                return (
-                  <button
-                    key={layer.id}
-                    type="button"
-                    onClick={() => handleSelectLayer(layer)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-[15px] font-semibold border flex items-center gap-2 transition-all ${
-                      !visible
-                        ? 'opacity-45 bg-stone-100 border-stone-200 text-slate-500 line-through'
-                        : active
-                          ? 'bg-[#15294B] text-white border-[#15294B] shadow-xs'
-                          : 'bg-white text-[#15294B] border-stone-200 hover:border-[#15294B]/40'
-                    }`}
-                    title={layer.legend}
-                  >
-                    <span
-                      className="w-5 h-5 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: layer.color }}
-                    >
-                      {layer.number}
-                    </span>
-                    <span className="whitespace-nowrap">{layer.shortName}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Unified Stage Timeline Scrubber Strip */}
-        {sceneConfig.stages.length > 1 && (
-          <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex items-center gap-3 z-20">
-            <span className="text-[14px] font-bold uppercase tracking-wide text-[#A67C37] whitespace-nowrap">
-              Tiến trình:
-            </span>
-            <div className="flex-1 flex items-center gap-2 min-w-0">
-              <input
-                type="range"
-                min={0}
-                max={sceneConfig.stages.length - 1}
-                step={1}
-                value={stageIndex}
-                onChange={(e) => handleStageChange(Number(e.target.value))}
-                aria-label="Thanh tiến trình giai đoạn lịch sử"
-                className="flex-1 accent-[#15294B] cursor-pointer h-2.5"
-              />
-            </div>
-            <div className="hidden md:flex items-center gap-1.5 shrink-0">
-              {sceneConfig.stages.map((st, idx) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => handleStageChange(idx)}
-                  className={`min-h-[38px] px-3 py-1 rounded-lg text-[15px] font-semibold transition-colors whitespace-nowrap ${
-                    idx === stageIndex
-                      ? 'bg-[#15294B] text-white'
-                      : 'bg-white border border-stone-200 text-[#15294B] hover:border-[#A67C37]'
-                  }`}
-                >
-                  Giai đoạn {idx + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ZONE 2 — UNIFIED BOTTOM CONTROL BAR (Min 44x44px touch targets, >=16px labels, zero fake buttons) */}
-        <div className="bg-white border-t border-stone-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
-          {/* Primary Playback, Stage Navigation, Camera & Zoom */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {sceneConfig.stages.length > 1 && (
-              <button
-                type="button"
-                onClick={() => handleStageChange(stageIndex - 1)}
-                disabled={stageIndex === 0}
-                className="min-h-[44px] px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] hover:bg-stone-100 disabled:opacity-35 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1 transition-colors"
-                title="Giai đoạn trước"
-              >
-                <ChevronLeft className="w-5 h-5 shrink-0" />
-                <span className="hidden xl:inline">Giai đoạn trước</span>
-              </button>
-            )}
-
-            {/* Only render Play/Pause when in 3D AND the scene actually has animation */}
-            {!is2DMode && hasAnimation && (
-              <button
-                type="button"
-                onClick={() => setIsPlaying((p) => !p)}
-                className="min-h-[44px] px-4 rounded-xl bg-[#15294B] text-white hover:bg-[#1f3b6b] transition-colors text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5"
-                title={isPlaying ? 'Tạm dừng diễn hoạt' : 'Phát diễn hoạt'}
+  const isSandtable = sceneConfig.category === 'su_kien_sa_ban'; const allQuizzes = useMemo(() => { const hsQ = sceneConfig.hotspots .filter((h) => Boolean(h.quiz)) .map((h) => ({ id: h.id, label: h.shortLabel, quiz: h.quiz! })); const layerQ = (sceneConfig.layers ?? []) .filter((l) => Boolean(l.quiz)) .map((l) => ({ id: l.id, label: l.shortName, quiz: l.quiz! })); return [...hsQ, ...layerQ]; }, [sceneConfig.hotspots, sceneConfig.layers]); return ( <div ref={containerRef} className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm flex flex-col lg:flex-row" > {/* LEFT (~72%): Main Interactive 3D / 2D Exploration Viewport */} <div className={`relative flex-1 min-w-0 bg-[#1e2633] flex flex-col ${
+compact ?'min-h-[480px]' : 'min-h-[580px] lg:min-h-[680px]'}`} > {/* ZONE 1 — TOP HEADER BAR (Docked cleanly above canvas so it NEVER overlaps 2D/3D content or zoom!) */} <div className="bg-white border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20"> {/* Top-Left: Stage Index & Stage Title (18–20px) */} <div className="min-w-0 flex-1"> <div className="flex flex-wrap items-center gap-2 text-[14px] font-bold uppercase text-[#A67C37]"> <span> Giai đoạn {stageIndex + 1}/{sceneConfig.stages.length} </span> {currentStage?.yearLabel && ( <> <span className="text-stone-300">•</span> <span className="text-slate-600 normal-case font-semibold"> {currentStage.yearLabel} </span> </> )} </div> <h3 className="text-[18px] sm:text-[20px] font-bold text-[#15294B] leading-snug mt-0.5"> {(currentStage?.title ?? sceneConfig.title).normalize('NFC')} </h3> </div> {/* Top-Right: Unified 2D | 3D Switcher, Fullscreen, Collapse/Expand Panel */} <div className="flex items-center gap-2 shrink-0"> <SimulationModeSwitcher mode={is2DMode ?'2d' : '3d'} onChange={handleModeSwitch} has2D={true} has3D={!webglError} /> <button type="button" onClick={toggleFullscreen} className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 flex items-center justify-center transition-colors" title={isFullscreen ?'Thu nhỏ màn hình' : 'Toàn màn hình'}
+              aria-label={isFullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình'} > {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />} </button> <button type="button" onClick={() => setSidebarOpen((v) => !v)} className="hidden lg:inline-flex min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 items-center justify-center transition-colors" title={sidebarOpen ?'Thu gọn bảng thông tin' : 'Mở bảng thông tin'}
+              aria-label={sidebarOpen ? 'Thu gọn bảng thông tin' : 'Mở bảng thông tin'} > {sidebarOpen ? ( <PanelRightClose className="w-5 h-5" /> ) : ( <PanelRightOpen className="w-5 h-5" /> )} </button> </div> </div> {/* MAIN INTERACTIVE CANVAS STAGE (3D WebGL OR Synchronized 2D Visual Viewer) */} <div className="relative flex-1 min-h-[420px] lg:min-h-[520px] flex flex-col"> {!is2DMode ? ( <div className="relative flex-1 w-full"> <div ref={canvasHostRef} className="w-full h-full min-h-[420px] lg:min-h-[520px] cursor-grab active:cursor-grabbing" /> {isLoadingScene && ( <div className="absolute inset-0 z-30 bg-[#1d2633] flex flex-col items-center justify-center gap-3 text-stone-200"> <div className="w-10 h-10 rounded-full border-2 border-[#E5C57B]/30 border-t-[#E5C57B] animate-spin" /> <p className="text-[16px] font-medium">Đang dựng mô hình lịch sử & địa hình...</p> </div> )} {/* Unified 3D Anchored Discovery Labels ("1. Tên đối tượng") with Crisp SVG Leader Lines */} {!isLoadingScene && ( <SimulationLabelsOverlay labels={projectedLabels} showLabels={showLabels} unit="px" onSelect={(id) => { const found = sceneConfig.hotspots.find((h) => h.id === id); if (found) selectHotspot(found); }} /> )} </div> ) : ( <Scene2DVisualViewer sceneConfig={sceneConfig} stageIndex={stageIndex} selectedHotspotId={selectedHotspot?.id ?? null} completedHotspots={completedHotspots} showLabels={showLabels} zoom={zoom2D} onZoomChange={setZoom2D} layerVisibility={layerVisibility} highlightedLayerId={highlightedLayerId} onSelectHotspot={selectHotspot} onSelectLayer={handleSelectLayer} webglError={webglError} /> )} {/* Contextual Color-Coded Legend Strip (Docked cleanly below canvas area when stage has color layers) */} {stageLayers.primary.length > 0 && ( <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex flex-wrap items-center gap-2 z-20"> <span className="text-[14px] font-bold uppercase text-[#15294B] mr-1"> Chú giải ({stageLayers.primary.length}): </span> {stageLayers.primary.map((layer) => { const visible = layerVisibility[layer.id] !== false; const active = highlightedLayerId === layer.id; return ( <button key={layer.id} type="button" onClick={() => handleSelectLayer(layer)} className={`min-h-[40px] px-3 py-1.5 rounded-lg text-[15px] font-semibold border flex items-center gap-2 transition-all ${
+!visible
+?'opacity-45 bg-stone-100 border-stone-200 text-slate-500 line-through'
+: active
+? 'bg-[#15294B] text-white border-[#15294B] shadow-xs'
+: 'bg-white text-[#15294B] border-stone-200 hover:border-[#15294B]/40'}`} title={layer.legend} > <span className="w-5 h-5 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0" style={{ backgroundColor: layer.color }} > {layer.number} </span> <span className="whitespace-nowrap">{layer.shortName}</span> </button> ); })} </div> )} </div> {/* Unified Stage Timeline Scrubber Strip */} {sceneConfig.stages.length > 1 && ( <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex items-center gap-3 z-20"> <span className="text-[14px] font-bold uppercase text-[#A67C37] whitespace-nowrap"> Tiến trình: </span> <div className="flex-1 flex items-center gap-2 min-w-0"> <input type="range" min={0} max={sceneConfig.stages.length - 1} step={1} value={stageIndex} onChange={(e) => handleStageChange(Number(e.target.value))} aria-label="Thanh tiến trình giai đoạn lịch sử" className="flex-1 accent-[#15294B] cursor-pointer h-2.5" /> </div> <div className="hidden md:flex items-center gap-1.5 shrink-0"> {sceneConfig.stages.map((st, idx) => ( <button key={st.id} type="button" onClick={() => handleStageChange(idx)} className={`min-h-[38px] px-3 py-1 rounded-lg text-[15px] font-semibold transition-colors whitespace-nowrap ${
+idx === stageIndex
+?'bg-[#15294B] text-white'
+: 'bg-white border border-stone-200 text-[#15294B] hover:border-[#A67C37]'}`} > Giai đoạn {idx + 1} </button> ))} </div> </div> )} {/* ZONE 2 — UNIFIED BOTTOM CONTROL BAR (Min 44x44px touch targets, >=16px labels, zero fake buttons) */} <div className="bg-white border-t border-stone-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20"> {/* Primary Playback, Stage Navigation, Camera & Zoom */} <div className="flex flex-wrap items-center gap-1.5"> {sceneConfig.stages.length > 1 && ( <button type="button" onClick={() => handleStageChange(stageIndex - 1)} disabled={stageIndex === 0} className="min-h-[44px] px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] hover:bg-stone-100 disabled:opacity-35 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1 transition-colors" title="Giai đoạn trước" > <ChevronLeft className="w-5 h-5 shrink-0" /> <span className="hidden xl:inline">Giai đoạn trước</span> </button> )} {/* Only render Play/Pause when in 3D AND the scene actually has animation */} {!is2DMode && hasAnimation && ( <button type="button" onClick={() => setIsPlaying((p) => !p)} className="min-h-[44px] px-4 rounded-xl bg-[#15294B] text-white hover:bg-[#1f3b6b] transition-colors text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5" title={isPlaying ?'Tạm dừng diễn hoạt' : 'Phát diễn hoạt'}
               >
                 {isPlaying ? <Pause className="w-4 h-4 shrink-0" /> : <Play className="w-4 h-4 shrink-0" />}
-                <span>{isPlaying ? 'Tạm dừng' : 'Phát'}</span>
-              </button>
-            )}
-
-            {sceneConfig.stages.length > 1 && (
-              <button
-                type="button"
-                onClick={() => handleStageChange(stageIndex + 1)}
-                disabled={stageIndex >= sceneConfig.stages.length - 1}
-                className="min-h-[44px] px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] hover:bg-stone-100 disabled:opacity-35 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1 transition-colors"
-                title="Giai đoạn tiếp theo"
-              >
-                <span className="hidden xl:inline">Giai đoạn tiếp theo</span>
-                <ChevronRight className="w-5 h-5 shrink-0" />
-              </button>
-            )}
-
-            {!is2DMode && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowCameraMenu((v) => !v)}
-                  className="min-h-[44px] px-3.5 rounded-xl border border-stone-200 text-[15px] sm:text-[16px] font-semibold text-[#15294B] hover:bg-stone-50 flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <Camera className="w-4 h-4 text-[#A67C37] shrink-0" />
-                  <span>Góc nhìn</span>
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
-                {showCameraMenu && (
-                  <div className="absolute left-0 bottom-full mb-2 w-60 bg-white border border-stone-200 rounded-xl shadow-lg py-1.5 z-40">
-                    {CAMERA_PRESETS.map((cp) => (
-                      <button
-                        key={cp.id}
-                        type="button"
-                        onClick={() => applyCameraPreset(cp.id)}
-                        className="w-full min-h-[44px] text-left px-4 py-2 text-[15px] font-semibold text-slate-700 hover:bg-[#FAF8F4] hover:text-[#15294B]"
-                      >
-                        {cp.label}
-                      </button>
-                    ))}
-                    <div className="my-1 border-t border-stone-100" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGuidedTour((g) => !g);
-                        setShowCameraMenu(false);
-                      }}
-                      className="w-full min-h-[44px] text-left px-4 py-2 text-[15px] font-semibold text-[#A67C37] hover:bg-[#FAF8F4] flex items-center gap-2"
-                    >
-                      <Compass className="w-4 h-4 shrink-0" />
-                      <span>{guidedTour ? 'Dừng tham quan tự động' : 'Tham quan có hướng dẫn'}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Unified Zoom In / Zoom Out working smoothly in BOTH 3D and 2D */}
-            <div className="inline-flex items-center rounded-xl border border-stone-200 bg-[#FAF8F4] overflow-hidden">
-              <button
-                type="button"
-                onClick={handleZoomOut}
-                disabled={is2DMode && zoom2D <= 1}
-                className="min-w-[44px] min-h-[44px] px-2.5 text-[#15294B] hover:bg-stone-200/60 disabled:opacity-35 flex items-center justify-center transition-colors"
-                title="Thu nhỏ"
-                aria-label="Thu nhỏ"
-              >
-                <ZoomOut className="w-5 h-5" />
-              </button>
-              <span className="w-px h-6 bg-stone-200" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleZoomIn}
-                disabled={is2DMode && zoom2D >= 2.25}
-                className="min-w-[44px] min-h-[44px] px-2.5 text-[#15294B] hover:bg-stone-200/60 disabled:opacity-35 flex items-center justify-center transition-colors"
-                title="Phóng to"
-                aria-label="Phóng to"
-              >
-                <ZoomIn className="w-5 h-5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleResetAll}
-              className="min-h-[44px] px-3 rounded-xl border border-stone-200 text-[#15294B] hover:bg-stone-50 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5"
-              title="Làm lại từ đầu"
-            >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Làm lại</span>
-            </button>
-          </div>
-
-          {/* Secondary Controls: Labels, Layers, Period/Map helpers, Narration, Settings */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowLabels((v) => !v)}
-              className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
-                showLabels
-                  ? 'bg-[#15294B] border-[#15294B] text-white'
-                  : 'bg-[#FAF8F4] border-stone-200 text-[#15294B] hover:bg-stone-100'
-              }`}
+                <span>{isPlaying ? 'Tạm dừng' : 'Phát'}</span> </button> )} {sceneConfig.stages.length > 1 && ( <button type="button" onClick={() => handleStageChange(stageIndex + 1)} disabled={stageIndex >= sceneConfig.stages.length - 1} className="min-h-[44px] px-3 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] hover:bg-stone-100 disabled:opacity-35 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1 transition-colors" title="Giai đoạn tiếp theo" > <span className="hidden xl:inline">Giai đoạn tiếp theo</span> <ChevronRight className="w-5 h-5 shrink-0" /> </button> )} {!is2DMode && ( <div className="relative"> <button type="button" onClick={() => setShowCameraMenu((v) => !v)} className="min-h-[44px] px-3.5 rounded-xl border border-stone-200 text-[15px] sm:text-[16px] font-semibold text-[#15294B] hover:bg-stone-50 flex items-center gap-1.5 whitespace-nowrap" > <Camera className="w-4 h-4 text-[#A67C37] shrink-0" /> <span>Góc nhìn</span> <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> </button> {showCameraMenu && ( <div className="absolute left-0 bottom-full mb-2 w-60 bg-white border border-stone-200 rounded-xl shadow-lg py-1.5 z-40"> {CAMERA_PRESETS.map((cp) => ( <button key={cp.id} type="button" onClick={() => applyCameraPreset(cp.id)} className="w-full min-h-[44px] text-left px-4 py-2 text-[15px] font-semibold text-slate-700 hover:bg-[#FAF8F4] hover:text-[#15294B]" > {cp.label} </button> ))} <div className="my-1 border-t border-stone-100" /> <button type="button" onClick={() => { setGuidedTour((g) => !g); setShowCameraMenu(false); }} className="w-full min-h-[44px] text-left px-4 py-2 text-[15px] font-semibold text-[#A67C37] hover:bg-[#FAF8F4] flex items-center gap-2" > <Compass className="w-4 h-4 shrink-0" /> <span>{guidedTour ?'Dừng tham quan tự động' : 'Tham quan có hướng dẫn'}</span> </button> </div> )} </div> )} {/* Unified Zoom In / Zoom Out working smoothly in BOTH 3D and 2D */} <div className="inline-flex items-center rounded-xl border border-stone-200 bg-[#FAF8F4] overflow-hidden"> <button type="button" onClick={handleZoomOut} disabled={is2DMode && zoom2D <= 1} className="min-w-[44px] min-h-[44px] px-2.5 text-[#15294B] hover:bg-stone-200/60 disabled:opacity-35 flex items-center justify-center transition-colors" title="Thu nhỏ" aria-label="Thu nhỏ" > <ZoomOut className="w-5 h-5" /> </button> <span className="w-px h-6 bg-stone-200" aria-hidden="true" /> <button type="button" onClick={handleZoomIn} disabled={is2DMode && zoom2D >= 2.25} className="min-w-[44px] min-h-[44px] px-2.5 text-[#15294B] hover:bg-stone-200/60 disabled:opacity-35 flex items-center justify-center transition-colors" title="Phóng to" aria-label="Phóng to" > <ZoomIn className="w-5 h-5" /> </button> </div> <button type="button" onClick={handleResetAll} className="min-h-[44px] px-3 rounded-xl border border-stone-200 text-[#15294B] hover:bg-stone-50 text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5" title="Làm lại từ đầu" > <RotateCcw className="w-4 h-4 shrink-0" /> <span className="hidden sm:inline">Làm lại</span> </button> </div> {/* Secondary Controls: Labels, Layers, Period/Map helpers, Narration, Settings */} <div className="flex flex-wrap items-center gap-1.5"> <button type="button" onClick={() => setShowLabels((v) => !v)} className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
+showLabels
+?'bg-[#15294B] border-[#15294B] text-white'
+: 'bg-[#FAF8F4] border-stone-200 text-[#15294B] hover:bg-stone-100'
+}`}
               title={showLabels ? 'Ẩn nhãn đối tượng' : 'Hiện nhãn đối tượng'}
             >
               {showLabels ? <Eye className="w-4 h-4 shrink-0" /> : <EyeOff className="w-4 h-4 shrink-0" />}
-              <span>{showLabels ? 'Ẩn nhãn' : 'Hiện nhãn'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToggleNarration}
-              className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
-                isSpeaking
-                  ? 'bg-[#A67C37] text-white border-[#A67C37]'
-                  : 'border-stone-200 text-[#15294B] hover:bg-stone-50'
-              }`}
+              <span>{showLabels ? 'Ẩn nhãn' : 'Hiện nhãn'}</span> </button> <button type="button" onClick={handleToggleNarration} className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
+isSpeaking
+?'bg-[#A67C37] text-white border-[#A67C37]'
+: 'border-stone-200 text-[#15294B] hover:bg-stone-50'
+}`}
               title="Thuyết minh tiếng Việt"
             >
               {isSpeaking ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
-              <span>{isSpeaking ? 'Dừng thuyết minh' : 'Thuyết minh'}</span>
-            </button>
-
-            {stageLayers.all.length > 0 && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowLayerPopover((v) => !v)}
-                  className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
-                    showLayerPopover
-                      ? 'bg-[#15294B] text-white border-[#15294B]'
-                      : 'border-stone-200 text-[#15294B] hover:bg-stone-50'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 text-[#A67C37] shrink-0" />
-                  <span className="hidden md:inline">Lớp thông tin</span>
-                </button>
-                {showLayerPopover && (
-                  <div className="absolute right-0 bottom-full mb-2 w-80 bg-white border border-stone-200 rounded-xl shadow-xl p-3 z-40 space-y-2">
-                    <div className="flex items-center justify-between pb-1.5 border-b border-stone-100">
-                      <span className="text-[15px] font-bold text-[#15294B]">Bật / Tắt lớp bản đồ</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLayerVisibility(HistoricalLayerManager.setAll(stageLayers.all, true))
-                        }
-                        className="text-sm font-semibold text-[#2A527A] hover:underline"
-                      >
-                        Hiện tất cả
-                      </button>
-                    </div>
-                    <div className="max-h-60 overflow-y-auto space-y-1.5">
-                      {stageLayers.all.map((layer) => {
-                        const vis = layerVisibility[layer.id] !== false;
-                        return (
-                          <div
-                            key={layer.id}
-                            className="flex items-center justify-between gap-2 p-2 rounded-lg border border-stone-100 hover:bg-[#FAF8F4]"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (typeof layer.stageIndex === 'number' && layer.stageIndex !== stageIndex) {
-                                  handleStageChange(layer.stageIndex);
-                                }
-                                handleSelectLayer(layer);
-                              }}
-                              className="flex items-center gap-2 text-left flex-1 min-w-0 min-h-[36px]"
-                            >
-                              <span
-                                className="w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: layer.color }}
-                              >
-                                {layer.number}
-                              </span>
-                              <span className="text-[15px] font-semibold text-slate-800 truncate">
-                                {layer.shortName}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleLayer(layer.id)}
-                              className={`min-w-[38px] min-h-[38px] p-1.5 rounded-lg border flex items-center justify-center ${
-                                vis
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                  : 'bg-stone-100 border-stone-200 text-slate-400'
-                              }`}
+              <span>{isSpeaking ? 'Dừng thuyết minh' : 'Thuyết minh'}</span> </button> {stageLayers.all.length > 0 && ( <div className="relative"> <button type="button" onClick={() => setShowLayerPopover((v) => !v)} className={`min-h-[44px] px-3.5 rounded-xl border text-[15px] sm:text-[16px] font-semibold flex items-center gap-1.5 transition-colors ${
+showLayerPopover
+?'bg-[#15294B] text-white border-[#15294B]'
+: 'border-stone-200 text-[#15294B] hover:bg-stone-50'}`} > <Sparkles className="w-4 h-4 text-[#A67C37] shrink-0" /> <span className="hidden md:inline">Lớp thông tin</span> </button> {showLayerPopover && ( <div className="absolute right-0 bottom-full mb-2 w-80 bg-white border border-stone-200 rounded-xl shadow-xl p-3 z-40 space-y-2"> <div className="flex items-center justify-between pb-1.5 border-b border-stone-100"> <span className="text-[15px] font-bold text-[#15294B]">Bật / Tắt lớp bản đồ</span> <button type="button" onClick={() => setLayerVisibility(HistoricalLayerManager.setAll(stageLayers.all, true)) } className="text-sm font-semibold text-[#2A527A] hover:underline" > Hiện tất cả </button> </div> <div className="max-h-60 overflow-y-auto space-y-1.5"> {stageLayers.all.map((layer) => { const vis = layerVisibility[layer.id] !== false; return ( <div key={layer.id} className="flex items-center justify-between gap-2 p-2 rounded-lg border border-stone-100 hover:bg-[#FAF8F4]" > <button type="button" onClick={() => { if (typeof layer.stageIndex ==='number'&& layer.stageIndex !== stageIndex) { handleStageChange(layer.stageIndex); } handleSelectLayer(layer); }} className="flex items-center gap-2 text-left flex-1 min-w-0 min-h-[36px]" > <span className="w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0" style={{ backgroundColor: layer.color }} > {layer.number} </span> <span className="text-[15px] font-semibold text-slate-800 truncate"> {layer.shortName} </span> </button> <button type="button" onClick={() => handleToggleLayer(layer.id)} className={`min-w-[38px] min-h-[38px] p-1.5 rounded-lg border flex items-center justify-center ${
+vis
+?'bg-emerald-50 border-emerald-200 text-emerald-700'
+: 'bg-stone-100 border-stone-200 text-slate-400'
+}`}
                               title={vis ? 'Ẩn lớp này' : 'Hiện lớp này'}
                             >
                               {vis ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -1080,511 +706,115 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
             {supportsPeriodToggle && !is2DMode && (
               <button
                 type="button"
-                onClick={() => setPeriodMode((m) => (m === 'modern' ? 'ancient' : 'modern'))}
-                className={`min-h-[44px] px-3.5 text-[15px] font-semibold rounded-xl border flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                  periodMode === 'ancient'
-                    ? 'bg-[#B4883E] text-white border-[#9e7430]'
-                    : 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
-                }`}
+                onClick={() => setPeriodMode((m) => (m === 'modern' ? 'ancient' : 'modern'))} className={`min-h-[44px] px-3.5 text-[15px] font-semibold rounded-xl border flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+periodMode ==='ancient'
+? 'bg-[#B4883E] text-white border-[#9e7430]'
+: 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
+}`}
                 title="So sánh hiện trạng ngày nay và phục dựng cổ đại"
               >
                 <History className="w-4 h-4 shrink-0" />
                 <span className="hidden xl:inline">
-                  {periodMode === 'ancient' ? periodLabels.ancient : periodLabels.modern}
-                </span>
-              </button>
-            )}
-
-            {!is2DMode && hasContours && (
-              <button
-                type="button"
-                onClick={() => setShowContours((v) => !v)}
-                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[15px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                  showContours
-                    ? 'bg-[#15294B]/10 border-[#15294B]/30 text-[#15294B]'
-                    : 'border-stone-200 text-slate-600 hover:bg-stone-50'
-                }`}
-                title="Bật / Tắt đường đồng mức địa hình"
-              >
-                <MapIcon className="w-4 h-4 shrink-0" />
-                <span className="hidden 2xl:inline">Đồng mức</span>
-              </button>
-            )}
-
-            {!is2DMode && isSandtable && (
-              <button
-                type="button"
-                onClick={() => setShowRoutes((v) => !v)}
-                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[15px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                  showRoutes
-                    ? 'bg-[#15294B]/10 border-[#15294B]/30 text-[#15294B]'
-                    : 'border-stone-200 text-slate-600 hover:bg-stone-50'
-                }`}
-                title="Bật / Tắt tuyến địa lí lịch sử"
-              >
-                <Route className="w-4 h-4 shrink-0" />
-                <span className="hidden 2xl:inline">Tuyến</span>
-              </button>
-            )}
-
-            {!is2DMode && (
-              <button
-                type="button"
-                onClick={() => setShowAdvancedControls((v) => !v)}
-                className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border text-slate-600 hover:bg-stone-50 flex items-center justify-center ${
-                  showAdvancedControls ? 'border-[#15294B] text-[#15294B] bg-[#FAF8F4]' : 'border-stone-200'
-                }`}
-                title="Tốc độ diễn hoạt & Chất lượng đồ họa"
-                aria-label="Tốc độ diễn hoạt và chất lượng đồ họa"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Collapsible Quality & Speed Bar */}
-        {showAdvancedControls && !is2DMode && (
-          <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-700">Đồ họa:</span>
-              {([
-                { id: 'low', label: 'Tiết kiệm' },
+                  {periodMode === 'ancient'? periodLabels.ancient : periodLabels.modern} </span> </button> )} {!is2DMode && hasContours && ( <button type="button" onClick={() => setShowContours((v) => !v)} className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[15px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+showContours
+?'bg-[#15294B]/10 border-[#15294B]/30 text-[#15294B]'
+: 'border-stone-200 text-slate-600 hover:bg-stone-50'}`} title="Bật / Tắt đường đồng mức địa hình" > <MapIcon className="w-4 h-4 shrink-0" /> <span className="hidden 2xl:inline">Đồng mức</span> </button> )} {!is2DMode && isSandtable && ( <button type="button" onClick={() => setShowRoutes((v) => !v)} className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[15px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+showRoutes
+?'bg-[#15294B]/10 border-[#15294B]/30 text-[#15294B]'
+: 'border-stone-200 text-slate-600 hover:bg-stone-50'}`} title="Bật / Tắt tuyến địa lí lịch sử" > <Route className="w-4 h-4 shrink-0" /> <span className="hidden 2xl:inline">Tuyến</span> </button> )} {!is2DMode && ( <button type="button" onClick={() => setShowAdvancedControls((v) => !v)} className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border text-slate-600 hover:bg-stone-50 flex items-center justify-center ${
+showAdvancedControls ?'border-[#15294B] text-[#15294B] bg-[#FAF8F4]' : 'border-stone-200'}`} title="Tốc độ diễn hoạt & Chất lượng đồ họa" aria-label="Tốc độ diễn hoạt và chất lượng đồ họa" > <SlidersHorizontal className="w-4 h-4" /> </button> )} </div> </div> {/* Collapsible Quality & Speed Bar */} {showAdvancedControls && !is2DMode && ( <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[15px]"> <div className="flex flex-wrap items-center gap-2"> <span className="font-semibold text-slate-700">Đồ họa:</span> {([ { id:'low', label: 'Tiết kiệm' },
                 { id: 'medium', label: 'Cân bằng' },
-                { id: 'high', label: 'Chất lượng cao' },
-              ] as const).map((tier) => (
-                <button
-                  key={tier.id}
-                  type="button"
-                  onClick={() => setQuality(tier.id)}
-                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg font-semibold border ${
-                    quality === tier.id
-                      ? 'bg-[#15294B] text-white border-[#15294B]'
-                      : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
-                  }`}
-                >
-                  {tier.label}
-                </button>
-              ))}
-            </div>
-            {hasAnimation && (
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-slate-700">Tốc độ:</span>
-                {[0.5, 1, 1.5, 2].map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    onClick={() => setSpeed(sp)}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-lg font-semibold border ${
-                      speed === sp
-                        ? 'bg-[#15294B] text-white border-[#15294B]'
-                        : 'bg-white text-slate-700 border-stone-200'
-                    }`}
-                  >
-                    {sp}x
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* RIGHT (~28%): Collapsible Pedagogical Information Panel */}
-      {sidebarOpen && (
-        <aside className="w-full lg:w-[365px] xl:w-[395px] shrink-0 border-t lg:border-t-0 lg:border-l border-stone-200 bg-[#FAF8F4] flex flex-col max-h-[760px]">
-          <div className="p-3.5 border-b border-stone-200 bg-white space-y-2.5">
-            <div className="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setInspectorTab('detail')}
-                className={`py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${
-                  inspectorTab === 'detail'
-                    ? 'bg-[#15294B] text-white shadow-xs'
-                    : 'text-slate-700 hover:text-[#15294B]'
-                }`}
+                { id: 'high', label: 'Chất lượng cao'}, ] as const).map((tier) => ( <button key={tier.id} type="button" onClick={() => setQuality(tier.id)} className={`min-h-[40px] px-3.5 py-1.5 rounded-lg font-semibold border ${
+quality === tier.id
+?'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'}`} > {tier.label} </button> ))} </div> {hasAnimation && ( <div className="flex items-center gap-1.5"> <span className="font-semibold text-slate-700">Tốc độ:</span> {[0.5, 1, 1.5, 2].map((sp) => ( <button key={sp} type="button" onClick={() => setSpeed(sp)} className={`min-h-[40px] px-3 py-1.5 rounded-lg font-semibold border ${
+speed === sp
+?'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-slate-700 border-stone-200'}`} > {sp}x </button> ))} </div> )} </div> )} </div> {/* RIGHT (~28%): Collapsible Pedagogical Information Panel */} {sidebarOpen && ( <aside className="w-full lg:w-[365px] xl:w-[395px] shrink-0 border-t lg:border-t-0 lg:border-l border-stone-200 bg-[#FAF8F4] flex flex-col max-h-[760px]"> <div className="p-3.5 border-b border-stone-200 bg-white space-y-2.5"> <div className="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-xl"> <button type="button" onClick={() => setInspectorTab('detail')} className={`py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${
+inspectorTab ==='detail'
+? 'bg-[#15294B] text-white shadow-xs'
+: 'text-slate-700 hover:text-[#15294B]'
+}`}
               >
                 <Info className="w-4 h-4" />
                 Khám phá
               </button>
               <button
                 type="button"
-                onClick={() => setInspectorTab('tasks')}
-                className={`py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${
-                  inspectorTab === 'tasks'
-                    ? 'bg-[#15294B] text-white shadow-xs'
-                    : 'text-slate-700 hover:text-[#15294B]'
-                }`}
+                onClick={() => setInspectorTab('tasks')} className={`py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${
+inspectorTab ==='tasks'
+? 'bg-[#15294B] text-white shadow-xs'
+: 'text-slate-700 hover:text-[#15294B]'
+}`}
               >
                 <CheckCircle2 className="w-4 h-4" />
                 Nhiệm vụ
               </button>
               <button
                 type="button"
-                onClick={() => setInspectorTab('quiz')}
-                className={`py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${
-                  inspectorTab === 'quiz'
-                    ? 'bg-[#15294B] text-white shadow-xs'
-                    : 'text-slate-700 hover:text-[#15294B]'
-                }`}
-              >
-                <HelpCircle className="w-4 h-4" />
-                Câu hỏi
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-slate-700 font-medium">
-                Tiến độ quan sát: <strong className="text-[#15294B]">{completedHotspots.length}/{sceneConfig.hotspots.length}</strong> điểm
-              </span>
-              <span className="font-bold text-[#A67C37]">{progressPct}%</span>
-            </div>
-            <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#B4883E] transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="p-4 flex-1 overflow-y-auto space-y-4">
-            {/* TAB 1: KHÁM PHÁ */}
-            {inspectorTab === 'detail' && (
-              <>
-                {/* Synchronized Stage Switcher */}
-                <div className="bg-white border border-stone-200 rounded-xl p-3.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-                    Tiến trình giai đoạn (Đồng bộ 2D & 3D)
-                  </p>
-                  <div className="space-y-1.5">
-                    {sceneConfig.stages.map((st, idx) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => handleStageChange(idx)}
-                        className={`w-full text-left p-2.5 rounded-lg border text-sm transition-colors ${
-                          idx === stageIndex
-                            ? 'bg-[#15294B] border-[#15294B] text-white shadow-xs'
-                            : 'bg-[#FAF8F4] border-stone-200 text-slate-800 hover:border-[#A67C37]'
-                        }`}
-                      >
-                        <div className="font-bold flex items-center justify-between gap-2">
-                          <span>
-                            {idx + 1}. {st.title}
-                          </span>
-                        </div>
-                        <p
-                          className={`text-xs mt-1 leading-relaxed ${
-                            idx === stageIndex ? 'text-stone-200' : 'text-slate-600'
-                          }`}
-                        >
-                          {st.description}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Color-Coded Historical Layers Panel (e.g. 5 Wings of Chiến dịch Hồ Chí Minh) */}
-                {stageLayers.primary.length > 0 && (
-                  <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
-                        Nhóm phân màu giai đoạn {stageIndex + 1} ({stageLayers.primary.length})
-                      </p>
-                      {highlightedLayerId && (
-                        <button
-                          type="button"
-                          onClick={() => setHighlightedLayerId(null)}
-                          className="text-xs font-semibold text-[#2A527A] hover:underline"
-                        >
-                          Bỏ nổi bật
-                        </button>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      {stageLayers.primary.map((layer) => {
-                        const visible = layerVisibility[layer.id] !== false;
-                        const isHi = highlightedLayerId === layer.id;
-                        return (
-                          <div
-                            key={layer.id}
-                            className={`rounded-xl border p-2.5 transition-all ${
-                              isHi
-                                ? 'border-[#15294B] bg-[#15294B]/5 shadow-xs'
-                                : 'border-stone-200 bg-[#FAF8F4]'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleSelectLayer(layer)}
-                                className="flex items-center gap-2 text-left flex-1 min-w-0"
-                              >
-                                <span
-                                  className="w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0 shadow-xs"
-                                  style={{ backgroundColor: layer.color }}
-                                >
-                                  {layer.number}
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="text-sm font-bold text-[#15294B] leading-snug">
-                                    {layer.name}
-                                  </p>
-                                  <p className="text-xs text-slate-600 mt-0.5">{layer.legend}</p>
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleLayer(layer.id)}
-                                className={`p-2 rounded-lg border shrink-0 ${
-                                  visible
-                                    ? 'bg-white border-stone-200 text-[#15294B]'
-                                    : 'bg-stone-200 border-stone-300 text-slate-500'
-                                }`}
-                                title={visible ? 'Ẩn nhóm này' : 'Hiện nhóm này'}
-                              >
-                                {visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                              </button>
-                            </div>
-                            {selectedLayer?.id === layer.id && (
-                              <div className="mt-2.5 pt-2.5 border-t border-stone-200/80 space-y-2 text-sm text-slate-700">
-                                <p className="leading-relaxed">{layer.description}</p>
-                                <div className="flex items-center justify-between gap-2 pt-1">
-                                  <span className="text-xs text-slate-500">{layer.sourceRef}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => AudioManager.speak(layer.narrationText)}
-                                    className="px-2.5 py-1 rounded-md bg-[#15294B] text-white text-xs font-semibold flex items-center gap-1 shrink-0"
-                                  >
-                                    <Volume2 className="w-3.5 h-3.5" />
-                                    Nghe
-                                  </button>
-                                </div>
-                                {layer.quiz && (
-                                  <div className="mt-2 p-2.5 rounded-lg bg-white border border-stone-200 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
-                                      Câu hỏi nhanh nhóm {layer.number}
-                                    </p>
-                                    <p className="text-sm font-semibold text-[#15294B]">
-                                      {layer.quiz.question}
-                                    </p>
-                                    <div className="space-y-1">
-                                      {layer.quiz.options.map((opt, oi) => (
-                                        <button
-                                          key={oi}
-                                          type="button"
-                                          onClick={() => setLayerQuizAnswer(oi)}
-                                          className={`w-full text-left px-2.5 py-1.5 rounded-md border text-xs font-medium ${
-                                            layerQuizAnswer === null
-                                              ? 'border-stone-200 hover:bg-[#FAF8F4]'
-                                              : oi === layer.quiz!.correctIndex
-                                              ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
-                                              : layerQuizAnswer === oi
-                                              ? 'border-rose-400 bg-rose-50 text-rose-900'
-                                              : 'border-stone-200 opacity-60'
-                                          }`}
-                                        >
-                                          {opt}
-                                        </button>
-                                      ))}
-                                    </div>
-                                    {layerQuizAnswer !== null && (
-                                      <p className="text-xs text-slate-700 bg-[#FAF8F4] p-2 rounded-md">
-                                        {layer.quiz.explanation}
-                                      </p>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {supportsPeriodToggle && (
-                  <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
-                      So sánh trạng thái lịch sử
-                    </p>
-                    <div className="grid grid-cols-1 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setPeriodMode('modern')}
-                        className={`text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${
-                          periodMode === 'modern'
-                            ? 'bg-[#15294B] text-white border-[#15294B]'
-                            : 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#B4883E]'
-                        }`}
+                onClick={() => setInspectorTab('quiz')} className={`py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${
+inspectorTab ==='quiz'
+? 'bg-[#15294B] text-white shadow-xs'
+: 'text-slate-700 hover:text-[#15294B]'}`} > <HelpCircle className="w-4 h-4" /> Câu hỏi </button> </div> <div className="flex items-center justify-between gap-2 text-sm"> <span className="text-slate-700 font-medium"> Tiến độ quan sát: <strong className="text-[#15294B]">{completedHotspots.length}/{sceneConfig.hotspots.length}</strong> điểm </span> <span className="font-bold text-[#A67C37]">{progressPct}%</span> </div> <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden"> <div className="h-full bg-[#B4883E] transition-all duration-300" style={{ width: `${progressPct}%` }} /> </div> </div> <div className="p-4 flex-1 overflow-y-auto space-y-4"> {/* TAB 1: KHÁM PHÁ */} {inspectorTab ==='detail'&& ( <> {/* Synchronized Stage Switcher */} <div className="bg-white border border-stone-200 rounded-xl p-3.5"> <p className="text-xs font-bold uppercase text-slate-600 mb-2"> Tiến trình giai đoạn (Đồng bộ 2D & 3D) </p> <div className="space-y-1.5"> {sceneConfig.stages.map((st, idx) => ( <button key={st.id} type="button" onClick={() => handleStageChange(idx)} className={`w-full text-left p-2.5 rounded-lg border text-sm transition-colors ${
+idx === stageIndex
+?'bg-[#15294B] border-[#15294B] text-white shadow-xs'
+: 'bg-[#FAF8F4] border-stone-200 text-slate-800 hover:border-[#A67C37]'}`} > <div className="font-bold flex items-center justify-between gap-2"> <span> {idx + 1}. {st.title} </span> </div> <p className={`text-xs mt-1 leading-relaxed ${
+idx === stageIndex ?'text-stone-200' : 'text-slate-600'}`} > {st.description} </p> </button> ))} </div> </div> {/* Color-Coded Historical Layers Panel (e.g. 5 Wings of Chiến dịch Hồ Chí Minh) */} {stageLayers.primary.length > 0 && ( <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2.5"> <div className="flex items-center justify-between"> <p className="text-xs font-bold uppercase text-[#A67C37]"> Nhóm phân màu giai đoạn {stageIndex + 1} ({stageLayers.primary.length}) </p> {highlightedLayerId && ( <button type="button" onClick={() => setHighlightedLayerId(null)} className="text-xs font-semibold text-[#2A527A] hover:underline" > Bỏ nổi bật </button> )} </div> <div className="space-y-2"> {stageLayers.primary.map((layer) => { const visible = layerVisibility[layer.id] !== false; const isHi = highlightedLayerId === layer.id; return ( <div key={layer.id} className={`rounded-xl border p-2.5 transition-all ${
+isHi
+?'border-[#15294B] bg-[#15294B]/5 shadow-xs'
+: 'border-stone-200 bg-[#FAF8F4]'}`} > <div className="flex items-center justify-between gap-2"> <button type="button" onClick={() => handleSelectLayer(layer)} className="flex items-center gap-2 text-left flex-1 min-w-0" > <span className="w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0 shadow-xs" style={{ backgroundColor: layer.color }} > {layer.number} </span> <div className="min-w-0"> <p className="text-sm font-bold text-[#15294B] leading-snug"> {layer.name} </p> <p className="text-xs text-slate-600 mt-0.5">{layer.legend}</p> </div> </button> <button type="button" onClick={() => handleToggleLayer(layer.id)} className={`p-2 rounded-lg border shrink-0 ${
+visible
+?'bg-white border-stone-200 text-[#15294B]'
+: 'bg-stone-200 border-stone-300 text-slate-500'
+}`}
+                                title={visible ? 'Ẩn nhóm này' : 'Hiện nhóm này'} > {visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />} </button> </div> {selectedLayer?.id === layer.id && ( <div className="mt-2.5 pt-2.5 border-t border-stone-200/80 space-y-2 text-sm text-slate-700"> <p className="leading-relaxed">{layer.description}</p> <div className="flex items-center justify-between gap-2 pt-1"> <span className="text-xs text-slate-500">{layer.sourceRef}</span> <button type="button" onClick={() => AudioManager.speak(layer.narrationText)} className="px-2.5 py-1 rounded-md bg-[#15294B] text-white text-xs font-semibold flex items-center gap-1 shrink-0" > <Volume2 className="w-3.5 h-3.5" /> Nghe </button> </div> {layer.quiz && ( <div className="mt-2 p-2.5 rounded-lg bg-white border border-stone-200 space-y-2"> <p className="text-xs font-bold uppercase text-[#A67C37]"> Câu hỏi nhanh nhóm {layer.number} </p> <p className="text-sm font-semibold text-[#15294B]"> {layer.quiz.question} </p> <div className="space-y-1"> {layer.quiz.options.map((opt, oi) => ( <button key={oi} type="button" onClick={() => setLayerQuizAnswer(oi)} className={`w-full text-left px-2.5 py-1.5 rounded-md border text-xs font-medium ${
+layerQuizAnswer === null
+?'border-stone-200 hover:bg-[#FAF8F4]'
+: oi === layer.quiz!.correctIndex
+? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+: layerQuizAnswer === oi
+? 'border-rose-400 bg-rose-50 text-rose-900'
+: 'border-stone-200 opacity-60'}`} > {opt} </button> ))} </div> {layerQuizAnswer !== null && ( <p className="text-xs text-slate-700 bg-[#FAF8F4] p-2 rounded-md"> {layer.quiz.explanation} </p> )} </div> )} </div> )} </div> ); })} </div> </div> )} {supportsPeriodToggle && ( <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2"> <p className="text-xs font-bold uppercase text-[#A67C37]"> So sánh trạng thái lịch sử </p> <div className="grid grid-cols-1 gap-1.5"> <button type="button" onClick={() => setPeriodMode('modern')} className={`text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+periodMode ==='modern'
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#B4883E]'
+}`}
                       >
                         1. {periodLabels.modern}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPeriodMode('ancient')}
-                        className={`text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${
-                          periodMode === 'ancient'
-                            ? 'bg-[#B4883E] text-white border-[#B4883E]'
-                            : 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#B4883E]'
-                        }`}
-                      >
-                        2. {periodLabels.ancient}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Active-Stage / Active-Zone Scoped Hotspot Selector (Unified "1. Tên đối tượng" format) */}
-                {(() => {
-                  const hasStageScoped = sceneConfig.hotspots.some((h) => h.stage === stageIndex);
-                  const scopedHotspots = hasStageScoped
-                    ? sceneConfig.hotspots.filter((h) => h.stage === undefined || h.stage === stageIndex)
-                    : sceneConfig.hotspots;
-                  return (
-                    <div>
-                      <p className="text-[14px] font-bold uppercase tracking-wide text-slate-600 mb-2">
-                        Điểm khám phá giai đoạn hiện tại ({scopedHotspots.length})
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {scopedHotspots.map((hs, idx) => {
-                          const done = completedHotspots.includes(hs.id);
-                          const active = hs.id === selectedHotspot?.id;
-                          return (
-                            <button
-                              key={hs.id}
-                              type="button"
-                              onClick={() => selectHotspot(hs)}
-                              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-[16px] font-bold border-2 transition-colors flex items-center gap-2 ${
-                                active
-                                  ? 'bg-[#15294B] text-white border-[#15294B]'
-                                  : 'bg-white text-[#15294B] border-[#15294B]/25 hover:border-[#15294B]'
-                              }`}
-                            >
-                              <span
-                                className={`w-6 h-6 rounded-full text-[13px] font-extrabold flex items-center justify-center shrink-0 ${
-                                  active
-                                    ? 'bg-[#E5C57B] text-[#15294B]'
-                                    : done
-                                      ? 'bg-emerald-600 text-white'
-                                      : 'bg-[#15294B] text-white'
-                                }`}
+                        onClick={() => setPeriodMode('ancient')} className={`text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+periodMode ==='ancient'
+? 'bg-[#B4883E] text-white border-[#B4883E]'
+: 'bg-[#FAF8F4] text-slate-700 border-stone-200 hover:border-[#B4883E]'}`} > 2. {periodLabels.ancient} </button> </div> </div> )} {/* Active-Stage / Active-Zone Scoped Hotspot Selector (Unified "1. Tên đối tượng" format) */} {(() => { const hasStageScoped = sceneConfig.hotspots.some((h) => h.stage === stageIndex); const scopedHotspots = hasStageScoped ? sceneConfig.hotspots.filter((h) => h.stage === undefined || h.stage === stageIndex) : sceneConfig.hotspots; return ( <div> <p className="text-[14px] font-bold uppercase text-slate-600 mb-2"> Điểm khám phá giai đoạn hiện tại ({scopedHotspots.length}) </p> <div className="flex flex-wrap gap-2"> {scopedHotspots.map((hs, idx) => { const done = completedHotspots.includes(hs.id); const active = hs.id === selectedHotspot?.id; return ( <button key={hs.id} type="button" onClick={() => selectHotspot(hs)} className={`min-h-[44px] px-3.5 py-2 rounded-xl text-[16px] font-bold border-2 transition-colors flex items-center gap-2 ${
+active
+?'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-[#15294B] border-[#15294B]/25 hover:border-[#15294B]'}`} > <span className={`w-6 h-6 rounded-full text-[13px] font-extrabold flex items-center justify-center shrink-0 ${
+active
+?'bg-[#E5C57B] text-[#15294B]'
+: done
+? 'bg-emerald-600 text-white'
+: 'bg-[#15294B] text-white'
+}`}
                               >
                                 {idx + 1}
                               </span>
                               <span>{hs.shortLabel.normalize('NFC')}</span>
                               {done && (
                                 <CheckCircle2
-                                  className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-300' : 'text-emerald-600'}`}
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {selectedHotspot && (
-                  <div className="bg-white border border-stone-200 rounded-xl p-4 space-y-3">
-                    <h4 className="text-[18px] font-bold text-[#15294B] leading-snug">
-                      {selectedHotspot.title}
-                    </h4>
-                    <p className="text-[16px] text-slate-700 leading-relaxed">
-                      {selectedHotspot.description}
-                    </p>
-                    <div className="pt-2.5 border-t border-stone-100">
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37] mb-1">
-                        Bối cảnh & Ghi chú sử học
-                      </p>
-                      <p className="text-[15px] text-slate-600 leading-relaxed">
-                        {selectedHotspot.historicalContext}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {sceneConfig.historicalDistinctionNote && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-950 leading-relaxed">
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1">
-                      Lưu ý chuẩn xác sử học
-                    </p>
-                    <p>{sceneConfig.historicalDistinctionNote}</p>
-                  </div>
-                )}
-
-                {/* Collapsible Source & Verification Classification Accordion */}
-                <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setSourceOpen((v) => !v)}
-                    className="w-full px-3.5 py-3 flex items-center justify-between text-sm font-semibold text-[#15294B] hover:bg-stone-50"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#A67C37]" />
-                      Nguồn tư liệu & Kiểm chứng
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform ${
-                        sourceOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  {sourceOpen && (
-                    <div className="px-3.5 pb-3.5 pt-2 border-t border-stone-100 space-y-2 text-sm text-slate-600">
-                      <p>
-                        <strong className="text-[#15294B]">Phân loại:</strong>{' '}
+                                  className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-300' : 'text-emerald-600'}`} aria-hidden="true" /> )} </button> ); })} </div> </div> ); })()} {selectedHotspot && ( <div className="bg-white border border-stone-200 rounded-xl p-4 space-y-3"> <h4 className="text-[18px] font-bold text-[#15294B] leading-snug"> {selectedHotspot.title} </h4> <p className="text-[16px] text-slate-700 leading-relaxed"> {selectedHotspot.description} </p> <div className="pt-2.5 border-t border-stone-100"> <p className="text-xs font-bold uppercase text-[#A67C37] mb-1"> Bối cảnh & Ghi chú sử học </p> <p className="text-[15px] text-slate-600 leading-relaxed"> {selectedHotspot.historicalContext} </p> </div> </div> )} {sceneConfig.historicalDistinctionNote && ( <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-950 leading-relaxed"> <p className="text-xs font-bold uppercase text-amber-800 mb-1"> Lưu ý chuẩn xác sử học </p> <p>{sceneConfig.historicalDistinctionNote}</p> </div> )} {/* Collapsible Source & Verification Classification Accordion */} <div className="bg-white border border-stone-200 rounded-xl overflow-hidden"> <button type="button" onClick={() => setSourceOpen((v) => !v)} className="w-full px-3.5 py-3 flex items-center justify-between text-sm font-semibold text-[#15294B] hover:bg-stone-50" > <span className="flex items-center gap-1.5"> <ShieldCheck className="w-4 h-4 text-[#A67C37]" /> Nguồn tư liệu & Kiểm chứng </span> <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${
+sourceOpen ?'rotate-180' : ''}`} /> </button> {sourceOpen && ( <div className="px-3.5 pb-3.5 pt-2 border-t border-stone-100 space-y-2 text-sm text-slate-600"> <p> <strong className="text-[#15294B]">Phân loại:</strong>{' '}
                         {sceneConfig.verificationStatus === 'verified'
                           ? 'Tư liệu xác thực'
-                          : 'Phục dựng minh họa sư phạm'}
-                      </p>
-                      <p className="leading-relaxed">{sceneConfig.verificationNote}</p>
-                      <p className="text-xs text-slate-500">
-                        <strong>Nguồn tham khảo:</strong> {sceneConfig.sourceRef}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
-            {/* TAB 2: NHIỆM VỤ HỌC TẬP */}
-            {inspectorTab === 'tasks' && (
-              <div className="space-y-3">
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Hoàn thành từng nhiệm vụ bằng cách chuyển giai đoạn hoặc nhấn trực tiếp vào các điểm khám phá trên mô hình 2D/3D.
-                </p>
-                {sceneConfig.tasks.map((task, idx) => {
-                  const done =
-                    completedTasks.includes(task.id) ||
-                    completedHotspots.includes(task.targetHotspotId);
-                  const targetHs = sceneConfig.hotspots.find((h) => h.id === task.targetHotspotId);
-                  return (
-                    <button
-                      key={task.id}
-                      type="button"
-                      onClick={() => targetHs && selectHotspot(targetHs)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
-                        done
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                          : 'bg-white border-stone-200 hover:border-[#A67C37] text-slate-800'
-                      }`}
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
-                          done ? 'bg-emerald-600 text-white' : 'bg-[#15294B]/10 text-[#15294B]'
-                        }`}
+                          : 'Phục dựng minh họa sư phạm'} </p> <p className="leading-relaxed">{sceneConfig.verificationNote}</p> <p className="text-xs text-slate-500"> <strong>Nguồn tham khảo:</strong> {sceneConfig.sourceRef} </p> </div> )} </div> </> )} {/* TAB 2: NHIỆM VỤ HỌC TẬP */} {inspectorTab ==='tasks'&& ( <div className="space-y-3"> <p className="text-sm text-slate-600 leading-relaxed"> Hoàn thành từng nhiệm vụ bằng cách chuyển giai đoạn hoặc nhấn trực tiếp vào các điểm khám phá trên mô hình 2D/3D. </p> {sceneConfig.tasks.map((task, idx) => { const done = completedTasks.includes(task.id) || completedHotspots.includes(task.targetHotspotId); const targetHs = sceneConfig.hotspots.find((h) => h.id === task.targetHotspotId); return ( <button key={task.id} type="button" onClick={() => targetHs && selectHotspot(targetHs)} className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
+done
+?'bg-emerald-50 border-emerald-200 text-emerald-950'
+: 'bg-white border-stone-200 hover:border-[#A67C37] text-slate-800'}`} > <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+done ?'bg-emerald-600 text-white' : 'bg-[#15294B]/10 text-[#15294B]'
+}`}
                       >
-                        {done ? '✓' : idx + 1}
-                      </span>
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold leading-snug">{task.description}</p>
-                        <p className="text-xs text-slate-500">
-                          {done ? 'Đã hoàn thành' : 'Nhấn để di chuyển tới điểm khám phá →'}
+                        {done ? '✓': idx + 1} </span> <div className="space-y-1"> <p className="text-sm font-semibold leading-snug">{task.description}</p> <p className="text-xs text-slate-500"> {done ?'Đã hoàn thành' : 'Nhấn để di chuyển tới điểm khám phá →'}
                         </p>
                       </div>
                     </button>
@@ -1594,51 +824,14 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
             )}
 
             {/* TAB 3: CÂU HỎI KIỂM TRA NHANH */}
-            {inspectorTab === 'quiz' && (
-              <div className="space-y-4">
-                {allQuizzes.length === 0 ? (
-                  <div className="bg-white border border-stone-200 rounded-xl p-4 text-sm text-slate-600">
-                    Hãy chuyển sang tab <strong>Khám phá</strong> hoặc mở <strong>Bài học SGK</strong> để luyện tập câu hỏi trắc nghiệm và Đúng/Sai của chủ đề này.
-                  </div>
-                ) : (
-                  allQuizzes.map((item, qIdx) => {
-                    const isPrimary = qIdx === 0;
-                    const answer = isPrimary ? quizAnswer : layerQuizAnswer;
-                    const setAns = isPrimary ? setQuizAnswer : setLayerQuizAnswer;
-                    return (
-                      <div
-                        key={item.id}
-                        className="bg-white border border-stone-200 rounded-xl p-4 space-y-3"
-                      >
-                        <p className="text-xs font-bold uppercase tracking-wider text-[#A67C37]">
-                          Câu hỏi kiểm chứng – {item.label}
-                        </p>
-                        <h4 className="text-[15px] font-bold text-[#15294B] leading-snug">
-                          {item.quiz.question}
-                        </h4>
-                        <div className="space-y-2">
-                          {item.quiz.options.map((opt, oi) => (
-                            <button
-                              key={oi}
-                              type="button"
-                              onClick={() => setAns(oi)}
-                              className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-sm font-medium transition-colors ${
-                                answer === null
-                                  ? 'border-stone-200 hover:bg-[#FAF8F4]'
-                                  : oi === item.quiz.correctIndex
-                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold'
-                                  : answer === oi
-                                  ? 'border-rose-400 bg-rose-50 text-rose-900'
-                                  : 'border-stone-200 opacity-60'
-                              }`}
-                            >
-                              {String.fromCharCode(65 + oi)}. {opt}
-                            </button>
-                          ))}
-                        </div>
-                        {answer !== null && (
-                          <div className="p-3 rounded-lg bg-[#FAF8F4] border border-stone-200 text-sm text-slate-700 leading-relaxed">
-                            <strong className="text-[#15294B]">Giải thích:</strong>{' '}
+            {inspectorTab === 'quiz'&& ( <div className="space-y-4"> {allQuizzes.length === 0 ? ( <div className="bg-white border border-stone-200 rounded-xl p-4 text-sm text-slate-600"> Hãy chuyển sang tab <strong>Khám phá</strong> hoặc mở <strong>Bài học SGK</strong> để luyện tập câu hỏi trắc nghiệm và Đúng/Sai của chủ đề này. </div> ) : ( allQuizzes.map((item, qIdx) => { const isPrimary = qIdx === 0; const answer = isPrimary ? quizAnswer : layerQuizAnswer; const setAns = isPrimary ? setQuizAnswer : setLayerQuizAnswer; return ( <div key={item.id} className="bg-white border border-stone-200 rounded-xl p-4 space-y-3" > <p className="text-xs font-bold uppercase text-[#A67C37]"> Câu hỏi kiểm chứng – {item.label} </p> <h4 className="text-[15px] font-bold text-[#15294B] leading-snug"> {item.quiz.question} </h4> <div className="space-y-2"> {item.quiz.options.map((opt, oi) => ( <button key={oi} type="button" onClick={() => setAns(oi)} className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-sm font-medium transition-colors ${
+answer === null
+?'border-stone-200 hover:bg-[#FAF8F4]'
+: oi === item.quiz.correctIndex
+? 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold'
+: answer === oi
+? 'border-rose-400 bg-rose-50 text-rose-900'
+: 'border-stone-200 opacity-60'}`} > {String.fromCharCode(65 + oi)}. {opt} </button> ))} </div> {answer !== null && ( <div className="p-3 rounded-lg bg-[#FAF8F4] border border-stone-200 text-sm text-slate-700 leading-relaxed"> <strong className="text-[#15294B]">Giải thích:</strong>{' '}
                             {item.quiz.explanation}
                           </div>
                         )}

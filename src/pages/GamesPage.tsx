@@ -109,7 +109,7 @@ function GameStageLoader() {
       <div className="w-12 h-12 rounded-2xl bg-[#142644] text-[#E8CB91] flex items-center justify-center mx-auto">
         <Compass className="w-6 h-6 animate-spin" />
       </div>
-      <p className="font-serif text-xl font-bold text-[#142644]">Đang khởi tạo không gian trò chơi lịch sử...</p>
+      <p className="text-xl font-bold text-[#142644]">Đang khởi tạo không gian trò chơi lịch sử...</p>
       <p className="text-sm text-slate-600">Đang nạp tư liệu, đồ họa tương tác và học liệu SGK GDPT 2018.</p>
     </div>
   );
@@ -342,7 +342,7 @@ export function GamesPage() {
             <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-[#E8CB91]">
               Không gian Gamification Lịch sử THPT · Chương trình GDPT 2018
             </p>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-bold leading-tight">
               20 Trò chơi Lịch sử Tương tác
             </h1>
             <p className="text-base text-slate-200 leading-relaxed max-w-2xl">
@@ -391,15 +391,15 @@ export function GamesPage() {
                 type="button"
                 onClick={() => setPlayMode(m.id)}
                 className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-                  active
-                    ? 'bg-[#F8F6F0] text-[#142644] border-[#E8CB91] shadow-sm'
-                    : 'bg-white/5 hover:bg-white/10 text-white border-white/15'
-                }`}
+active
+? 'bg-[#F8F6F0] text-[#142644] border-[#E8CB91] shadow-sm'
+: 'bg-white/5 hover:bg-white/10 text-white border-white/15'
+}`}
               >
                 <div
                   className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                    active ? 'bg-[#142644] text-[#E8CB91]' : 'bg-white/10 text-[#E8CB91]'
-                  }`}
+active ? 'bg-[#142644] text-[#E8CB91]' : 'bg-white/10 text-[#E8CB91]'
+}`}
                 >
                   <Icon className="w-5 h-5" />
                 </div>
@@ -427,7 +427,7 @@ export function GamesPage() {
               <Trophy className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-serif text-lg font-bold text-[#142644]">
+              <h2 className="text-lg font-bold text-[#142644]">
                 Bộ sưu tập 7 Huy hiệu Sử học ({unlockedBadges.length}/{GAME_BADGES.length} đã mở khóa)
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
@@ -450,17 +450,17 @@ export function GamesPage() {
                 <div
                   key={badge.id}
                   className={`p-4 rounded-xl border flex items-start gap-3 ${
-                    isUnlocked
-                      ? 'bg-white border-[#B28A43] shadow-xs'
-                      : 'bg-stone-50/70 border-stone-200 opacity-75'
-                  }`}
+isUnlocked
+? 'bg-white border-[#B28A43] shadow-xs'
+: 'bg-stone-50/70 border-stone-200 opacity-75'
+}`}
                 >
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      isUnlocked
-                        ? 'bg-[#142644] text-[#E8CB91]'
-                        : 'bg-stone-200 text-slate-400'
-                    }`}
+isUnlocked
+? 'bg-[#142644] text-[#E8CB91]'
+: 'bg-stone-200 text-slate-400'
+}`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
@@ -501,10 +501,10 @@ export function GamesPage() {
                 type="button"
                 onClick={() => setGradeFilter(gr)}
                 className={`min-h-[44px] px-3.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                  gradeFilter === gr
-                    ? 'bg-[#142644] text-white border-[#142644]'
-                    : 'bg-white text-slate-700 border-stone-200 hover:border-[#B28A43]'
-                }`}
+gradeFilter === gr
+? 'bg-[#142644] text-white border-[#142644]'
+: 'bg-white text-slate-700 border-stone-200 hover:border-[#B28A43]'
+}`}
               >
                 {gr === 'all' ? 'Cả 3 khối' : `Lớp ${gr}`}
               </button>
@@ -561,10 +561,10 @@ export function GamesPage() {
                 type="button"
                 onClick={() => setCatFilter(cat.id)}
                 className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                  catFilter === cat.id
-                    ? 'bg-[#B28A43] text-white border-[#B28A43]'
-                    : 'bg-[#F8F6F0] text-[#142644] border-stone-200 hover:border-[#B28A43]'
-                }`}
+catFilter === cat.id
+? 'bg-[#B28A43] text-white border-[#B28A43]'
+: 'bg-[#F8F6F0] text-[#142644] border-stone-200 hover:border-[#B28A43]'
+}`}
               >
                 {cat.label}
               </button>
@@ -605,7 +605,7 @@ export function GamesPage() {
         </section>
       ) : (
         <div className="bg-white border border-stone-200 rounded-2xl p-10 text-center space-y-3">
-          <p className="font-serif text-xl font-bold text-[#142644]">
+          <p className="text-xl font-bold text-[#142644]">
             Không tìm thấy trò chơi phù hợp với bộ lọc hiện tại
           </p>
           <p className="text-sm text-slate-600">
@@ -629,7 +629,7 @@ export function GamesPage() {
           className="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8F6F0]/70 transition-colors cursor-pointer"
         >
           <div className="text-left">
-            <h2 className="font-serif text-lg font-bold text-[#142644]">
+            <h2 className="text-lg font-bold text-[#142644]">
               Bảng kiểm kê & Nghiệm thu chi tiết 20/20 trò chơi lịch sử
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">

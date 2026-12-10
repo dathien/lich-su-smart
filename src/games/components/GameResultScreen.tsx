@@ -53,15 +53,15 @@ export function GameResultScreen({
             <div
               key={s}
               className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-transform ${
-                s <= stars
-                  ? 'bg-[#B28A43]/25 border-[#E8CB91] scale-105'
-                  : 'bg-white/5 border-white/20 opacity-50'
-              }`}
+s <= stars
+? 'bg-[#B28A43]/25 border-[#E8CB91] scale-105'
+: 'bg-white/5 border-white/20 opacity-50'
+}`}
             >
               <Star
                 className={`w-7 h-7 ${
-                  s <= stars ? 'text-[#E8CB91] fill-[#E8CB91]' : 'text-slate-400'
-                }`}
+s <= stars ? 'text-[#E8CB91] fill-[#E8CB91]' : 'text-slate-400'
+}`}
               />
             </div>
           ))}
@@ -71,7 +71,7 @@ export function GameResultScreen({
           <p className="text-sm font-semibold text-[#E8CB91]">
             Kết quả hoàn thành · Trò chơi #{game.number}
           </p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold mt-1">{game.title}</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold mt-1">{game.title}</h2>
         </div>
 
         {/* 4 Key KPI Metrics */}
@@ -142,7 +142,7 @@ export function GameResultScreen({
         {/* Itemized Review */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-xl font-bold text-[#142644]">
+            <h3 className="text-xl font-bold text-[#142644]">
               Tổng kết & Giải thích kiến thức ({rightItems.length} đúng · {wrongItems.length} cần ôn lại)
             </h3>
             <span className="text-sm text-slate-600">
@@ -155,8 +155,8 @@ export function GameResultScreen({
               <div
                 key={`${item.id}-${idx}`}
                 className={`p-4 rounded-xl border bg-white space-y-1.5 ${
-                  item.isCorrect ? 'border-[#22C55E]/45' : 'border-[#EF4444]/45'
-                }`}
+item.isCorrect ? 'border-[#22C55E]/45' : 'border-[#EF4444]/45'
+}`}
               >
                 <div className="flex items-start gap-2.5">
                   {item.isCorrect ? (

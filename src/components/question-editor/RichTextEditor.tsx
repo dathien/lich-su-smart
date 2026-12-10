@@ -35,6 +35,7 @@ import {
   X,
 } from 'lucide-react';
 import { isSafeLinkUrl, isSafeMediaUrl, sanitizeRichHtml, stripHtmlToPlainText } from '../../questions/htmlSanitizer';
+import { normalizeVietnameseText } from '../../utils/vietnameseText';
 import imgDongSon from '../../assets/images/museum_dong_son_drum_1795784435163.jpg';
 import imgThangLong from '../../assets/images/hero_thang_long_1795784431159.jpg';
 import imgMaritime from '../../assets/images/atlas_maritime_heritage_1795784435313.jpg';
@@ -116,14 +117,14 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         'data-placeholder': placeholder,
       },
       transformPastedHTML(html) {
-        // Strip messy MS Word mso-* classes/tags safely via DOMPurify
-        return sanitizeRichHtml(html);
+        // Strip messy MS Word mso-* classes/tags safely via DOMPurify and normalize Unicode NFC
+        return normalizeVietnameseText(sanitizeRichHtml(html));
       },
     },
     onUpdate({ editor: ed }) {
       isInternalUpdate.current = true;
-      const cleanHtml = sanitizeRichHtml(ed.getHTML());
-      const plain = stripHtmlToPlainText(cleanHtml);
+      const cleanHtml = normalizeVietnameseText(sanitizeRichHtml(ed.getHTML()));
+      const plain = normalizeVietnameseText(stripHtmlToPlainText(cleanHtml));
       onChange(cleanHtml, plain);
     },
   });
@@ -210,11 +211,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800"
               defaultValue=""
             >
-              <option value="">Phông mặc định</option>
-              <option value="Times New Roman, serif">Times New Roman</option>
-              <option value="'Be Vietnam Pro', sans-serif">Be Vietnam Pro</option>
-              <option value="Georgia, serif">Georgia</option>
+              <option value="">Phông mặc định (Be Vietnam Pro)</option>
+              <option value='"Be Vietnam Pro", Arial, sans-serif'>Be Vietnam Pro</option>
               <option value="Arial, sans-serif">Arial</option>
+              <option value="Times New Roman, serif">Times New Roman (Xuất Word)</option>
             </select>
 
             <select
@@ -374,7 +374,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               }}
               className={btnClass(showSymbols)}
             >
-              <span className="font-serif font-semibold text-sm">Ω</span>
+              <span className="font-semibold text-sm">Ω</span>
             </button>
           </>
         )}

@@ -386,7 +386,7 @@ export function QuestionBankPage() {
       {/* §2 & §3: Clean Page Title + 3 Primary Action Buttons */}
       <header className="bg-white rounded-2xl border border-stone-200/90 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-1.5">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] tracking-tight leading-tight">
+          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
             NGÂN HÀNG CÂU HỎI LỊCH SỬ
           </h1>
           <p className="text-base text-slate-600">
@@ -491,10 +491,10 @@ export function QuestionBankPage() {
               type="button"
               onClick={() => selectGradeCard(card.key)}
               className={`text-left rounded-2xl border p-5 transition-colors min-h-[96px] cursor-pointer ${
-                isSelected
-                  ? 'bg-[#15294B] border-[#15294B] text-white'
-                  : 'bg-white border-stone-200/90 text-[#15294B] hover:border-[#B4883E]'
-              }`}
+isSelected
+? 'bg-[#15294B] border-[#15294B] text-white'
+: 'bg-white border-stone-200/90 text-[#15294B] hover:border-[#B4883E]'
+}`}
             >
               <div className={`text-[15px] font-medium ${isSelected ? 'text-slate-200' : 'text-slate-600'}`}>
                 {card.label}
@@ -542,10 +542,10 @@ export function QuestionBankPage() {
                 type="button"
                 onClick={() => setActiveTab(t.id)}
                 className={`min-h-[44px] px-5 rounded-xl text-base font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#15294B] text-white'
-                    : 'bg-white text-[#15294B] border border-stone-200 hover:bg-[#FAF8F4]'
-                }`}
+active
+? 'bg-[#15294B] text-white'
+: 'bg-white text-[#15294B] border border-stone-200 hover:bg-[#FAF8F4]'
+}`}
               >
                 {t.label}
               </button>
@@ -721,8 +721,8 @@ export function QuestionBankPage() {
                     {q.options && q.options.length > 0 && (
                       <div
                         className={`grid gap-3 ${
-                          singleCol ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
-                        }`}
+singleCol ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
+}`}
                       >
                         {q.options.map((o) => {
                           const highlightCorrect = showAns && o.key === q.correctOption;
@@ -730,10 +730,10 @@ export function QuestionBankPage() {
                             <div
                               key={o.id || o.key}
                               className={`rounded-xl border px-4 py-3 text-[16px] sm:text-[17px] leading-relaxed flex items-start gap-2.5 transition-colors ${
-                                highlightCorrect
-                                  ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-semibold'
-                                  : 'bg-[#FAF8F4]/50 border-stone-200/80 text-slate-800'
-                              }`}
+highlightCorrect
+? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-semibold'
+: 'bg-[#FAF8F4]/50 border-stone-200/80 text-slate-800'
+}`}
                             >
                               <span className="font-bold text-[#15294B] shrink-0">{o.key}.</span>
                               <SafeRichHtml html={o.html} fallbackText={o.text} className="flex-1 min-w-0" />
@@ -757,8 +757,8 @@ export function QuestionBankPage() {
                             {showAns && (
                               <span
                                 className={`text-[15px] font-bold shrink-0 ${
-                                  st.isTrue ? 'text-emerald-700' : 'text-red-700'
-                                }`}
+st.isTrue ? 'text-emerald-700' : 'text-red-700'
+}`}
                               >
                                 {st.isTrue ? 'Đúng' : 'Sai'}
                               </span>
@@ -1212,17 +1212,17 @@ export function QuestionBankPage() {
             {previewQuestion.options && (
               <div
                 className={`grid gap-3 ${
-                  shouldUseSingleColumnOptions(previewQuestion.options) ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
-                }`}
+shouldUseSingleColumnOptions(previewQuestion.options) ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
+}`}
               >
                 {previewQuestion.options.map((o) => (
                   <div
                     key={o.id || o.key}
                     className={`rounded-xl border px-4 py-3 text-[17px] ${
-                      o.key === previewQuestion.correctOption
-                        ? 'bg-emerald-50 border-emerald-400 font-semibold text-emerald-950'
-                        : 'bg-[#FAF8F4]/60 border-stone-200'
-                    }`}
+o.key === previewQuestion.correctOption
+? 'bg-emerald-50 border-emerald-400 font-semibold text-emerald-950'
+: 'bg-[#FAF8F4]/60 border-stone-200'
+}`}
                   >
                     <strong>{o.key}.</strong> <SafeRichHtml html={o.html} fallbackText={o.text} className="inline" />
                   </div>

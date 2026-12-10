@@ -35,10 +35,10 @@ export function CharactersPage() {
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Thư viện Nhân vật Lịch sử xác thực
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Nhân vật Lịch sử Việt Nam & Thế giới
           </h1>
           <p className="text-[15px] text-slate-600 mt-1">
@@ -50,10 +50,10 @@ export function CharactersPage() {
           type="button"
           onClick={() => setCompareMode((v) => !v)}
           className={`px-4 py-2.5 rounded-xl text-sm font-semibold border flex items-center gap-2 self-start lg:self-center ${
-            compareMode
-              ? 'bg-[#15294B] text-white border-[#15294B]'
-              : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-          }`}
+compareMode
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
         >
           <Columns2 className="w-4 h-4" />
           {compareMode ? 'Quay lại xem chi tiết' : 'So sánh 2 nhân vật'}
@@ -69,8 +69,8 @@ export function CharactersPage() {
               type="button"
               onClick={() => setScope(s)}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-                scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
-              }`}
+scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
+}`}
             >
               {s === 'all' ? 'Tất cả' : s === 'vietnam' ? 'Việt Nam' : 'Thế giới'}
             </button>
@@ -81,8 +81,8 @@ export function CharactersPage() {
               type="button"
               onClick={() => setGrade(g)}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-                grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
-              }`}
+grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
+}`}
             >
               {g === 'all' ? 'Cả 3 khối' : `Lớp ${g}`}
             </button>
@@ -105,7 +105,7 @@ export function CharactersPage() {
         <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Nhân vật 1</label>
+              <label className="text-xs font-bold uppercase text-slate-500">Nhân vật 1</label>
               <select
                 value={active.id}
                 onChange={(e) => setSelectedId(e.target.value)}
@@ -119,7 +119,7 @@ export function CharactersPage() {
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Nhân vật 2</label>
+              <label className="text-xs font-bold uppercase text-slate-500">Nhân vật 2</label>
               <select
                 value={compared.id}
                 onChange={(e) => setCompareId(e.target.value)}
@@ -188,15 +188,15 @@ export function CharactersPage() {
                   setQuizAnswer(null);
                 }}
                 className={`w-full text-left p-4 rounded-xl border transition-all flex items-center gap-3.5 ${
-                  c.id === active.id
-                    ? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
-                    : 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
-                }`}
+c.id === active.id
+? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
+: 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
+}`}
               >
                 <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center font-serif font-bold text-base shrink-0 ${
-                    c.id === active.id ? 'bg-[#C49A4C] text-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border border-stone-200'
-                  }`}
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base shrink-0 ${
+c.id === active.id ? 'bg-[#C49A4C] text-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border border-stone-200'
+}`}
                 >
                   {c.name.split(' ').slice(-1)[0]?.slice(0, 2).toUpperCase()}
                 </div>
@@ -216,10 +216,10 @@ export function CharactersPage() {
           <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-6 space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-100 pb-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+                <p className="text-xs font-semibold uppercase text-[#A67C37]">
                   {active.period} · {active.years} · {active.scope === 'vietnam' ? 'Lịch sử Việt Nam' : 'Lịch sử Thế giới'}
                 </p>
-                <h2 className="font-serif text-3xl font-bold text-[#15294B] mt-1">{active.name}</h2>
+                <h2 className="text-3xl font-bold text-[#15294B] mt-1">{active.name}</h2>
                 <p className="text-[15px] font-medium text-slate-600 mt-0.5">{active.role}</p>
               </div>
               <button
@@ -264,7 +264,7 @@ export function CharactersPage() {
 
             {/* Character Quiz */}
             <div className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#15294B] flex items-center gap-1.5">
+              <p className="text-xs font-bold uppercase text-[#15294B] flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-[#A67C37]" />
                 Câu hỏi nhanh về nhân vật
               </p>

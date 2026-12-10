@@ -24,12 +24,12 @@ function EditableBranch({
           type="button"
           onClick={() => setOpen((v) => !v)}
           className={`text-left px-4 py-2.5 rounded-xl border transition-colors ${
-            depth === 0
-              ? 'bg-[#15294B] text-white border-[#15294B] font-bold text-base'
-              : depth === 1
-                ? 'bg-[#FAF8F4] text-[#15294B] border-[#C49A4C] font-semibold text-[15px]'
-                : 'bg-white text-slate-800 border-stone-200 text-sm'
-          }`}
+depth === 0
+? 'bg-[#15294B] text-white border-[#15294B] font-bold text-base'
+: depth === 1
+? 'bg-[#FAF8F4] text-[#15294B] border-[#C49A4C] font-semibold text-[15px]'
+: 'bg-white text-slate-800 border-stone-200 text-sm'
+}`}
         >
           {node.label}
           {node.note && <span className="block text-xs opacity-80 mt-0.5">{node.note}</span>}
@@ -167,10 +167,10 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Hệ thống hóa kiến thức & Ghi nhớ lặp lại cách quãng (SRS)
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Sơ đồ tư duy & Flashcard Lịch sử
           </h1>
         </div>
@@ -179,8 +179,8 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
             type="button"
             onClick={() => setTab('mindmap')}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              tab === 'mindmap' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+tab === 'mindmap' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             <Network className="w-4 h-4" />
             Sơ đồ tư duy
@@ -189,8 +189,8 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
             type="button"
             onClick={() => setTab('flashcards')}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-              tab === 'flashcards' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-            }`}
+tab === 'flashcards' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+}`}
           >
             <Layers className="w-4 h-4" />
             Flashcard SRS ({allCards.length} thẻ)
@@ -210,8 +210,8 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
               setFlipped(false);
             }}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border ${
-              grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
-            }`}
+grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
+}`}
           >
             Khối lớp {g}
           </button>
@@ -227,8 +227,8 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
                 type="button"
                 onClick={() => setLessonId(l.id)}
                 className={`w-full text-left p-4 transition-colors ${
-                  l.id === activeLesson.id ? 'bg-[#15294B]/8 font-bold text-[#15294B]' : 'hover:bg-[#FAF8F4] text-slate-700'
-                }`}
+l.id === activeLesson.id ? 'bg-[#15294B]/8 font-bold text-[#15294B]' : 'hover:bg-[#FAF8F4] text-slate-700'
+}`}
               >
                 <p className="text-xs text-[#A67C37] font-semibold">
                   {l.isTopicSpecial ? `Chuyên đề ${l.lessonNumber}` : `Bài ${l.lessonNumber}`}
@@ -277,18 +277,18 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
             <div
               onClick={() => setFlipped((f) => !f)}
               className={`cursor-pointer rounded-2xl border p-8 min-h-[260px] flex flex-col justify-between transition-all shadow-sm ${
-                flipped
-                  ? 'bg-[#15294B] text-white border-[#15294B]'
-                  : 'bg-white text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-              }`}
+flipped
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
             >
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider opacity-75">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase opacity-75">
                 <span>{flipped ? 'Mặt sau · Đáp án & Giải thích' : 'Mặt trước · Câu hỏi / Khái niệm'}</span>
                 <span className="flex items-center gap-1">
                   <RotateCw className="w-3.5 h-3.5" /> Nhấn để lật
                 </span>
               </div>
-              <p className="font-serif text-xl sm:text-2xl font-bold leading-snug my-6">
+              <p className="text-xl sm:text-2xl font-bold leading-snug my-6">
                 {flipped ? currentCard.back : currentCard.front}
               </p>
               <p className="text-xs opacity-75">Nguồn: {currentCard.sourceRef}</p>

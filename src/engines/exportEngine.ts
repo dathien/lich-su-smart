@@ -27,6 +27,7 @@ import type {
 } from '../types/history';
 import { MatrixEngine, SpecificationEngine } from './assessmentEngines';
 import { sanitizeRichHtml, stripHtmlToPlainText } from '../questions/htmlSanitizer';
+import { APP_FONT_FAMILY, normalizeVietnameseText, waitForAppFonts } from '../utils/vietnameseText';
 
 const DEFAULT_FONT = 'Times New Roman';
 
@@ -818,7 +819,10 @@ async function buildMatrixExcelBuffer(matrix: ExamMatrix, exam?: ExamDocument) {
 }
 
 // ==================== VIETNAMESE-SAFE PDF RENDERER (CANVAS -> JSPDF A4) ====================
-function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[], fileName: string) {
+async function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[], fileName: string) {
+  await waitForAppFonts();
+  const safeTitle = normalizeVietnameseText(title);
+  const safeSubtitle = normalizeVietnameseText(subtitle);
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidthPx = 1240;
   const pageHeightPx = 1754;
@@ -828,7 +832,7 @@ function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[
   const lineHeight = 36;
 
   const wrapText = (ctx: CanvasRenderingContext2D, text: string): string[] => {
-    const words = text.split(/\s+/);
+    const words = normalizeVietnameseText(text).split(/\s+/);
     const out: string[] = [];
     let current = '';
     for (const w of words) {
@@ -860,12 +864,12 @@ function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[
 
   const drawHeader = () => {
     ctx.fillStyle = '#15294B';
-    ctx.font = 'bold 34px "Be Vietnam Pro", Arial, sans-serif';
-    ctx.fillText(title, marginX, y);
+    ctx.font = `700 34px ${APP_FONT_FAMILY}`;
+    ctx.fillText(safeTitle, marginX, y);
     y += 44;
     ctx.fillStyle = '#475569';
-    ctx.font = '22px "Be Vietnam Pro", Arial, sans-serif';
-    ctx.fillText(subtitle, marginX, y);
+    ctx.font = `400 22px ${APP_FONT_FAMILY}`;
+    ctx.fillText(safeSubtitle, marginX, y);
     y += 26;
     ctx.strokeStyle = '#C49A4C';
     ctx.lineWidth = 3;
@@ -878,7 +882,7 @@ function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[
 
   const flushPage = () => {
     ctx.fillStyle = '#64748B';
-    ctx.font = '18px "Be Vietnam Pro", Arial, sans-serif';
+    ctx.font = `400 18px ${APP_FONT_FAMILY}`;
     ctx.fillText(`HISTORY SMART 3D – Trang ${pageIndex + 1}`, marginX, pageHeightPx - 44);
     const imgData = canvas.toDataURL('image/jpeg', 0.92);
     if (pageIndex > 0) pdf.addPage();
@@ -890,11 +894,11 @@ function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[
 
   for (const rawLine of lines) {
     const isHeading = rawLine.startsWith('##');
-    const clean = isHeading ? rawLine.replace(/^##\s*/, '') : rawLine;
+    const clean = normalizeVietnameseText(isHeading ? rawLine.replace(/^##\s*/, '') : rawLine);
     ctx.fillStyle = isHeading ? '#15294B' : '#1E293B';
     ctx.font = isHeading
-      ? 'bold 25px "Be Vietnam Pro", Arial, sans-serif'
-      : '22px "Be Vietnam Pro", Arial, sans-serif';
+      ? `700 25px ${APP_FONT_FAMILY}`
+      : `400 22px ${APP_FONT_FAMILY}`;
 
     const wrapped = wrapText(ctx, clean);
     for (const wLine of wrapped) {
@@ -904,8 +908,8 @@ function renderVietnameseTextPdf(title: string, subtitle: string, lines: string[
         y = marginY;
         ctx.fillStyle = isHeading ? '#15294B' : '#1E293B';
         ctx.font = isHeading
-          ? 'bold 25px "Be Vietnam Pro", Arial, sans-serif'
-          : '22px "Be Vietnam Pro", Arial, sans-serif';
+          ? `700 25px ${APP_FONT_FAMILY}`
+          : `400 22px ${APP_FONT_FAMILY}`;
       }
       ctx.fillText(wLine, marginX, y);
       y += lineHeight;
@@ -996,7 +1000,7 @@ export const ExportEngine = {
       });
     }
 
-    renderVietnameseTextPdf(
+    void renderVietnameseTextPdf(
       exam.title,
       `${exam.schoolName} • Lớp ${exam.grade} • Thời gian: ${exam.durationMinutes} phút • Mã đề: ${exam.examCode}`,
       lines,

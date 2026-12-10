@@ -416,10 +416,10 @@ export function ConnectionPastGame({
         {statusMsg && (
           <div
             className={`px-4 py-3 rounded-xl border text-base font-semibold flex items-center gap-2 ${
-              wrongFlash
-                ? 'bg-red-50 border-[#EF4444] text-red-900'
-                : 'bg-emerald-50 border-[#22C55E] text-emerald-900'
-            }`}
+wrongFlash
+? 'bg-red-50 border-[#EF4444] text-red-900'
+: 'bg-emerald-50 border-[#22C55E] text-emerald-900'
+}`}
           >
             {wrongFlash ? (
               <XCircle className="w-5 h-5 text-[#EF4444] shrink-0" />
@@ -508,16 +508,16 @@ export function ConnectionPastGame({
                   <div
                     key={item.id}
                     className={`relative flex items-center gap-3 rounded-2xl border-2 p-3.5 transition-all ${
-                      isMatched
-                        ? 'bg-emerald-50/90 border-[#22C55E] text-emerald-950'
-                        : isWrong
-                          ? 'bg-red-50 border-[#EF4444] hs-shake'
-                          : isSelected
-                            ? 'bg-[#142644] border-[#B28A43] text-white shadow-md'
-                            : isHint
-                              ? 'bg-[#E8CB91]/25 border-[#B28A43] text-[#142644]'
-                              : 'bg-white border-stone-200 hover:border-[#B28A43] text-[#142644]'
-                    }`}
+isMatched
+? 'bg-emerald-50/90 border-[#22C55E] text-emerald-950'
+: isWrong
+? 'bg-red-50 border-[#EF4444] hs-shake'
+: isSelected
+? 'bg-[#142644] border-[#B28A43] text-white shadow-md'
+: isHint
+? 'bg-[#E8CB91]/25 border-[#B28A43] text-[#142644]'
+: 'bg-white border-stone-200 hover:border-[#B28A43] text-[#142644]'
+}`}
                   >
                     <button
                       type="button"
@@ -537,10 +537,10 @@ export function ConnectionPastGame({
                       ) : (
                         <div
                           className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${
-                            isSelected
-                              ? 'bg-[#B28A43] border-[#E8CB91] text-[#142644]'
-                              : 'bg-[#F8F6F0] border-[#B28A43]/40 text-[#795C3A]'
-                          }`}
+isSelected
+? 'bg-[#B28A43] border-[#E8CB91] text-[#142644]'
+: 'bg-[#F8F6F0] border-[#B28A43]/40 text-[#795C3A]'
+}`}
                         >
                           <UserCheck className="w-6 h-6" />
                         </div>
@@ -548,15 +548,15 @@ export function ConnectionPastGame({
                       <div className="min-w-0">
                         <p
                           className={`font-bold leading-snug ${
-                            isPresentation ? 'text-2xl' : 'text-lg'
-                          }`}
+isPresentation ? 'text-2xl' : 'text-lg'
+}`}
                         >
                           {item.leftTitle}
                         </p>
                         <p
                           className={`text-sm mt-0.5 truncate ${
-                            isSelected ? 'text-[#E8CB91]' : 'text-slate-500'
-                          }`}
+isSelected ? 'text-[#E8CB91]' : 'text-slate-500'
+}`}
                         >
                           {item.leftMeta}
                         </p>
@@ -575,12 +575,12 @@ export function ConnectionPastGame({
                       aria-label={`Điểm nối của ${item.leftTitle}`}
                       title="Kéo từ đây sang cột phải hoặc nhấn để chọn"
                       className={`w-11 h-11 rounded-full border-2 flex items-center justify-center shrink-0 transition-transform touch-none ${
-                        isMatched
-                          ? 'bg-[#22C55E] border-[#22C55E] text-white'
-                          : isSelected
-                            ? 'bg-[#E8CB91] border-white text-[#142644] scale-110 cursor-grab'
-                            : 'bg-[#F8F6F0] border-[#B28A43] text-[#142644] hover:scale-105 cursor-grab'
-                      }`}
+isMatched
+? 'bg-[#22C55E] border-[#22C55E] text-white'
+: isSelected
+? 'bg-[#E8CB91] border-white text-[#142644] scale-110 cursor-grab'
+: 'bg-[#F8F6F0] border-[#B28A43] text-[#142644] hover:scale-105 cursor-grab'
+}`}
                     >
                       {isMatched ? (
                         <CheckCircle2 className="w-5 h-5" />
@@ -608,16 +608,16 @@ export function ConnectionPastGame({
                     key={item.id}
                     data-right-card-id={item.id}
                     className={`relative flex items-center gap-3 rounded-2xl border-2 p-3.5 transition-all ${
-                      isMatched
-                        ? 'bg-emerald-50/90 border-[#22C55E] text-emerald-950'
-                        : isWrong
-                          ? 'bg-red-50 border-[#EF4444] hs-shake'
-                          : isHint
-                            ? 'bg-[#E8CB91]/25 border-[#B28A43] text-[#142644]'
-                            : selectedLeftId
-                              ? 'bg-white border-[#142644]/40 hover:border-[#B28A43] hover:bg-[#F8F6F0] text-[#142644]'
-                              : 'bg-white border-stone-200 text-[#142644]'
-                    }`}
+isMatched
+? 'bg-emerald-50/90 border-[#22C55E] text-emerald-950'
+: isWrong
+? 'bg-red-50 border-[#EF4444] hs-shake'
+: isHint
+? 'bg-[#E8CB91]/25 border-[#B28A43] text-[#142644]'
+: selectedLeftId
+? 'bg-white border-[#142644]/40 hover:border-[#B28A43] hover:bg-[#F8F6F0] text-[#142644]'
+: 'bg-white border-stone-200 text-[#142644]'
+}`}
                   >
                     {/* Left Receiver Anchor Port */}
                     <button
@@ -633,12 +633,12 @@ export function ConnectionPastGame({
                       }}
                       aria-label={`Điểm kết nối của ${item.rightText}`}
                       className={`w-11 h-11 rounded-full border-2 flex items-center justify-center shrink-0 transition-transform ${
-                        isMatched
-                          ? 'bg-[#22C55E] border-[#22C55E] text-white'
-                          : selectedLeftId
-                            ? 'bg-[#142644] border-[#E8CB91] text-[#E8CB91] hover:scale-110 cursor-pointer'
-                            : 'bg-[#F8F6F0] border-stone-300 text-slate-400'
-                      }`}
+isMatched
+? 'bg-[#22C55E] border-[#22C55E] text-white'
+: selectedLeftId
+? 'bg-[#142644] border-[#E8CB91] text-[#E8CB91] hover:scale-110 cursor-pointer'
+: 'bg-[#F8F6F0] border-stone-300 text-slate-400'
+}`}
                     >
                       {isMatched ? (
                         <CheckCircle2 className="w-5 h-5" />
@@ -659,14 +659,14 @@ export function ConnectionPastGame({
                     >
                       <span
                         className={`font-bold leading-snug ${
-                          isCharacterMode
-                            ? isPresentation
-                              ? 'text-xl'
-                              : 'text-base sm:text-lg'
-                            : isPresentation
-                              ? 'text-2xl font-serif'
-                              : 'text-xl font-serif'
-                        }`}
+isCharacterMode
+? isPresentation
+? 'text-xl'
+: 'text-base sm:text-lg'
+: isPresentation
+? 'text-2xl'
+: 'text-xl'
+}`}
                       >
                         {item.rightText}
                       </span>

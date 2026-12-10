@@ -154,10 +154,10 @@ export function GuidePage() {
   return (
     <div className="space-y-6">
       <div className="bg-white border border-stone-200 rounded-2xl p-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+        <p className="text-xs font-semibold uppercase text-[#A67C37]">
           Tài liệu hướng dẫn nhanh cho Giáo viên & Học sinh
         </p>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
           Hướng dẫn sử dụng HISTORY SMART 3D (17 chuyên mục)
         </h1>
         <p className="text-[15px] text-slate-600 mt-1">
@@ -172,7 +172,7 @@ export function GuidePage() {
             className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#A67C37] transition-colors"
           >
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A67C37]">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#A67C37]">
                 <BookOpen className="w-3.5 h-3.5" />
                 Mục {g.num} / 17
               </div>

@@ -199,13 +199,13 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
     <div className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
       <div
         className={`bg-[#FAF8F4] flex flex-col shadow-2xl border border-stone-200 overflow-hidden transition-all ${
-          isFullscreen ? 'w-full h-full rounded-none' : 'w-full max-w-[1120px] h-[94vh] rounded-2xl'
-        }`}
+isFullscreen ? 'w-full h-full rounded-none' : 'w-full max-w-[1120px] h-[94vh] rounded-2xl'
+}`}
       >
         {/* Clean Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-[#15294B] text-white shrink-0">
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight truncate">
+            <h2 className="text-xl sm:text-2xl font-bold truncate">
               {initialQuestion ? 'Chỉnh sửa câu hỏi' : 'Soạn câu hỏi mới'}
             </h2>
             {(examContextLabel || draftNotice) && (
@@ -226,10 +226,10 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                 type="button"
                 onClick={() => setShowHistory((v) => !v)}
                 className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl text-[15px] font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
-                  showHistory
-                    ? 'bg-[#B4883E] text-white border-[#B4883E]'
-                    : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
-                }`}
+showHistory
+? 'bg-[#B4883E] text-white border-[#B4883E]'
+: 'bg-white/10 text-white border-white/20 hover:bg-white/20'
+}`}
               >
                 <History className="w-4 h-4" /> Lịch sử ({versions.length})
               </button>
@@ -357,10 +357,10 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                     <div
                       key={o.id || o.key}
                       className={`rounded-xl border px-4 py-3 text-[17px] leading-relaxed flex items-start gap-2.5 ${
-                        o.key === form.correctOption
-                          ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-semibold'
-                          : 'bg-white border-stone-200 text-slate-800'
-                      }`}
+o.key === form.correctOption
+? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-semibold'
+: 'bg-white border-stone-200 text-slate-800'
+}`}
                     >
                       <span className="font-bold shrink-0">{o.key}.</span>
                       <SafeRichHtml html={o.html} fallbackText={o.text} className="flex-1" />
@@ -840,10 +840,10 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                 setPreviewMode((v) => !v);
               }}
               className={`inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border text-base font-semibold whitespace-nowrap cursor-pointer ${
-                previewMode
-                  ? 'bg-[#B4883E] text-white border-[#B4883E]'
-                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:bg-stone-100'
-              }`}
+previewMode
+? 'bg-[#B4883E] text-white border-[#B4883E]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:bg-stone-100'
+}`}
             >
               <Eye className="w-5 h-5" />
               {previewMode ? 'Tiếp tục sửa' : 'Xem trước'}

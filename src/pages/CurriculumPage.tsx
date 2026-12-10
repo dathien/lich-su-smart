@@ -52,10 +52,10 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
       {/* Page Header */}
       <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Chương trình GDPT 2018 · SGK Lịch sử Kết nối tri thức với cuộc sống
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             {mode === 'topics'
               ? 'Hệ thống Chuyên đề học tập Lịch sử 10 – 11 – 12'
               : `Lịch sử lớp ${activeGrade} – Mục lục bài học chính thức`}
@@ -74,10 +74,10 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
               type="button"
               onClick={() => navigate(g === 10 ? 'grade-10' : g === 11 ? 'grade-11' : 'grade-12')}
               className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${
-                mode !== 'topics' && activeGrade === g
-                  ? 'bg-[#15294B] text-white border-[#15294B]'
-                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-              }`}
+mode !== 'topics' && activeGrade === g
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
             >
               Lớp {g}
             </button>
@@ -86,10 +86,10 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
             type="button"
             onClick={() => navigate('topics')}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${
-              mode === 'topics'
-                ? 'bg-[#A67C37] text-white border-[#A67C37]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-            }`}
+mode === 'topics'
+? 'bg-[#A67C37] text-white border-[#A67C37]'
+: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+}`}
           >
             Chuyên đề (9)
           </button>
@@ -116,10 +116,10 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
                 type="button"
                 onClick={() => setTopicGradeFilter(f)}
                 className={`px-3.5 py-2 rounded-lg text-sm font-medium border ${
-                  topicGradeFilter === f
-                    ? 'bg-[#15294B] text-white border-[#15294B]'
-                    : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
-                }`}
+topicGradeFilter === f
+? 'bg-[#15294B] text-white border-[#15294B]'
+: 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
+}`}
               >
                 {f === 'all' ? 'Tất cả khối' : `Khối ${f}`}
               </button>
@@ -138,7 +138,7 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-stone-200 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#A67C37]">
+                  <p className="text-xs font-semibold uppercase text-[#A67C37]">
                     Chủ đề {theme.themeNumber} · Lớp {activeGrade}
                   </p>
                   <h2 className="text-lg font-bold text-[#15294B]">{theme.themeTitle}</h2>
@@ -215,7 +215,7 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#A67C37]" />
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#15294B]">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#15294B]">
               {mode === 'topics' ? 'Danh mục Chuyên đề học tập' : `Chuyên đề học tập Lịch sử lớp ${activeGrade}`}
             </h2>
           </div>
@@ -229,7 +229,7 @@ export function CurriculumPage({ mode }: CurriculumPageProps) {
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                      <span className="text-[#A67C37] uppercase tracking-wider">
+                      <span className="text-[#A67C37] uppercase">
                         Chuyên đề {topic.lessonNumber} · Lớp {topic.grade}
                       </span>
                       {done && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
