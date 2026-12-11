@@ -5,8 +5,10 @@ import type {
   DeduplicationAuditRecord,
   ExamDocument,
   ExamMatrix,
+  HistoricalMapStory,
   HistoricalSource,
   HistoricalStimulus,
+  MapLearningProgressRecord,
   QuestionDraftRecord,
   QuestionItem,
   QuestionVersionRecord,
@@ -68,6 +70,8 @@ class HistorySmartDB extends Dexie {
   stimulusLibrary!: Table<HistoricalStimulus, string>;
   dedupAuditLog!: Table<DeduplicationAuditRecord, string>;
   questionDrafts!: Table<QuestionDraftRecord, string>;
+  customHistoricalMaps!: Table<HistoricalMapStory, string>;
+  mapProgress!: Table<MapLearningProgressRecord, string>;
 
   constructor() {
     super('HistorySmart3D_DB_v1');
@@ -103,6 +107,26 @@ class HistorySmartDB extends Dexie {
       dedupAuditLog: 'id, primaryQuestionId, relatedQuestionId, groupClass, processedAt',
       questionDrafts: 'draftKey, questionId, savedAt',
     });
+    this.version(3).stores({
+      lessonProgress: 'lessonId, completed, lastVisitedAt',
+      customQuestions: 'id, grade, lessonId, type, level, verificationStatus, lifecycleStatus, stimulusId',
+      exams: 'id, grade, updatedAt',
+      matrices: 'id, grade, updatedAt',
+      classrooms: 'id, grade, name',
+      students: 'id, classId, studentCode',
+      assignments: 'id, classId, examId, status',
+      submissions: 'id, assignmentId, classId, studentId, submittedAt',
+      gameScores: '++id, gameId, grade, playedAt',
+      flashcardSRS: 'cardId, box, nextReviewAt',
+      customSources: 'id, type, grade',
+      offlinePacks: 'packId, downloadedAt',
+      questionVersions: 'id, questionId, version, savedAt',
+      stimulusLibrary: 'id, grade, kind, updatedAt',
+      dedupAuditLog: 'id, primaryQuestionId, relatedQuestionId, groupClass, processedAt',
+      questionDrafts: 'draftKey, questionId, savedAt',
+      customHistoricalMaps: 'id, grade, lessonId, mapCategory, updatedAt',
+      mapProgress: 'mapId, grade, completed, lastStudiedAt',
+    });
   }
 }
 
@@ -124,10 +148,87 @@ export const StorageManager = {
     return merged;
   },
 
+  async saveMapProgress(
+    story: {
+      id: string;
+      title: string;
+      grade: 10 | 11 | 12;
+      totalLandmarks: number;
+      totalStages: number;
+      totalTasks: number;
+    },
+    update: Partial<MapLearningProgressRecord>,
+  ): Promise<MapLearningProgressRecord> {
+    const existing = await db.mapProgress.get(story.id);
+    const exploredLandmarkIds = Array.from(
+      new Set([...(existing?.exploredLandmarkIds ?? []), ...(update.exploredLandmarkIds ?? [])]),
+    );
+    const completedStageIds = Array.from(
+      new Set([...(existing?.completedStageIds ?? []), ...(update.completedStageIds ?? [])]),
+    );
+    const completedTaskIds = Array.from(
+      new Set([...(existing?.completedTaskIds ?? []), ...(update.completedTaskIds ?? [])]),
+    );
+    const challengeScore = Math.max(existing?.challengeScore ?? 0, update.challengeScore ?? 0);
+    const challengeMaxScore = Math.max(existing?.challengeMaxScore ?? 0, update.challengeMaxScore ?? 0);
+    const studySeconds = (existing?.studySeconds ?? 0) + (update.studySeconds ?? 0);
+
+    const landmarkRatio = story.totalLandmarks > 0 ? Math.min(1, exploredLandmarkIds.length / story.totalLandmarks) : 1;
+    const stageRatio = story.totalStages > 0 ? Math.min(1, completedStageIds.length / story.totalStages) : 1;
+    const taskRatio = story.totalTasks > 0 ? Math.min(1, completedTaskIds.length / story.totalTasks) : 1;
+    const challengeRatio = challengeMaxScore > 0 ? Math.min(1, challengeScore / challengeMaxScore) : 0;
+
+    // Never mark complete simply for opening a map: require real engagement across stages, landmarks, and tasks/challenges
+    const weighted = Math.round(
+      landmarkRatio * 30 + stageRatio * 30 + taskRatio * 25 + challengeRatio * 15,
+    );
+    const progressPercent = Math.min(100, Math.max(0, weighted));
+    const completed =
+      stageRatio >= 0.75 &&
+      landmarkRatio >= 0.6 &&
+      (story.totalTasks === 0 || taskRatio >= 0.5) &&
+      progressPercent >= 75;
+
+    const merged: MapLearningProgressRecord = {
+      mapId: story.id,
+      mapTitle: story.title,
+      grade: story.grade,
+      exploredLandmarkIds,
+      completedStageIds,
+      completedTaskIds,
+      challengeScore,
+      challengeMaxScore,
+      studySeconds,
+      progressPercent,
+      completed,
+      lastStudiedAt: new Date().toISOString(),
+    };
+    await db.mapProgress.put(merged);
+    return merged;
+  },
+
+  async saveCustomMap(story: HistoricalMapStory): Promise<HistoricalMapStory> {
+    const prepared: HistoricalMapStory = {
+      ...story,
+      isCustomTeacherMap: true,
+      updatedAt: new Date().toISOString(),
+    };
+    await db.customHistoricalMaps.put(prepared);
+    return prepared;
+  },
+
+  async deleteCustomMap(mapId: string): Promise<void> {
+    await db.customHistoricalMaps.delete(mapId);
+  },
+
+  async getAllCustomMaps(): Promise<HistoricalMapStory[]> {
+    return db.customHistoricalMaps.orderBy('updatedAt').reverse().toArray();
+  },
+
   async exportFullBackup(): Promise<string> {
     const backup = {
       app: 'HISTORY SMART 3D',
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       data: {
         lessonProgress: await db.lessonProgress.toArray(),
@@ -144,6 +245,8 @@ export const StorageManager = {
         questionVersions: await db.questionVersions.toArray(),
         stimulusLibrary: await db.stimulusLibrary.toArray(),
         dedupAuditLog: await db.dedupAuditLog.toArray(),
+        customHistoricalMaps: await db.customHistoricalMaps.toArray(),
+        mapProgress: await db.mapProgress.toArray(),
       },
     };
     return JSON.stringify(backup, null, 2);
@@ -173,6 +276,8 @@ export const StorageManager = {
           db.questionVersions,
           db.stimulusLibrary,
           db.dedupAuditLog,
+          db.customHistoricalMaps,
+          db.mapProgress,
         ],
         async () => {
           if (Array.isArray(d.lessonProgress)) await db.lessonProgress.bulkPut(d.lessonProgress);
@@ -189,6 +294,8 @@ export const StorageManager = {
           if (Array.isArray(d.questionVersions)) await db.questionVersions.bulkPut(d.questionVersions);
           if (Array.isArray(d.stimulusLibrary)) await db.stimulusLibrary.bulkPut(d.stimulusLibrary);
           if (Array.isArray(d.dedupAuditLog)) await db.dedupAuditLog.bulkPut(d.dedupAuditLog);
+          if (Array.isArray(d.customHistoricalMaps)) await db.customHistoricalMaps.bulkPut(d.customHistoricalMaps);
+          if (Array.isArray(d.mapProgress)) await db.mapProgress.bulkPut(d.mapProgress);
         },
       );
       return { ok: true, message: 'Khôi phục dữ liệu thành công.' };
@@ -207,3 +314,4 @@ export const StorageManager = {
     return { usedMB: '0.00', quotaMB: '—' };
   },
 };
+

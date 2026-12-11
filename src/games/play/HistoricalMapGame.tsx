@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
-import { geoMercator, geoPath } from 'd3-geo';
+import { geoMercator, geoNaturalEarth1, geoPath } from 'd3-geo';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { CheckCircle2, Compass, MapPin, RotateCcw, XCircle, ZoomIn, ZoomOut } from 'lucide-react';
+import { CheckCircle2, Compass, Globe2, MapPin, RotateCcw, XCircle, ZoomIn, ZoomOut } from 'lucide-react';
 import { MAP_QUIZ_TARGETS, RELIC_MAP_TARGETS, type GameDefinition, type MapQuizTarget } from '../gamesCatalog';
+import { HISTORICAL_MAP_STORIES } from '../../data/historicalMapsData';
 import {
   GameAudioManager,
   type GamePlayMode,
@@ -28,10 +29,28 @@ export function HistoricalMapGame({
   onComplete: (result: GameResultPayload) => void;
 }) {
   const isRelicMode = game.id === 'g19-truy-tim-dau-tich';
-  const targets: MapQuizTarget[] = useMemo(
-    () => (isRelicMode ? RELIC_MAP_TARGETS : MAP_QUIZ_TARGETS),
-    [isRelicMode],
-  );
+  const [scopePack, setScopePack] = useState<'vietnam' | 'world'>('vietnam');
+  const worldTargets: MapQuizTarget[] = useMemo(() => {
+    return HISTORICAL_MAP_STORIES.filter((s) => s.scope === 'world' || s.scope === 'sea')
+      .flatMap((s) =>
+        s.landmarks.slice(0, 2).map((lm) => ({
+          id: `w-${lm.id}`,
+          name: lm.name,
+          era: `Lớp ${s.grade} · ${lm.yearLabel}`,
+          coordinates: lm.coordinates,
+          x: 50,
+          y: 50,
+          hint: lm.summary,
+          explanation: lm.detail,
+        })),
+      )
+      .slice(0, 8);
+  }, []);
+
+  const targets: MapQuizTarget[] = useMemo(() => {
+    if (scopePack === 'world' && !isRelicMode) return worldTargets;
+    return isRelicMode ? RELIC_MAP_TARGETS : MAP_QUIZ_TARGETS;
+  }, [isRelicMode, scopePack, worldTargets]);
 
   const width = 760;
   const height = 560;
@@ -66,20 +85,23 @@ export function HistoricalMapGame({
   const [activeTeam, setActiveTeam] = useState<'A' | 'B'>('A');
   const [teamScores, setTeamScores] = useState({ teamA: 0, teamB: 0 });
 
-  const current = targets[targetIdx];
+  const current = targets[targetIdx] ?? targets[0];
 
-  const projection = useMemo(
-    () =>
-      geoMercator()
-        .center([108.5, 16.0])
-        .scale(1750 * zoom)
-        .translate([width / 2, height / 2]),
-    [zoom],
-  );
+  const projection = useMemo(() => {
+    if (scopePack === 'world' && !isRelicMode) {
+      return geoNaturalEarth1()
+        .scale(155 * zoom)
+        .translate([width / 2, height / 2 + 18]);
+    }
+    return geoMercator()
+      .center([108.5, 16.0])
+      .scale(1750 * zoom)
+      .translate([width / 2, height / 2]);
+  }, [zoom, scopePack, isRelicMode]);
 
   const pathGen = useMemo(() => geoPath(projection), [projection]);
-  const hoangSaPt = projection([112.0, 16.5]);
-  const truongSaPt = projection([114.2, 9.8]);
+  const hoangSaPt = scopePack === 'vietnam' || isRelicMode ? projection([112.0, 16.5]) : null;
+  const truongSaPt = scopePack === 'vietnam' || isRelicMode ? projection([114.2, 9.8]) : null;
   const currentTargetPt = projection(current.coordinates);
 
   const handleRestart = () => {
@@ -220,8 +242,47 @@ export function HistoricalMapGame({
             <p className={isPresentation ? 'text-xl text-slate-700 leading-relaxed' : 'text-base text-slate-700 leading-relaxed'}>
               {current.hint}
             </p>
+            {!isRelicMode && (
+              <div className="flex gap-1.5 pb-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScopePack('vietnam');
+                    setTargetIdx(0);
+                    setAttempt(null);
+                    setShowHintZone(false);
+                  }}
+                  className={`flex-1 min-h-[40px] px-3 py-1.5 rounded-xl text-[14px] font-semibold border ${
+                    scopePack === 'vietnam'
+                      ? 'bg-[#142644] text-white border-[#142644]'
+                      : 'bg-[#FAF8F4] text-[#142644] border-stone-200'
+                  }`}
+                >
+                  Việt Nam & Biển Đông
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScopePack('world');
+                    setTargetIdx(0);
+                    setAttempt(null);
+                    setShowHintZone(false);
+                  }}
+                  className={`flex-1 min-h-[40px] px-3 py-1.5 rounded-xl text-[14px] font-semibold border flex items-center justify-center gap-1.5 ${
+                    scopePack === 'world'
+                      ? 'bg-[#142644] text-white border-[#142644]'
+                      : 'bg-[#FAF8F4] text-[#142644] border-stone-200'
+                  }`}
+                >
+                  <Globe2 className="w-4 h-4" />
+                  Thế giới & Khu vực
+                </button>
+              </div>
+            )}
             <p className="text-sm text-slate-500 pt-2 border-t border-stone-100">
-              Nhấn trực tiếp vào vị trí tương ứng trên bản đồ Việt Nam & Biển Đông bên phải để ghim tọa độ.
+              {scopePack === 'world' && !isRelicMode
+                ? 'Nhấn trực tiếp vào vị trí tương ứng trên bản đồ thế giới bên phải để ghim tọa độ.'
+                : 'Nhấn trực tiếp vào vị trí tương ứng trên bản đồ Việt Nam & Biển Đông bên phải để ghim tọa độ.'}
             </p>
           </div>
 

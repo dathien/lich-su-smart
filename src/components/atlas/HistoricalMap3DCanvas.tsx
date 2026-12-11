@@ -1,0 +1,810 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { feature } from 'topojson-client';
+import { geoMercator, geoNaturalEarth1, geoPath } from 'd3-geo';
+import worldAtlas from 'world-atlas/countries-110m.json';
+import { RotateCcw } from 'lucide-react';
+import { MAJOR_RIVERS_BY_SCOPE } from '../../data/historicalMapsData';
+import type {
+  HistoricalMapLandmark,
+  HistoricalMapStage,
+  HistoricalMapStory,
+  MapLayerKey,
+  MapRegionScope,
+} from '../../types/history';
+import { normalizeVietnameseText } from '../../utils/vietnameseText';
+import { SCOPE_PROJECTION_CONFIG } from './HistoricalMap2DCanvas';
+
+interface ProjectedLabel {
+  id: string;
+  codeNumber: number;
+  name: string;
+  x: number;
+  y: number;
+  visible: boolean;
+  isSelected: boolean;
+  isHighlight: boolean;
+}
+
+interface HistoricalMap3DCanvasProps {
+  story: HistoricalMapStory;
+  stage: HistoricalMapStage;
+  selectedLandmarkId: string | null;
+  onSelectLandmark: (landmark: HistoricalMapLandmark) => void;
+  activeLayers: Record<MapLayerKey, boolean>;
+  showLabels: boolean;
+  zoomLevel: number;
+  showVietnamIslands?: boolean;
+  challengePromptMode?: boolean;
+}
+
+const RELIEF_W = 14.4;
+const RELIEF_D = 8.4;
+
+function latLngToGlobeVector(lng: number, lat: number, radius: number): THREE.Vector3 {
+  const phi = (90 - lat) * (Math.PI / 180);
+  const theta = (lng + 180) * (Math.PI / 180);
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta),
+  );
+}
+
+function buildReliefSurfaceTexture(
+  scope: MapRegionScope,
+  activeLayers: Record<MapLayerKey, boolean>,
+  showVietnamIslands: boolean,
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1600;
+  canvas.height = 934;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, '#c8e1f1');
+  grad.addColorStop(0.55, '#b2d3e8');
+  grad.addColorStop(1, '#9fc6e0');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle bathymetry grid
+  ctx.strokeStyle = 'rgba(21,41,75,0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 8; i++) {
+    const y = (canvas.height / 8) * i;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+  for (let i = 1; i < 12; i++) {
+    const x = (canvas.width / 12) * i;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+
+  const topo = worldAtlas as unknown as {
+    type: 'Topology';
+    objects: { countries: { type: 'GeometryCollection'; geometries: unknown[] } };
+  };
+  const fc = feature(topo as never, topo.objects.countries as never) as unknown as {
+    features: Array<{ id?: string | number; geometry: unknown }>;
+  };
+
+  const cfg = SCOPE_PROJECTION_CONFIG[scope];
+  const proj =
+    scope === 'world'
+      ? geoNaturalEarth1().scale(cfg.scale * 1.65).translate([canvas.width / 2, canvas.height / 2 + 20])
+      : geoMercator()
+          .center(cfg.center)
+          .scale(cfg.scale * 1.65)
+          .translate([canvas.width / 2, canvas.height / 2]);
+  const path = geoPath(proj, ctx);
+
+  for (const feat of fc.features) {
+    const isVN = String(feat.id) === '704';
+    ctx.beginPath();
+    path(feat as never);
+    ctx.fillStyle =
+      isVN && (scope === 'vietnam' || scope === 'sea')
+        ? '#e9cf93'
+        : activeLayers.terrain
+          ? '#e8dec8'
+          : '#f2ece0';
+    ctx.fill();
+    if (activeLayers.coastline) {
+      ctx.strokeStyle = isVN && (scope === 'vietnam' || scope === 'sea') ? '#8c5a18' : '#857b6b';
+      ctx.lineWidth = isVN && (scope === 'vietnam' || scope === 'sea') ? 2.8 : 1.5;
+      ctx.stroke();
+    }
+  }
+
+  // Rivers on relief texture
+  if (activeLayers.rivers) {
+    const rivers = MAJOR_RIVERS_BY_SCOPE[scope] ?? [];
+    ctx.strokeStyle = '#2d7bb3';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const r of rivers) {
+      const pts = r.points.map((p) => proj(p)).filter((p): p is [number, number] => Boolean(p));
+      if (pts.length < 2) continue;
+      ctx.beginPath();
+      pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+      ctx.stroke();
+    }
+  }
+
+  // Hoàng Sa & Trường Sa labels directly on terrain map for Vietnam/SEA scopes
+  if (showVietnamIslands && (scope === 'vietnam' || scope === 'sea')) {
+    const drawIsland = (coord: [number, number], label: string) => {
+      const pt = proj(coord);
+      if (!pt) return;
+      ctx.fillStyle = '#C0392B';
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.font = '700 24px "Be Vietnam Pro", sans-serif';
+      ctx.fillStyle = '#8e2318';
+      ctx.fillText(label, pt[0] + 16, pt[1] + 8);
+    };
+    drawIsland([112.0, 16.5], 'Quần đảo Hoàng Sa (VN)');
+    drawIsland([114.2, 9.8], 'Quần đảo Trường Sa (VN)');
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildWorldGlobeTexture(activeLayers: Record<MapLayerKey, boolean>): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d')!;
+
+  const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  ocean.addColorStop(0, '#16355a');
+  ocean.addColorStop(0.5, '#1e4a7a');
+  ocean.addColorStop(1, '#142f4f');
+  ctx.fillStyle = ocean;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Graticule lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const y = ((90 - lat) / 180) * canvas.height;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+  for (let lng = -150; lng <= 150; lng += 30) {
+    const x = ((lng + 180) / 360) * canvas.width;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+
+  const topo = worldAtlas as unknown as {
+    type: 'Topology';
+    objects: { countries: { type: 'GeometryCollection'; geometries: unknown[] } };
+  };
+  const fc = feature(topo as never, topo.objects.countries as never) as unknown as {
+    features: Array<{ id?: string | number; geometry: unknown }>;
+  };
+
+  const drawRing = (ring: number[][], fill: string, stroke: string) => {
+    if (ring.length < 3) return;
+    ctx.beginPath();
+    ring.forEach(([lng, lat], i) => {
+      const x = ((lng + 180) / 360) * canvas.width;
+      const y = ((90 - lat) / 180) * canvas.height;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (activeLayers.coastline) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  };
+
+  for (const feat of fc.features) {
+    const isVN = String(feat.id) === '704';
+    const fill = isVN ? '#e7c97f' : activeLayers.terrain ? '#ddd1b7' : '#e6decb';
+    const stroke = isVN ? '#8c5a18' : '#7a7264';
+    const geom = feat.geometry as { type: string; coordinates: unknown };
+    if (geom.type === 'Polygon') {
+      const coords = geom.coordinates as number[][][];
+      if (coords[0]) drawRing(coords[0], fill, stroke);
+    } else if (geom.type === 'MultiPolygon') {
+      const polys = geom.coordinates as number[][][][];
+      for (const p of polys) {
+        if (p[0]) drawRing(p[0], fill, stroke);
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function HistoricalMap3DCanvas({
+  story,
+  stage,
+  selectedLandmarkId,
+  onSelectLandmark,
+  activeLayers,
+  showLabels,
+  zoomLevel,
+  showVietnamIslands = story.showVietnamIslands,
+  challengePromptMode = false,
+}: HistoricalMap3DCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [labels, setLabels] = useState<ProjectedLabel[]>([]);
+  const [resetTick, setResetTick] = useState(0);
+  const onSelectRef = useRef(onSelectLandmark);
+  onSelectRef.current = onSelectLandmark;
+
+  const isGlobeMode = story.scope === 'world';
+
+  const visibleLandmarks = useMemo(() => {
+    const allowedIds = new Set(stage.visibleLandmarkIds);
+    return story.landmarks.filter((lm) => {
+      if (!challengePromptMode && allowedIds.size > 0 && !allowedIds.has(lm.id)) return false;
+      if (lm.layerType === 'events' && !activeLayers.events) return false;
+      if (lm.layerType === 'heritage' && !activeLayers.heritage) return false;
+      if (lm.layerType === 'architecture' && !activeLayers.architecture) return false;
+      if (lm.layerType === 'landmarks' && !activeLayers.landmarks) return false;
+      return true;
+    });
+  }, [story.landmarks, stage.visibleLandmarkIds, activeLayers, challengePromptMode]);
+
+  const visibleRoutes = useMemo(() => {
+    if (!activeLayers.routes) return [];
+    const activeIds = new Set(stage.activeRouteIds);
+    return story.routes.filter((r) => activeIds.has(r.id));
+  }, [story.routes, stage.activeRouteIds, activeLayers.routes]);
+
+  const visibleZones = useMemo(() => {
+    if (!activeLayers.zones) return [];
+    const activeIds = new Set(stage.activeZoneIds);
+    return story.zones.filter((z) => activeIds.has(z.id));
+  }, [story.zones, stage.activeZoneIds, activeLayers.zones]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const width = el.clientWidth || 960;
+    const height = el.clientHeight || 540;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(isGlobeMode ? '#0f1d35' : '#dce9f3');
+
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
+    if (isGlobeMode) {
+      camera.position.set(0, 2.2, 6.4 / Math.max(0.75, Math.min(1.6, zoomLevel)));
+    } else {
+      camera.position.set(0, 7.8 / Math.max(0.75, Math.min(1.6, zoomLevel)), 7.6 / Math.max(0.75, Math.min(1.6, zoomLevel)));
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(width, height);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpuStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+    const isSoftwareGl = /SwiftShader|llvmpipe|Software/i.test(gpuStr);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1 : 2));
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    el.innerHTML = '';
+    el.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.72;
+
+    // Warm key + cool hemisphere lighting (threejs skill constitution)
+    const hemi = new THREE.HemisphereLight('#f8fbff', '#52657a', 0.95);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight('#fff6e5', 1.65);
+    keyLight.position.set(7, 12, 8);
+    if (!isSoftwareGl) {
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.bias = -0.0004;
+    }
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight('#b7d3f2', 0.65);
+    rimLight.position.set(-8, 6, -7);
+    scene.add(rimLight);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = isGlobeMode ? 3.4 : 4.2;
+    controls.maxDistance = isGlobeMode ? 11.5 : 18.5;
+    if (!isGlobeMode) {
+      controls.maxPolarAngle = Math.PI / 2.25;
+      controls.minPolarAngle = 0.28;
+    }
+
+    const disposables: Array<{ dispose: () => void }> = [envRT, pmrem];
+    const clickableMeshes: THREE.Object3D[] = [];
+    const markerAnchors: Array<{ lm: HistoricalMapLandmark; pos: THREE.Vector3; isSelected: boolean; isHighlight: boolean }> = [];
+    const animatedPulses: THREE.Mesh[] = [];
+
+    const cfg = SCOPE_PROJECTION_CONFIG[story.scope];
+    const reliefProj = geoMercator()
+      .center(cfg.center)
+      .scale(cfg.scale * 1.65)
+      .translate([800, 467]);
+
+    const coordToReliefPos = (coord: [number, number], yOffset = 0.26): THREE.Vector3 => {
+      const pt = reliefProj(coord) ?? [800, 467];
+      const nx = pt[0] / 1600 - 0.5;
+      const nz = pt[1] / 934 - 0.5;
+      return new THREE.Vector3(nx * RELIEF_W, yOffset, nz * RELIEF_D);
+    };
+
+    const GLOBE_R = 2.25;
+
+    if (isGlobeMode) {
+      // Interactive 3D Globe Mode
+      const globeTex = buildWorldGlobeTexture(activeLayers);
+      disposables.push(globeTex);
+      const globeGeo = new THREE.SphereGeometry(GLOBE_R, 64, 48);
+      const globeMat = new THREE.MeshStandardMaterial({
+        map: globeTex,
+        roughness: 0.62,
+        metalness: 0.08,
+      });
+      disposables.push(globeGeo, globeMat);
+      const globe = new THREE.Mesh(globeGeo, globeMat);
+      scene.add(globe);
+
+      // Subtle atmospheric halo
+      const atmoGeo = new THREE.SphereGeometry(GLOBE_R * 1.032, 48, 36);
+      const atmoMat = new THREE.MeshBasicMaterial({
+        color: '#60a5fa',
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.BackSide,
+      });
+      disposables.push(atmoGeo, atmoMat);
+      scene.add(new THREE.Mesh(atmoGeo, atmoMat));
+
+      // Focus camera cleanly toward stage focusCenter on stage change
+      const focusVec = latLngToGlobeVector(stage.focusCenter[0], stage.focusCenter[1], 1).normalize();
+      const targetDist = 6.2 / Math.max(0.75, Math.min(1.6, zoomLevel));
+      camera.position.copy(focusVec.multiplyScalar(targetDist));
+      camera.lookAt(0, 0, 0);
+
+      // Zones on Globe
+      for (const zn of visibleZones) {
+        const pos = latLngToGlobeVector(zn.center[0], zn.center[1], GLOBE_R + 0.02);
+        const ringGeo = new THREE.RingGeometry(0.18, Math.min(0.65, zn.radiusKm / 3600 + 0.22), 36);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: zn.color,
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+        });
+        disposables.push(ringGeo, ringMat);
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.copy(pos);
+        ring.lookAt(pos.clone().multiplyScalar(2));
+        scene.add(ring);
+      }
+
+      // Routes as elevated 3D great-circle tubes
+      for (const rt of visibleRoutes) {
+        const start = latLngToGlobeVector(rt.from[0], rt.from[1], GLOBE_R + 0.03);
+        const end = latLngToGlobeVector(rt.to[0], rt.to[1], GLOBE_R + 0.03);
+        const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(GLOBE_R + 0.45);
+        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+        const tubeGeo = new THREE.TubeGeometry(curve, 40, 0.022, 8, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: rt.color,
+          emissive: rt.color,
+          emissiveIntensity: 0.35,
+          roughness: 0.35,
+        });
+        disposables.push(tubeGeo, tubeMat);
+        scene.add(new THREE.Mesh(tubeGeo, tubeMat));
+      }
+
+      // Composite landmark pins on Globe
+      for (const lm of visibleLandmarks) {
+        const isSel = lm.id === selectedLandmarkId;
+        const isHigh = lm.id === stage.highlightLandmarkId;
+        const color = isSel ? '#f59e0b' : isHigh ? '#ef4444' : '#e11d48';
+        const base = latLngToGlobeVector(lm.coordinates[0], lm.coordinates[1], GLOBE_R);
+        const normal = base.clone().normalize();
+        const tip = base.clone().add(normal.clone().multiplyScalar(isSel ? 0.28 : 0.2));
+
+        const group = new THREE.Group();
+        const stemGeo = new THREE.CylinderGeometry(0.016, 0.022, isSel ? 0.24 : 0.16, 12);
+        const stemMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', metalness: 0.35, roughness: 0.3 });
+        const headGeo = new THREE.SphereGeometry(isSel ? 0.085 : 0.065, 20, 16);
+        const headMat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: isSel ? 0.55 : 0.28,
+          roughness: 0.25,
+        });
+        disposables.push(stemGeo, stemMat, headGeo, headMat);
+
+        const stem = new THREE.Mesh(stemGeo, stemMat);
+        stem.position.copy(base.clone().add(normal.clone().multiplyScalar(isSel ? 0.12 : 0.08)));
+        stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+
+        const head = new THREE.Mesh(headGeo, headMat);
+        head.position.copy(tip);
+        head.userData = { landmark: lm };
+
+        group.add(stem, head);
+        scene.add(group);
+        clickableMeshes.push(head);
+        markerAnchors.push({ lm, pos: tip.clone().add(normal.clone().multiplyScalar(0.12)), isSelected: isSel, isHighlight: isHigh });
+      }
+    } else {
+      // Regional 3D Relief Terrain Map Mode (Sandtable Board)
+      // Wooden Museum Plinth Base
+      const baseGeo = new THREE.BoxGeometry(RELIEF_W + 0.6, 0.55, RELIEF_D + 0.6);
+      const baseMat = new THREE.MeshStandardMaterial({ color: '#1b2c49', roughness: 0.55, metalness: 0.15 });
+      const trimGeo = new THREE.BoxGeometry(RELIEF_W + 0.72, 0.08, RELIEF_D + 0.72);
+      const trimMat = new THREE.MeshStandardMaterial({ color: '#b78b3e', roughness: 0.35, metalness: 0.55 });
+      disposables.push(baseGeo, baseMat, trimGeo, trimMat);
+      const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+      baseMesh.position.y = -0.32;
+      baseMesh.receiveShadow = true;
+      const trimMesh = new THREE.Mesh(trimGeo, trimMat);
+      trimMesh.position.y = -0.02;
+      scene.add(baseMesh, trimMesh);
+
+      // Relief Displaced Surface Mesh
+      const surfTex = buildReliefSurfaceTexture(story.scope, activeLayers, showVietnamIslands);
+      disposables.push(surfTex);
+      const planeGeo = new THREE.PlaneGeometry(RELIEF_W, RELIEF_D, 72, 44);
+      planeGeo.rotateX(-Math.PI / 2);
+
+      if (activeLayers.terrain) {
+        const posAttr = planeGeo.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i);
+          const z = posAttr.getZ(i);
+          // Smooth topographic relief undulation
+          const ridge =
+            Math.max(0, Math.sin(x * 0.55 + 0.7) * Math.cos(z * 0.65 - 0.3)) * 0.18 +
+            Math.max(0, Math.cos(x * 1.1 - z * 0.8)) * 0.08;
+          posAttr.setY(i, ridge);
+        }
+        planeGeo.computeVertexNormals();
+      }
+
+      const planeMat = new THREE.MeshStandardMaterial({
+        map: surfTex,
+        roughness: 0.78,
+        metalness: 0.04,
+      });
+      disposables.push(planeGeo, planeMat);
+      const terrainMesh = new THREE.Mesh(planeGeo, planeMat);
+      terrainMesh.position.y = 0.04;
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // Historical Space / Influence Zones on 3D Relief
+      for (const zn of visibleZones) {
+        const center = coordToReliefPos(zn.center, 0.24);
+        const radius = Math.max(0.45, Math.min(2.6, (zn.radiusKm / cfg.kmPerPx) * 0.015));
+        const discGeo = new THREE.CylinderGeometry(radius, radius, 0.03, 40);
+        const discMat = new THREE.MeshStandardMaterial({
+          color: zn.color,
+          transparent: true,
+          opacity: 0.24,
+          roughness: 0.6,
+        });
+        const ringGeo = new THREE.TorusGeometry(radius, 0.024, 10, 48);
+        ringGeo.rotateX(Math.PI / 2);
+        const ringMat = new THREE.MeshStandardMaterial({ color: zn.color, roughness: 0.4 });
+        disposables.push(discGeo, discMat, ringGeo, ringMat);
+        const disc = new THREE.Mesh(discGeo, discMat);
+        disc.position.copy(center);
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(center.x, center.y + 0.02, center.z);
+        scene.add(disc, ring);
+      }
+
+      // Elevated 3D Routes on Relief Map
+      for (const rt of visibleRoutes) {
+        const pFrom = coordToReliefPos(rt.from, 0.28);
+        const pTo = coordToReliefPos(rt.to, 0.28);
+        const pMid = rt.via
+          ? coordToReliefPos(rt.via, 0.78)
+          : pFrom.clone().add(pTo).multiplyScalar(0.5).setY(0.82);
+        const curve = new THREE.QuadraticBezierCurve3(pFrom, pMid, pTo);
+        const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.048, 10, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: rt.color,
+          emissive: rt.color,
+          emissiveIntensity: 0.22,
+          roughness: 0.38,
+        });
+        disposables.push(tubeGeo, tubeMat);
+        const tube = new THREE.Mesh(tubeGeo, tubeMat);
+        if (!isSoftwareGl) tube.castShadow = true;
+        scene.add(tube);
+      }
+
+      // Grounded 3-Part Landmark Beacons on Relief Map
+      for (const lm of visibleLandmarks) {
+        const isSel = lm.id === selectedLandmarkId;
+        const isHigh = lm.id === stage.highlightLandmarkId;
+        const color = isSel ? '#15294B' : isHigh ? '#C0392B' : '#B83227';
+        const basePos = coordToReliefPos(lm.coordinates, 0.2);
+
+        const pedestalGeo = new THREE.CylinderGeometry(0.18, 0.24, 0.14, 18);
+        const pedestalMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35, metalness: 0.2 });
+        const poleGeo = new THREE.CylinderGeometry(0.032, 0.038, isSel ? 0.85 : 0.62, 12);
+        const poleMat = new THREE.MeshStandardMaterial({ color: '#b78b3e', roughness: 0.3, metalness: 0.6 });
+        const orbGeo = new THREE.SphereGeometry(isSel ? 0.21 : 0.16, 22, 18);
+        const orbMat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: isSel ? 0.42 : 0.2,
+          roughness: 0.25,
+        });
+        disposables.push(pedestalGeo, pedestalMat, poleGeo, poleMat, orbGeo, orbMat);
+
+        const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+        pedestal.position.copy(basePos);
+        const poleH = isSel ? 0.85 : 0.62;
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.set(basePos.x, basePos.y + poleH / 2 + 0.06, basePos.z);
+        const orb = new THREE.Mesh(orbGeo, orbMat);
+        orb.position.set(basePos.x, basePos.y + poleH + 0.12, basePos.z);
+        orb.userData = { landmark: lm };
+
+        if (!isSoftwareGl) {
+          pedestal.castShadow = true;
+          orb.castShadow = true;
+        }
+        scene.add(pedestal, pole, orb);
+        clickableMeshes.push(orb);
+
+        if (isSel || isHigh) {
+          const haloGeo = new THREE.RingGeometry(0.24, 0.34, 28);
+          haloGeo.rotateX(-Math.PI / 2);
+          const haloMat = new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.55,
+            side: THREE.DoubleSide,
+          });
+          disposables.push(haloGeo, haloMat);
+          const halo = new THREE.Mesh(haloGeo, haloMat);
+          halo.position.set(basePos.x, basePos.y + 0.05, basePos.z);
+          scene.add(halo);
+          animatedPulses.push(halo);
+        }
+
+        markerAnchors.push({
+          lm,
+          pos: new THREE.Vector3(basePos.x, basePos.y + poleH + 0.45, basePos.z),
+          isSelected: isSel,
+          isHighlight: isHigh,
+        });
+      }
+
+      // Gently aim OrbitControls target toward stage focus
+      const targetPos = coordToReliefPos(stage.focusCenter, 0.2);
+      controls.target.set(
+        THREE.MathUtils.clamp(targetPos.x, -4.5, 4.5),
+        0.2,
+        THREE.MathUtils.clamp(targetPos.z, -2.5, 2.5),
+      );
+      controls.update();
+    }
+
+    // Raycast click (ignoring orbit drags)
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (dist > 6) return; // User was orbiting/panning
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0) {
+        const lm = hits[0].object.userData.landmark as HistoricalMapLandmark | undefined;
+        if (lm) onSelectRef.current(lm);
+      }
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+    const onResize = () => {
+      if (!el) return;
+      const w = el.clientWidth || 960;
+      const h = el.clientHeight || 540;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener('resize', onResize);
+
+    // Pre-allocated vectors for zero-GC animation loop
+    const projVec = new THREE.Vector3();
+    const camDir = new THREE.Vector3();
+    let rafId = 0;
+    let frameCount = 0;
+    const clock = new THREE.Clock();
+
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+      controls.update();
+
+      for (const halo of animatedPulses) {
+        const s = 1 + Math.sin(elapsed * 2.8) * 0.14;
+        halo.scale.set(s, 1, s);
+      }
+
+      renderer.render(scene, camera);
+
+      // Update projected HTML labels every 3 frames for smooth, crisp badges
+      frameCount++;
+      if (frameCount % 3 === 0) {
+        const cw = el.clientWidth || 960;
+        const ch = el.clientHeight || 540;
+        camera.getWorldDirection(camDir);
+        const nextLabels: ProjectedLabel[] = markerAnchors.map((item) => {
+          projVec.copy(item.pos).project(camera);
+          let isFront = projVec.z < 1;
+          if (isGlobeMode) {
+            const dot = item.pos.clone().normalize().dot(camera.position.clone().normalize());
+            isFront = isFront && dot > 0.15;
+          }
+          return {
+            id: item.lm.id,
+            codeNumber: item.lm.codeNumber,
+            name: normalizeVietnameseText(item.lm.name),
+            x: (projVec.x * 0.5 + 0.5) * cw,
+            y: (-projVec.y * 0.5 + 0.5) * ch,
+            visible: isFront,
+            isSelected: item.isSelected,
+            isHighlight: item.isHighlight,
+          };
+        });
+        setLabels(nextLabels);
+      }
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      controls.dispose();
+      disposables.forEach((d) => d.dispose());
+      renderer.dispose();
+    };
+  }, [
+    story.id,
+    story.scope,
+    stage.id,
+    stage.focusCenter,
+    selectedLandmarkId,
+    visibleLandmarks,
+    visibleRoutes,
+    visibleZones,
+    activeLayers,
+    zoomLevel,
+    showVietnamIslands,
+    isGlobeMode,
+    resetTick,
+  ]);
+
+  return (
+    <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-stone-200 bg-[#0f1d35] shadow-inner">
+      <div ref={containerRef} className="w-full h-full" />
+
+      {/* Synced HTML Numbered Landmark Badges (Never blocks OrbitControls dragging) */}
+      {showLabels && !challengePromptMode && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {labels.map((lb) =>
+            lb.visible ? (
+              <button
+                key={lb.id}
+                type="button"
+                onClick={() => {
+                  const found = story.landmarks.find((l) => l.id === lb.id);
+                  if (found) onSelectLandmark(found);
+                }}
+                style={{ left: `${lb.x}px`, top: `${lb.y}px` }}
+                className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-lg text-[15px] font-semibold shadow-md border whitespace-nowrap transition-colors ${
+                  lb.isSelected
+                    ? 'bg-[#15294B] text-white border-[#A67C37] z-20'
+                    : 'bg-white/95 text-[#15294B] border-stone-300 hover:border-[#A67C37] z-10'
+                }`}
+              >
+                {lb.codeNumber}. {lb.name.length > 28 ? `${lb.name.slice(0, 26)}…` : lb.name}
+              </button>
+            ) : null,
+          )}
+        </div>
+      )}
+
+      {/* Quick 3D Camera Reset Button */}
+      <button
+        type="button"
+        onClick={() => setResetTick((t) => t + 1)}
+        title="Đặt lại góc nhìn 3D"
+        className="absolute right-3 top-3 min-h-[40px] px-3 py-1.5 rounded-xl bg-white/92 hover:bg-white text-[#15294B] text-[14px] font-semibold border border-stone-200 shadow-sm flex items-center gap-1.5"
+      >
+        <RotateCcw className="w-4 h-4 text-[#A67C37]" />
+        Đặt lại góc nhìn
+      </button>
+
+      {/* Legend Overlay */}
+      {activeLayers.legend && story.legend.length > 0 && (
+        <div className="absolute left-3 top-3 max-w-[260px] bg-white/94 backdrop-blur-sm border border-stone-200 rounded-xl px-3.5 py-2.5 shadow-sm">
+          <p className="text-[12px] font-bold uppercase text-[#15294B] mb-1.5">
+            {isGlobeMode ? 'Chú giải địa cầu 3D' : 'Chú giải sa bàn địa hình 3D'}
+          </p>
+          <div className="space-y-1">
+            {story.legend.map((item) => (
+              <div key={item.id} className="flex items-center gap-2 text-[13.5px] text-slate-700 leading-snug">
+                <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                <span className="font-medium">{normalizeVietnameseText(item.label)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="absolute right-3 bottom-3 bg-[#15294B]/88 text-white text-[13.5px] font-medium px-3 py-1.5 rounded-lg pointer-events-none">
+        {isGlobeMode
+          ? 'Kéo xoay quả địa cầu · Cuộn phóng to/nhỏ · Nhấn điểm sáng để xem tư liệu'
+          : 'Kéo xoay sa bàn địa hình 3D · Cuộn phóng to/nhỏ · Nhấn cột mốc để khám phá'}
+      </div>
+    </div>
+  );
+}

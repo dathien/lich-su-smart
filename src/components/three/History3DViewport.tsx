@@ -8,8 +8,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Download,
   Eye,
   EyeOff,
+  FileArchive,
   HelpCircle,
   History,
   Info,
@@ -38,6 +40,11 @@ import { CameraManager, type CameraPresetId } from '../../engines/cameraManager'
 import { LabelManager, type AnchoredProjectedLabel } from '../../engines/LabelManager';
 import { HistoricalLayerManager, type LayerVisibilityMap } from '../../engines/historicalLayerManager';
 import { SceneProgressStore, StageManager } from '../../engines/universalHistoryEngine';
+import {
+  convertScene3DToExportStory,
+  exportInteractiveHtmlFile,
+  exportScormZipPackage,
+} from '../../engines/scormAndHtmlExportEngine';
 import { AudioManager } from '../../services/audioManager';
 import { SimulationModeSwitcher } from '../common/SimulationModeSwitcher';
 import { SimulationLabelsOverlay } from './SimulationLabelsOverlay';
@@ -406,6 +413,31 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     }
   };
 
+  // Presentation keyboard shortcuts (ArrowLeft / ArrowRight stages, Space play/pause in fullscreen)
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight' && stageIndex < sceneConfig.stages.length - 1) {
+        e.preventDefault();
+        handleStageChange(stageIndex + 1);
+      } else if (e.key === 'ArrowLeft' && stageIndex > 0) {
+        e.preventDefault();
+        handleStageChange(stageIndex - 1);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        setIsPlaying((p) => !p);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullscreen, stageIndex, sceneConfig.stages.length, handleStageChange]);
+
   const handleToggleNarration = () => {
     if (isSpeaking) {
       AudioManager.stop();
@@ -653,7 +685,7 @@ export function History3DViewport({ sceneConfig, compact = false, onTaskComplete
     (completedHotspots.length / Math.max(1, sceneConfig.hotspots.length)) * 100,
   );
   const isSandtable = sceneConfig.category === 'su_kien_sa_ban'; const allQuizzes = useMemo(() => { const hsQ = sceneConfig.hotspots .filter((h) => Boolean(h.quiz)) .map((h) => ({ id: h.id, label: h.shortLabel, quiz: h.quiz! })); const layerQ = (sceneConfig.layers ?? []) .filter((l) => Boolean(l.quiz)) .map((l) => ({ id: l.id, label: l.shortName, quiz: l.quiz! })); return [...hsQ, ...layerQ]; }, [sceneConfig.hotspots, sceneConfig.layers]); return ( <div ref={containerRef} className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm flex flex-col lg:flex-row" > {/* LEFT (~72%): Main Interactive 3D / 2D Exploration Viewport */} <div className={`relative flex-1 min-w-0 bg-[#1e2633] flex flex-col ${
-compact ?'min-h-[480px]' : 'min-h-[580px] lg:min-h-[680px]'}`} > {/* ZONE 1 — TOP HEADER BAR (Docked cleanly above canvas so it NEVER overlaps 2D/3D content or zoom!) */} <div className="bg-white border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20"> {/* Top-Left: Stage Index & Stage Title (18–20px) */} <div className="min-w-0 flex-1"> <div className="flex flex-wrap items-center gap-2 text-[14px] font-bold uppercase text-[#A67C37]"> <span> Giai đoạn {stageIndex + 1}/{sceneConfig.stages.length} </span> {currentStage?.yearLabel && ( <> <span className="text-stone-300">•</span> <span className="text-slate-600 normal-case font-semibold"> {currentStage.yearLabel} </span> </> )} </div> <h3 className="text-[18px] sm:text-[20px] font-bold text-[#15294B] leading-snug mt-0.5"> {(currentStage?.title ?? sceneConfig.title).normalize('NFC')} </h3> </div> {/* Top-Right: Unified 2D | 3D Switcher, Fullscreen, Collapse/Expand Panel */} <div className="flex items-center gap-2 shrink-0"> <SimulationModeSwitcher mode={is2DMode ?'2d' : '3d'} onChange={handleModeSwitch} has2D={true} has3D={!webglError} /> <button type="button" onClick={toggleFullscreen} className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 flex items-center justify-center transition-colors" title={isFullscreen ?'Thu nhỏ màn hình' : 'Toàn màn hình'}
+compact ?'min-h-[480px]' : 'min-h-[580px] lg:min-h-[680px]'}`} > {/* ZONE 1 — TOP HEADER BAR (Docked cleanly above canvas so it NEVER overlaps 2D/3D content or zoom!) */} <div className="bg-white border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20"> {/* Top-Left: Stage Index & Stage Title (18–20px) */} <div className="min-w-0 flex-1"> <div className="flex flex-wrap items-center gap-2 text-[14px] font-bold uppercase text-[#A67C37]"> <span> Giai đoạn {stageIndex + 1}/{sceneConfig.stages.length} </span> {currentStage?.yearLabel && ( <> <span className="text-stone-300">•</span> <span className="text-slate-600 normal-case font-semibold"> {currentStage.yearLabel} </span> </> )} </div> <h3 className="text-[18px] sm:text-[20px] font-bold text-[#15294B] leading-snug mt-0.5"> {(currentStage?.title ?? sceneConfig.title).normalize('NFC')} </h3> </div> {/* Top-Right: Unified 2D | 3D Switcher, Export HTML/SCORM, Fullscreen, Collapse/Expand Panel */} <div className="flex flex-wrap items-center gap-2 shrink-0"> <SimulationModeSwitcher mode={is2DMode ?'2d' : '3d'} onChange={handleModeSwitch} has2D={true} has3D={!webglError} /> <button type="button" onClick={() => exportInteractiveHtmlFile(convertScene3DToExportStory(sceneConfig))} className="min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:border-[#A67C37] text-[14px] font-semibold flex items-center gap-1.5 transition-colors" title="Tải học liệu HTML tương tác ngoại tuyến" > <Download className="w-4 h-4 text-[#A67C37]" /> <span className="hidden xl:inline">HTML</span> </button> <button type="button" onClick={() => exportScormZipPackage(convertScene3DToExportStory(sceneConfig), '1.2')} className="min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:border-[#A67C37] text-[14px] font-semibold flex items-center gap-1.5 transition-colors" title="Xuất gói SCORM 1.2 (.zip)" > <FileArchive className="w-4 h-4 text-[#15294B]" /> <span className="hidden xl:inline">SCORM</span> </button> <button type="button" onClick={toggleFullscreen} className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 flex items-center justify-center transition-colors" title={isFullscreen ?'Thu nhỏ màn hình' : 'Toàn màn hình'}
               aria-label={isFullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình'} > {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />} </button> <button type="button" onClick={() => setSidebarOpen((v) => !v)} className="hidden lg:inline-flex min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[#15294B] hover:bg-stone-100 items-center justify-center transition-colors" title={sidebarOpen ?'Thu gọn bảng thông tin' : 'Mở bảng thông tin'}
               aria-label={sidebarOpen ? 'Thu gọn bảng thông tin' : 'Mở bảng thông tin'} > {sidebarOpen ? ( <PanelRightClose className="w-5 h-5" /> ) : ( <PanelRightOpen className="w-5 h-5" /> )} </button> </div> </div> {/* MAIN INTERACTIVE CANVAS STAGE (3D WebGL OR Synchronized 2D Visual Viewer) */} <div className="relative flex-1 min-h-[420px] lg:min-h-[520px] flex flex-col"> {!is2DMode ? ( <div className="relative flex-1 w-full"> <div ref={canvasHostRef} className="w-full h-full min-h-[420px] lg:min-h-[520px] cursor-grab active:cursor-grabbing" /> {isLoadingScene && ( <div className="absolute inset-0 z-30 bg-[#1d2633] flex flex-col items-center justify-center gap-3 text-stone-200"> <div className="w-10 h-10 rounded-full border-2 border-[#E5C57B]/30 border-t-[#E5C57B] animate-spin" /> <p className="text-[16px] font-medium">Đang dựng mô hình lịch sử & địa hình...</p> </div> )} {/* Unified 3D Anchored Discovery Labels ("1. Tên đối tượng") with Crisp SVG Leader Lines */} {!isLoadingScene && ( <SimulationLabelsOverlay labels={projectedLabels} showLabels={showLabels} unit="px" onSelect={(id) => { const found = sceneConfig.hotspots.find((h) => h.id === id); if (found) selectHotspot(found); }} /> )} </div> ) : ( <Scene2DVisualViewer sceneConfig={sceneConfig} stageIndex={stageIndex} selectedHotspotId={selectedHotspot?.id ?? null} completedHotspots={completedHotspots} showLabels={showLabels} zoom={zoom2D} onZoomChange={setZoom2D} layerVisibility={layerVisibility} highlightedLayerId={highlightedLayerId} onSelectHotspot={selectHotspot} onSelectLayer={handleSelectLayer} webglError={webglError} /> )} {/* Contextual Color-Coded Legend Strip (Docked cleanly below canvas area when stage has color layers) */} {stageLayers.primary.length > 0 && ( <div className="bg-[#FAF8F4] border-t border-stone-200 px-4 py-2 flex flex-wrap items-center gap-2 z-20"> <span className="text-[14px] font-bold uppercase text-[#15294B] mr-1"> Chú giải ({stageLayers.primary.length}): </span> {stageLayers.primary.map((layer) => { const visible = layerVisibility[layer.id] !== false; const active = highlightedLayerId === layer.id; return ( <button key={layer.id} type="button" onClick={() => handleSelectLayer(layer)} className={`min-h-[40px] px-3 py-1.5 rounded-lg text-[15px] font-semibold border flex items-center gap-2 transition-all ${
 !visible

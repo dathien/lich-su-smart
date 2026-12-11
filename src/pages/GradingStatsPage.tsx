@@ -1,27 +1,35 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CheckCircle2, FileSpreadsheet, Save } from 'lucide-react';
+import { BarChart3, CheckCircle2, Compass, FileSpreadsheet, Save } from 'lucide-react';
 import { db } from '../storage/db';
 import { ExportEngine } from '../engines/exportEngine';
-import type { ClassroomRecord, ExamDocument, SubmissionRecord } from '../types/history';
+import type {
+  ClassroomRecord,
+  ExamDocument,
+  MapLearningProgressRecord,
+  SubmissionRecord,
+} from '../types/history';
 
 export function GradingStatsPage() {
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [classes, setClasses] = useState<ClassroomRecord[]>([]);
   const [exams, setExams] = useState<ExamDocument[]>([]);
+  const [mapProgressList, setMapProgressList] = useState<MapLearningProgressRecord[]>([]);
   const [selectedSubId, setSelectedSubId] = useState<string | null>(null);
   const [essayInput, setEssayInput] = useState<Record<string, number>>({});
   const [commentInput, setCommentInput] = useState('');
   const [savedMsg, setSavedMsg] = useState(false);
 
   const reload = async () => {
-    const [subs, cls, ex] = await Promise.all([
+    const [subs, cls, ex, mProg] = await Promise.all([
       db.submissions.toArray(),
       db.classrooms.toArray(),
       db.exams.toArray(),
+      db.mapProgress.toArray(),
     ]);
     setSubmissions(subs);
     setClasses(cls);
     setExams(ex);
+    setMapProgressList(mProg.sort((a, b) => b.lastStudiedAt.localeCompare(a.lastStudiedAt)));
     if (subs.length > 0 && !selectedSubId) {
       setSelectedSubId(subs[0].id);
       setEssayInput(subs[0].essayScores);
@@ -154,6 +162,67 @@ export function GradingStatsPage() {
             );
           })}
         </div>
+      </div>
+
+      {/* Interactive Historical Map Learning Progress Summary */}
+      <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-[#15294B] flex items-center gap-2">
+            <Compass className="w-5 h-5 text-[#A67C37]" />
+            Tiến độ khám phá Bản đồ diễn biến lịch sử 2D/3D
+          </h2>
+          <span className="text-sm text-slate-600">
+            Đã theo dõi: <strong className="text-[#15294B]">{mapProgressList.length}</strong> bản đồ
+          </span>
+        </div>
+        {mapProgressList.length === 0 ? (
+          <p className="text-[15px] text-slate-600">
+            Chưa có dữ liệu khám phá bản đồ. Học sinh mở mục <strong>Atlas & Bản đồ 2D/3D</strong>, tương tác các địa danh, giai đoạn và thử thách để hệ thống ghi nhận tiến độ.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[14.5px]">
+              <thead>
+                <tr className="border-b border-stone-200 text-slate-600">
+                  <th className="py-2.5 pr-3 font-bold">Bản đồ sự kiện</th>
+                  <th className="py-2.5 px-3 font-bold">Khối</th>
+                  <th className="py-2.5 px-3 font-bold">Địa danh / Giai đoạn</th>
+                  <th className="py-2.5 px-3 font-bold">Thử thách</th>
+                  <th className="py-2.5 px-3 font-bold">Thời lượng</th>
+                  <th className="py-2.5 pl-3 font-bold text-right">Tiến độ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {mapProgressList.map((mp) => (
+                  <tr key={mp.mapId}>
+                    <td className="py-2.5 pr-3 font-semibold text-[#15294B]">{mp.mapTitle}</td>
+                    <td className="py-2.5 px-3">Lớp {mp.grade}</td>
+                    <td className="py-2.5 px-3 tabular-nums">
+                      {mp.exploredLandmarkIds.length} địa danh · {mp.completedStageIds.length} giai đoạn
+                    </td>
+                    <td className="py-2.5 px-3 tabular-nums">
+                      {mp.challengeMaxScore > 0 ? `${mp.challengeScore}/${mp.challengeMaxScore}đ` : '—'}
+                    </td>
+                    <td className="py-2.5 px-3 tabular-nums">
+                      {Math.max(1, Math.round(mp.studySeconds / 60))} phút
+                    </td>
+                    <td className="py-2.5 pl-3 text-right">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          mp.completed
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {mp.progressPercent}% {mp.completed ? '· Hoàn thành' : '· Đang học'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Submissions & Essay Rubric Grader */}

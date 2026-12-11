@@ -640,3 +640,176 @@ export type AppRoute =
   | 'classroom'
   | 'guide'
   | 'offline-settings';
+
+// ============================================================
+// INTERACTIVE HISTORICAL MAP & TIMELINE (2D / 3D / SCORM)
+// ============================================================
+
+export type MapRegionScope = 'vietnam' | 'sea' | 'asia' | 'europe' | 'world';
+
+export type HistoricalMapCategory =
+  | 'event_progression'
+  | 'civilizations'
+  | 'trade_routes'
+  | 'cultural_heritage'
+  | 'state_formation'
+  | 'international_relations';
+
+export type MapLayerKey =
+  | 'terrain'
+  | 'rivers'
+  | 'coastline'
+  | 'landmarks'
+  | 'zones'
+  | 'heritage'
+  | 'architecture'
+  | 'routes'
+  | 'events'
+  | 'legend';
+
+export interface HistoricalMapLandmark {
+  id: string;
+  codeNumber: number;
+  name: string;
+  coordinates: [number, number]; // [lng, lat]
+  layerType: 'events' | 'heritage' | 'architecture' | 'landmarks';
+  yearLabel: string;
+  summary: string;
+  detail: string;
+  resultNote?: string;
+  significanceNote?: string;
+  narrationText?: string;
+  imageUrl?: string;
+  accentColor?: string;
+}
+
+export interface HistoricalMapRoute {
+  id: string;
+  label: string;
+  from: [number, number];
+  to: [number, number];
+  via?: [number, number];
+  kind: 'progression' | 'trade' | 'diplomatic' | 'cultural';
+  color: string;
+  dashed?: boolean;
+  description: string;
+}
+
+export interface HistoricalMapZone {
+  id: string;
+  label: string;
+  center: [number, number];
+  radiusKm: number; // rendered proportionally on 2D and 3D
+  color: string;
+  description: string;
+}
+
+export interface HistoricalMapStage {
+  id: string;
+  order: number;
+  yearLabel: string;
+  title: string;
+  summary: string;
+  narrationText: string;
+  focusCenter: [number, number];
+  focusZoomMultiplier?: number;
+  visibleLandmarkIds: string[];
+  highlightLandmarkId?: string;
+  activeRouteIds: string[];
+  activeZoneIds: string[];
+  keyTakeaway: string;
+}
+
+export interface HistoricalMapTask {
+  id: string;
+  title: string;
+  instruction: string;
+  targetLandmarkId?: string;
+  targetStageId?: string;
+  hint: string;
+}
+
+export type MapChallengeKind =
+  | 'pinpoint_landmark'
+  | 'match_landmark_event'
+  | 'order_stages'
+  | 'analyze_source';
+
+export interface HistoricalMapChallenge {
+  id: string;
+  kind: MapChallengeKind;
+  prompt: string;
+  // For pinpoint_landmark
+  targetLandmarkId?: string;
+  // For match_landmark_event
+  pairs?: Array<{ id: string; landmark: string; event: string }>;
+  // For order_stages
+  orderedStageIds?: string[];
+  // For analyze_source
+  sourceQuote?: string;
+  options?: string[];
+  correctOptionIndex?: number;
+  explanation: string;
+  points: number;
+}
+
+export interface HistoricalMapLegendItem {
+  id: string;
+  symbol: 'dot' | 'ring' | 'line' | 'dashed' | 'zone' | 'island';
+  color: string;
+  label: string;
+}
+
+export interface HistoricalMapStory {
+  id: string;
+  grade: GradeLevel;
+  themeTitle: string;
+  lessonId: string;
+  lessonTitle: string;
+  mapCategory: HistoricalMapCategory;
+  mapCategoryLabel: string;
+  title: string;
+  subtitle: string;
+  scope: MapRegionScope;
+  recommendedView: '2d' | '3d';
+  showVietnamIslands: boolean;
+  timeRange: string;
+  context: string;
+  figures: string[];
+  result: string;
+  significance: string;
+  sourceRef: string;
+  historicalSourceQuote: {
+    quote: string;
+    author: string;
+    origin: string;
+  };
+  historicalBoundaryNote: string;
+  customBackgroundImage?: string; // Optional teacher-uploaded map/diagram image (DataURL)
+  isCustomTeacherMap?: boolean;
+  createdByTeacher?: string;
+  updatedAt?: string;
+  landmarks: HistoricalMapLandmark[];
+  routes: HistoricalMapRoute[];
+  zones: HistoricalMapZone[];
+  stages: HistoricalMapStage[];
+  legend: HistoricalMapLegendItem[];
+  tasks: HistoricalMapTask[];
+  challenges: HistoricalMapChallenge[];
+}
+
+export interface MapLearningProgressRecord {
+  mapId: string;
+  mapTitle: string;
+  grade: GradeLevel;
+  exploredLandmarkIds: string[];
+  completedStageIds: string[];
+  completedTaskIds: string[];
+  challengeScore: number;
+  challengeMaxScore: number;
+  studySeconds: number;
+  progressPercent: number;
+  completed: boolean;
+  lastStudiedAt: string;
+}
+
