@@ -340,12 +340,12 @@ export function ExamBuilderPage() {
   return (
     <div className="space-y-6">
       {/* Header (§11 & §12) */}
-      <header className="bg-white border border-stone-200/90 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
+      <header className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex-content space-y-1.5">
+          <h1 className="app-heading text-[24px] sm:text-[28px] lg:text-[30px] font-bold text-[#15294B] leading-[1.35]">
             TẠO VÀ SOẠN THẢO ĐỀ KIỂM TRA
           </h1>
-          <p className="text-base text-slate-600">
+          <p className="app-paragraph text-base text-slate-600">
             Tạo đề tự động, lắp ghép thủ công, nhập từ tài liệu và xuất đề thi THPT 10–11–12.
           </p>
         </div>
@@ -359,7 +359,7 @@ export function ExamBuilderPage() {
                 const found = savedExams.find((ex) => ex.id === e.target.value);
                 if (found) setActiveExam(structuredClone(found));
               }}
-              className="min-h-[46px] rounded-xl border border-stone-300 bg-white px-3.5 text-base font-medium text-[#15294B] max-w-xs"
+              className="min-h-[46px] rounded-xl border border-stone-300 bg-white px-3.5 text-base font-medium text-[#15294B] max-w-full sm:max-w-xs"
             >
               <option value="">Kho đề đã lưu ({savedExams.length})</option>
               {savedExams.map((ex) => (
@@ -372,9 +372,9 @@ export function ExamBuilderPage() {
           <button
             type="button"
             onClick={() => navigate('exam-shuffle')}
-            className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl border border-stone-300 bg-white text-[#15294B] text-base font-semibold hover:bg-[#FAF8F4] whitespace-nowrap cursor-pointer"
+            className="app-button inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl border border-stone-300 bg-white text-[#15294B] text-base font-semibold hover:bg-[#FAF8F4] cursor-pointer"
           >
-            <Shuffle className="w-5 h-5 text-[#B4883E]" /> Trộn đề thi
+            <Shuffle className="w-5 h-5 text-[#B4883E] shrink-0" /> Trộn đề thi
           </button>
         </div>
       </header>

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, BookOpen, Box, Columns2, Download, ListOrdered, Max
 import { TIMELINE_EVENTS } from '../data/timelineData';
 import { exportTimelineHtml } from '../engines/scormAndHtmlExportEngine';
 import { useAppStore } from '../store/useAppStore';
+import { PageHeaderSection } from '../components/common/AppLayoutPrimitives';
 import type { GradeLevel, TimelineEvent } from '../types/history';
 
 export function TimelinePage() {
@@ -59,74 +60,67 @@ export function TimelinePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase text-[#A67C37]">
-            Trục thời gian lịch sử thống nhất (TCN – SCN)
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
-            Dòng thời gian Lịch sử Việt Nam & Thế giới
-          </h1>
-          <p className="text-[15px] text-slate-600 mt-1">
-            Theo dõi diễn tiến lịch sử liên tục, đối chiếu song song sự kiện Việt Nam – Thế giới cùng thời kì và thực hành sắp xếp niên đại.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMode('chronological')}
-            className={`px-3.5 py-2 rounded-xl text-sm font-semibold border ${
-mode === 'chronological' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
-          >
-            Trục thời gian
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('parallel')}
-            className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-mode === 'parallel' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
-          >
-            <Columns2 className="w-4 h-4" />
-            Song song VN – Thế giới
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('exercise')}
-            className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-mode === 'exercise' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
-          >
-            <ListOrdered className="w-4 h-4" />
-            Bài tập sắp xếp
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportTimelineHtml(
-                sorted,
-                grade === 'all'
-                  ? 'Dòng thời gian Lịch sử THPT 10–11–12'
-                  : `Dòng thời gian Lịch sử Lớp ${grade}`,
-              )
-            }
-            className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
-          >
-            <Download className="w-4 h-4 text-[#A67C37]" />
-            Tải HTML
-          </button>
-          <button
-            type="button"
-            onClick={() => setPresentation((p) => !p)}
-            className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-slate-700 hover:bg-stone-50 flex items-center gap-1.5"
-          >
-            <Maximize2 className="w-4 h-4" />
-            {presentation ? 'Thoát trình chiếu' : 'Trình chiếu'}
-          </button>
-        </div>
-      </div>
+      <PageHeaderSection
+        eyebrow="Trục thời gian lịch sử thống nhất (TCN – SCN)"
+        title="Dòng thời gian Lịch sử Việt Nam & Thế giới"
+        description="Theo dõi diễn tiến lịch sử liên tục, đối chiếu song song sự kiện Việt Nam – Thế giới cùng thời kì và thực hành sắp xếp niên đại."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setMode('chronological')}
+              className={`app-btn px-3.5 py-2 min-h-[42px] rounded-xl text-[15px] font-semibold border ${
+                mode === 'chronological' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+              }`}
+            >
+              Trục thời gian
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('parallel')}
+              className={`app-btn px-3.5 py-2 min-h-[42px] rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
+                mode === 'parallel' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+              }`}
+            >
+              <Columns2 className="w-4 h-4 shrink-0" />
+              Song song VN – Thế giới
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('exercise')}
+              className={`app-btn px-3.5 py-2 min-h-[42px] rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
+                mode === 'exercise' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+              }`}
+            >
+              <ListOrdered className="w-4 h-4 shrink-0" />
+              Bài tập sắp xếp
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                exportTimelineHtml(
+                  sorted,
+                  grade === 'all'
+                    ? 'Dòng thời gian Lịch sử THPT 10–11–12'
+                    : `Dòng thời gian Lịch sử Lớp ${grade}`,
+                )
+              }
+              className="app-btn px-3.5 py-2 min-h-[42px] rounded-xl text-[15px] font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
+            >
+              <Download className="w-4 h-4 text-[#A67C37] shrink-0" />
+              Tải HTML
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresentation((p) => !p)}
+              className="app-btn px-3.5 py-2 min-h-[42px] rounded-xl text-[15px] font-semibold border border-stone-200 bg-white text-slate-700 hover:bg-stone-50 flex items-center gap-1.5"
+            >
+              <Maximize2 className="w-4 h-4 shrink-0" />
+              {presentation ? 'Thoát trình chiếu' : 'Trình chiếu'}
+            </button>
+          </>
+        }
+      />
 
       {/* Filters */}
       {mode !== 'exercise' && (
@@ -137,9 +131,9 @@ mode === 'exercise' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4]
                 key={s}
                 type="button"
                 onClick={() => setScope(s)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
-}`}
+                className={`app-btn px-3 py-1.5 rounded-lg text-[15px] font-medium border ${
+                  scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-slate-700 border-stone-200'
+                }`}
               >
                 {s === 'all' ? 'Tất cả phạm vi' : s === 'vietnam' ? 'Lịch sử Việt Nam' : 'Lịch sử Thế giới'}
               </button>
@@ -150,9 +144,9 @@ scope === s ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-sl
                 key={String(g)}
                 type="button"
                 onClick={() => setGrade(g)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
-}`}
+                className={`app-btn px-3 py-1.5 rounded-lg text-[15px] font-medium border ${
+                  grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-700 border-stone-200'
+                }`}
               >
                 {g === 'all' ? 'Cả 3 khối' : `Lớp ${g}`}
               </button>

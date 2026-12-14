@@ -545,18 +545,18 @@ isSelected
                           <UserCheck className="w-6 h-6" />
                         </div>
                       )}
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p
-                          className={`font-bold leading-snug ${
-isPresentation ? 'text-2xl' : 'text-lg'
-}`}
+                          className={`app-heading font-bold ${
+                            isPresentation ? 'text-2xl' : 'text-lg'
+                          }`}
                         >
                           {item.leftTitle}
                         </p>
                         <p
-                          className={`text-sm mt-0.5 truncate ${
-isSelected ? 'text-[#E8CB91]' : 'text-slate-500'
-}`}
+                          className={`text-sm mt-0.5 leading-snug ${
+                            isSelected ? 'text-[#E8CB91]' : 'text-slate-500'
+                          }`}
                         >
                           {item.leftMeta}
                         </p>

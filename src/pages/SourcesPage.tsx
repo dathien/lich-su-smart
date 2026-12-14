@@ -205,7 +205,7 @@ typeFilter === t.id ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4]
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <aside className="lg:col-span-4 space-y-2.5 max-h-[680px] overflow-y-auto pr-1">
+        <aside className="lg:col-span-4 space-y-2.5 lg:max-h-[680px] lg:overflow-y-auto pr-1">
           {filtered.map((src) => (
             <div
               key={src.id}
@@ -238,8 +238,8 @@ src.id === active.id
                   </button>
                 )}
               </div>
-              <h3 className="text-base font-bold mt-1">{src.title}</h3>
-              <p className={`text-xs mt-1 line-clamp-2 ${src.id === active.id ? 'text-slate-200' : 'text-slate-500'}`}>
+              <h3 className="app-heading text-base font-bold mt-1">{src.title}</h3>
+              <p className={`text-xs mt-1 leading-relaxed ${src.id === active.id ? 'text-slate-200' : 'text-slate-500'}`}>
                 {src.authorOrOrg}
               </p>
             </div>
@@ -248,14 +248,16 @@ src.id === active.id
 
         {/* Source Detail + 5-Step Analysis Workbench */}
         {active && (
-          <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
-            <div>
-              <p className="text-xs font-semibold uppercase text-[#A67C37] flex items-center gap-1.5">
-                <ScrollText className="w-4 h-4" />
-                {active.authorOrOrg} · {active.datePublished} ·{' '}
-                {active.verificationStatus === 'verified' ? 'Đã đối chiếu SGK' : 'Tư liệu giáo viên nhập (Chờ kiểm duyệt)'}
+          <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-5">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase text-[#A67C37] flex flex-wrap items-center gap-1.5 leading-snug">
+                <ScrollText className="w-4 h-4 shrink-0" />
+                <span>
+                  {active.authorOrOrg} · {active.datePublished} ·{' '}
+                  {active.verificationStatus === 'verified' ? 'Đã đối chiếu SGK' : 'Tư liệu giáo viên nhập (Chờ kiểm duyệt)'}
+                </span>
               </p>
-              <h2 className="text-2xl font-bold text-[#15294B] mt-1">{active.title}</h2>
+              <h2 className="app-heading text-2xl font-bold text-[#15294B]">{active.title}</h2>
             </div>
 
             <blockquote className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 text-[15px] text-slate-800 leading-relaxed whitespace-pre-line">

@@ -48,6 +48,7 @@ import { HistoricalMap3DCanvas } from '../components/atlas/HistoricalMap3DCanvas
 import { MapChallengeRunner } from '../components/atlas/MapChallengeRunner';
 import { TeacherMapCreatorModal } from '../components/atlas/TeacherMapCreatorModal';
 import { SimulationModeSwitcher } from '../components/common/SimulationModeSwitcher';
+import { PageHeaderSection, StageTitleBlock } from '../components/common/AppLayoutPrimitives';
 import { AudioManager } from '../services/audioManager';
 import {
   exportInteractiveHtmlFile,
@@ -63,7 +64,11 @@ import type {
   MapLearningProgressRecord,
   TimelineEvent,
 } from '../types/history';
-import { normalizeVietnameseText } from '../utils/vietnameseText';
+import {
+  normalizeVietnameseText,
+  preventVietnameseOrphan,
+  splitStageHeading,
+} from '../utils/vietnameseText';
 
 type RegionKey = 'vietnam' | 'sea' | 'asia' | 'europe' | 'world';
 
@@ -260,6 +265,10 @@ export function AtlasPage() {
   const [showLabels, setShowLabels] = useState(true);
   const [showCaptions, setShowCaptions] = useState(true);
   const [showRightPanel, setShowRightPanel] = useState(true);
+  const [panelWidth, setPanelWidth] = useState(390);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
   const [rightPanelTab, setRightPanelTab] = useState<'info' | 'tasks' | 'challenge'>('info');
   const [zoomLevel, setZoomLevel] = useState(1);
   const [showIslands, setShowIslands] = useState(true);
@@ -319,7 +328,43 @@ export function AtlasPage() {
     setIsSpeaking(false);
   }, [activeStory.id]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktopViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const handlePanelResizeStart = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDesktopViewport) return;
+      e.preventDefault();
+      const startX = e.clientX;
+      const startWidth = panelWidth;
+      const onMove = (ev: PointerEvent) => {
+        const delta = startX - ev.clientX;
+        const nextWidth = Math.max(330, Math.min(480, startWidth + delta));
+        setPanelWidth(nextWidth);
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    },
+    [isDesktopViewport, panelWidth],
+  );
+
   const currentStage = activeStory.stages[stageIndex] ?? activeStory.stages[0];
+  const atlasStageHeading = splitStageHeading(
+    currentStage.title,
+    currentStage.yearLabel,
+    stageIndex,
+    activeStory.stages.length,
+  );
   const selectedLandmark =
     activeStory.landmarks.find((l) => l.id === selectedLandmarkId) ?? activeStory.landmarks[0];
   const currentProgress = mapProgressMap[activeStory.id];
@@ -553,69 +598,62 @@ export function AtlasPage() {
   return (
     <div className="space-y-5">
       {/* Top Page Header */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase text-[#A67C37]">
-            Bản đồ diễn biến sự kiện lịch sử tương tác 2D/3D · GDPT 2018
-          </p>
-          <h1 className="text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
-            Atlas Lịch sử & Bản đồ Diễn biến Sự kiện THPT 10–11–12
-          </h1>
-          <p className="text-[15px] text-slate-600 mt-1">
-            Khám phá diễn biến lịch sử theo từng giai đoạn trên bản đồ 2D, sa bàn địa hình 3D và địa cầu tương tác; hỗ trợ trình chiếu, tạo bản đồ giáo viên và xuất HTML/SCORM.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setAtlasHubTab('interactive')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-2 transition-colors ${
-              atlasHubTab === 'interactive'
-                ? 'bg-[#15294B] text-white border-[#15294B]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
-            }`}
-          >
-            <Sparkles className="w-4 h-4 text-[#E6C57B]" />
-            Bản đồ diễn biến sự kiện
-          </button>
-          <button
-            type="button"
-            onClick={() => setAtlasHubTab('classic')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-2 transition-colors ${
-              atlasHubTab === 'classic'
-                ? 'bg-[#15294B] text-white border-[#15294B]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
-            }`}
-          >
-            <Compass className="w-4 h-4" />
-            Atlas tổng hợp
-          </button>
-          <button
-            type="button"
-            onClick={() => setAtlasHubTab('compare')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-2 transition-colors ${
-              atlasHubTab === 'compare'
-                ? 'bg-[#15294B] text-white border-[#15294B]'
-                : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
-            }`}
-          >
-            <Columns2 className="w-4 h-4" />
-            So sánh 2 thời kì
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingCustomStory(null);
-              setCreatorOpen(true);
-            }}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#A67C37] hover:bg-[#8f692b] text-white text-[15px] font-semibold flex items-center gap-2"
-          >
-            <PlusCircle className="w-4 h-4" />
-            Tạo bản đồ lịch sử
-          </button>
-        </div>
-      </div>
+      <PageHeaderSection
+        eyebrow="Bản đồ diễn biến sự kiện lịch sử tương tác 2D/3D · GDPT 2018"
+        title="Atlas Lịch sử & Bản đồ Diễn biến Sự kiện THPT 10–11–12"
+        description="Khám phá diễn biến lịch sử theo từng giai đoạn trên bản đồ 2D, sa bàn địa hình 3D và địa cầu tương tác; hỗ trợ trình chiếu, tạo bản đồ giáo viên và xuất HTML/SCORM."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setAtlasHubTab('interactive')}
+              className={`app-button px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-2 transition-colors ${
+                atlasHubTab === 'interactive'
+                  ? 'bg-[#15294B] text-white border-[#15294B]'
+                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
+              }`}
+            >
+              <Sparkles className="w-4 h-4 text-[#E6C57B] shrink-0" />
+              Bản đồ diễn biến sự kiện
+            </button>
+            <button
+              type="button"
+              onClick={() => setAtlasHubTab('classic')}
+              className={`app-button px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-2 transition-colors ${
+                atlasHubTab === 'classic'
+                  ? 'bg-[#15294B] text-white border-[#15294B]'
+                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
+              }`}
+            >
+              <Compass className="w-4 h-4 shrink-0" />
+              Atlas tổng hợp
+            </button>
+            <button
+              type="button"
+              onClick={() => setAtlasHubTab('compare')}
+              className={`app-button px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-2 transition-colors ${
+                atlasHubTab === 'compare'
+                  ? 'bg-[#15294B] text-white border-[#15294B]'
+                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
+              }`}
+            >
+              <Columns2 className="w-4 h-4 shrink-0" />
+              So sánh 2 thời kì
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCustomStory(null);
+                setCreatorOpen(true);
+              }}
+              className="app-button px-4 py-2 rounded-xl bg-[#A67C37] hover:bg-[#8f692b] text-white text-[15px] font-semibold flex items-center gap-2"
+            >
+              <PlusCircle className="w-4 h-4 shrink-0" />
+              Tạo bản đồ lịch sử
+            </button>
+          </>
+        }
+      />
 
       {exportNotice && (
         <div className="bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-xl px-4 py-3 text-[15px] font-medium flex items-center gap-2">
@@ -731,8 +769,8 @@ export function AtlasPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-[15px] font-bold leading-snug line-clamp-2">
-                        {normalizeVietnameseText(st.title)}
+                      <p className="app-heading text-[15px] font-bold">
+                        {preventVietnameseOrphan(st.title)}
                       </p>
                     </button>
                     {st.isCustomTeacherMap && (
@@ -773,21 +811,15 @@ export function AtlasPage() {
               isFullscreen ? 'p-4 bg-[#FAF8F4] h-screen overflow-y-auto' : ''
             }`}
           >
-            {/* Workspace Top Bar */}
-            <div className="bg-white border-b border-stone-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[12.5px] font-bold uppercase text-[#A67C37] truncate">
-                  {activeStory.eventCode ? `${activeStory.eventCode} · ` : ''}Lớp {activeStory.grade} · {normalizeVietnameseText(activeStory.lessonTitle)}
-                </p>
-                <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                  <h2 className="text-[18px] sm:text-[20px] font-bold text-[#15294B]">
-                    {normalizeVietnameseText(activeStory.title)}
-                  </h2>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[#FAF8F4] border border-[#A67C37]/40 text-[#15294B] text-[13.5px] font-bold">
-                    {normalizeVietnameseText(currentStage.yearLabel)}
-                  </span>
-                </div>
-              </div>
+            {/* Workspace Two-Zone Top Bar (Vùng tiêu đề độc lập + Vùng công cụ riêng biệt) */}
+            <div className="bg-white border-b border-stone-200 px-4 py-3.5 flex flex-col 2xl:flex-row 2xl:items-start 2xl:justify-between gap-3">
+              <StageTitleBlock
+                lessonTitle={`${activeStory.eventCode ? `${activeStory.eventCode} · ` : ''}Lớp ${activeStory.grade} · ${activeStory.title}`}
+                stageTitle={currentStage.title}
+                timeLabel={currentStage.yearLabel}
+                stageIndex={stageIndex}
+                totalStages={activeStory.stages.length}
+              />
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <SimulationModeSwitcher
@@ -801,21 +833,23 @@ export function AtlasPage() {
                     exportInteractiveHtmlFile(activeStory);
                     handleExportNotice('Đã tải xuống tệp HTML tương tác chạy ngoại tuyến.');
                   }}
-                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
+                  className="app-btn min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[15px] font-semibold flex items-center gap-1.5"
                 >
-                  <Download className="w-4 h-4 text-[#A67C37]" />
-                  HTML đơn
+                  <Download className="w-4 h-4 text-[#A67C37] shrink-0" />
+                  <span>HTML đơn</span>
                 </button>
                 <button
                   type="button"
                   onClick={async () => {
                     await exportInteractiveHtmlZipBundle(activeStory);
-                    handleExportNotice('Đã xuất gói thư mục HTML ngoại tuyến (.zip gồm index.html, styles.css, app.js, data.json).');
+                    handleExportNotice(
+                      'Đã xuất gói thư mục HTML ngoại tuyến (.zip gồm index.html, styles.css, app.js, data.json).',
+                    );
                   }}
-                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
+                  className="app-btn min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[15px] font-semibold flex items-center gap-1.5"
                 >
-                  <FileArchive className="w-4 h-4 text-[#0D9488]" />
-                  Gói HTML ZIP
+                  <FileArchive className="w-4 h-4 text-[#0D9488] shrink-0" />
+                  <span>Gói HTML ZIP</span>
                 </button>
                 <button
                   type="button"
@@ -823,10 +857,10 @@ export function AtlasPage() {
                     await exportScormZipPackage(activeStory, '1.2');
                     handleExportNotice('Đã xuất gói học liệu chuẩn SCORM 1.2 (.zip).');
                   }}
-                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
+                  className="app-btn min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[15px] font-semibold flex items-center gap-1.5"
                 >
-                  <FileArchive className="w-4 h-4 text-[#15294B]" />
-                  SCORM 1.2
+                  <FileArchive className="w-4 h-4 text-[#15294B] shrink-0" />
+                  <span>SCORM 1.2</span>
                 </button>
                 <button
                   type="button"
@@ -834,19 +868,23 @@ export function AtlasPage() {
                     await exportScormZipPackage(activeStory, '2004');
                     handleExportNotice('Đã xuất gói học liệu chuẩn SCORM 2004 (.zip).');
                   }}
-                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
+                  className="app-btn min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[15px] font-semibold flex items-center gap-1.5"
                 >
-                  <FileArchive className="w-4 h-4 text-[#A67C37]" />
-                  SCORM 2004
+                  <FileArchive className="w-4 h-4 text-[#A67C37] shrink-0" />
+                  <span>SCORM 2004</span>
                 </button>
                 <button
                   type="button"
                   onClick={toggleFullscreen}
                   title="Chế độ trình chiếu toàn màn hình (phím mũi tên trái/phải chuyển giai đoạn)"
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white text-[14.5px] font-semibold flex items-center gap-1.5"
+                  className="app-btn min-h-[44px] px-3.5 py-2 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white text-[15px] font-semibold flex items-center gap-1.5"
                 >
-                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                  {isFullscreen ? 'Thoát trình chiếu' : 'Trình chiếu'}
+                  {isFullscreen ? (
+                    <Minimize2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{isFullscreen ? 'Thoát trình chiếu' : 'Trình chiếu'}</span>
                 </button>
               </div>
             </div>
@@ -857,18 +895,18 @@ export function AtlasPage() {
                 <button
                   type="button"
                   onClick={() => setShowLayerMenu((v) => !v)}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-[14px] font-semibold flex items-center gap-1.5 ${
+                  className={`app-btn min-h-[42px] px-3 py-1.5 rounded-xl border text-[15px] font-semibold flex items-center gap-1.5 ${
                     showLayerMenu
                       ? 'bg-[#15294B] text-white border-[#15294B]'
                       : 'bg-white text-[#15294B] border-stone-300 hover:border-[#A67C37]'
                   }`}
                 >
-                  <Layers className="w-4 h-4" />
+                  <Layers className="w-4 h-4 shrink-0" />
                   Lớp dữ liệu bản đồ
                 </button>
 
                 {(activeStory.scope === 'vietnam' || activeStory.scope === 'sea' || activeStory.scope === 'asia') && (
-                  <label className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-[14px] font-medium text-[#15294B] flex items-center gap-2 cursor-pointer">
+                  <label className="app-btn min-h-[42px] px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-[15px] font-medium text-[#15294B] flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={showIslands}
@@ -888,7 +926,7 @@ export function AtlasPage() {
                   >
                     <ZoomOut className="w-4 h-4" />
                   </button>
-                  <span className="text-[13.5px] font-bold text-[#15294B] px-1.5 tabular-nums">
+                  <span className="text-[14px] font-bold text-[#15294B] px-1.5 tabular-nums">
                     {Math.round(zoomLevel * 100)}%
                   </span>
                   <button
@@ -904,17 +942,17 @@ export function AtlasPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 {currentProgress && (
-                  <span className="text-[14px] font-semibold text-[#15294B] bg-white border border-stone-200 px-3 py-1.5 rounded-xl">
+                  <span className="text-[15px] font-semibold text-[#15294B] bg-white border border-stone-200 px-3 py-1.5 rounded-xl whitespace-nowrap">
                     Tiến độ khám phá: <strong className="text-[#A67C37]">{currentProgress.progressPercent}%</strong>
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowRightPanel((v) => !v)}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5 hover:border-[#A67C37]"
+                  className="app-btn min-h-[42px] px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-[#15294B] text-[15px] font-semibold flex items-center gap-1.5 hover:border-[#A67C37]"
                 >
-                  {showRightPanel ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
-                  {showRightPanel ? 'Ẩn bảng tư liệu' : 'Hiện bảng tư liệu'}
+                  {showRightPanel ? <PanelRightClose className="w-4 h-4 shrink-0" /> : <PanelRightOpen className="w-4 h-4 shrink-0" />}
+                  <span>{showRightPanel ? 'Thu gọn bảng tư liệu' : 'Mở bảng tư liệu'}</span>
                 </button>
               </div>
             </div>
@@ -931,7 +969,7 @@ export function AtlasPage() {
                       onClick={() =>
                         setActiveLayers((prev) => ({ ...prev, [layer.key]: !prev[layer.key] }))
                       }
-                      className={`min-h-[38px] px-3 py-1 rounded-lg text-[14px] font-semibold border transition-colors ${
+                      className={`app-btn min-h-[40px] px-3 py-1 rounded-lg text-[15px] font-semibold border transition-colors ${
                         on
                           ? 'bg-[#15294B] text-white border-[#15294B]'
                           : 'bg-[#FAF8F4] text-slate-600 border-stone-200'
@@ -945,9 +983,9 @@ export function AtlasPage() {
               </div>
             )}
 
-            {/* Main Workspace Split: Center Map + Collapsible Right Info/Tasks/Challenge Panel */}
-            <div className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              <div className={showRightPanel ? 'lg:col-span-8 space-y-3' : 'lg:col-span-12 space-y-3'}>
+            {/* Main Workspace Split: Center Map + Resizable Collapsible Right Info/Tasks/Challenge Panel */}
+            <div className="p-4 flex flex-col lg:flex-row gap-4 items-stretch">
+              <div className="flex-1 min-w-0 space-y-3">
                 {renderMode === '2d' ? (
                   <HistoricalMap2DCanvas
                     story={activeStory}
@@ -981,9 +1019,10 @@ export function AtlasPage() {
                 {/* Live Narration Caption Strip (Toggleable for Presentation Mode) */}
                 {showCaptions && (
                   <div className="rounded-xl bg-[#15294B] text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="space-y-0.5">
-                      <p className="text-[13px] font-bold uppercase text-[#E6C57B]">
-                        {normalizeVietnameseText(currentStage.title)}
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <p className="text-[13px] font-bold uppercase text-[#E6C57B] leading-snug">
+                        {atlasStageHeading.cleanTitle}
+                        {atlasStageHeading.timeLabel ? ` · ${atlasStageHeading.timeLabel}` : ''}
                       </p>
                       <p className="text-[15.5px] leading-relaxed text-white/95">
                         {normalizeVietnameseText(currentStage.narrationText)}
@@ -992,10 +1031,14 @@ export function AtlasPage() {
                     <button
                       type="button"
                       onClick={handleToggleNarration}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[14.5px] font-semibold flex items-center gap-2 shrink-0"
+                      className="app-btn min-h-[44px] px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[14.5px] font-semibold flex items-center gap-2 self-start sm:self-center"
                     >
-                      {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#E6C57B]" />}
-                      {isSpeaking ? 'Dừng đọc' : 'Nghe thuyết minh'}
+                      {isSpeaking ? (
+                        <VolumeX className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 text-[#E6C57B] shrink-0" />
+                      )}
+                      <span>{isSpeaking ? 'Dừng đọc' : 'Nghe thuyết minh'}</span>
                     </button>
                   </div>
                 )}
@@ -1006,42 +1049,64 @@ export function AtlasPage() {
                 </p>
               </div>
 
-              {/* Collapsible Right Information, Tasks & Challenge Panel */}
+              {/* Desktop Drag-to-Resize Splitter */}
+              {showRightPanel && isDesktopViewport && (
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Kéo để thay đổi chiều rộng bảng tư liệu"
+                  title="Kéo sang trái hoặc phải để điều chỉnh độ rộng bảng tư liệu"
+                  onPointerDown={handlePanelResizeStart}
+                  className="hidden lg:flex w-2 shrink-0 cursor-col-resize items-center justify-center rounded-full bg-stone-100 hover:bg-[#A67C37]/25 active:bg-[#A67C37]/40 transition-colors select-none"
+                >
+                  <span className="w-0.5 h-12 rounded-full bg-stone-400/70" aria-hidden="true" />
+                </div>
+              )}
+
+              {/* Collapsible, Resizable Right Information, Tasks & Challenge Panel (Unclipped on mobile) */}
               {showRightPanel && (
-                <aside className="lg:col-span-4 bg-[#FAF8F4] border border-stone-200 rounded-2xl p-4 space-y-3.5 max-h-[680px] overflow-y-auto">
-                  <div className="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-xl border border-stone-200">
-                    <button
-                      type="button"
-                      onClick={() => setRightPanelTab('info')}
-                      className={`min-h-[42px] px-2 py-1.5 rounded-lg text-[14px] font-semibold ${
-                        rightPanelTab === 'info' ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-100'
-                      }`}
-                    >
-                      Diễn biến
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRightPanelTab('tasks')}
-                      className={`min-h-[42px] px-2 py-1.5 rounded-lg text-[14px] font-semibold ${
-                        rightPanelTab === 'tasks' ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-100'
-                      }`}
-                    >
-                      Nhiệm vụ ({currentProgress?.completedTaskIds.length ?? 0}/{activeStory.tasks.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRightPanelTab('challenge')}
-                      className={`min-h-[42px] px-2 py-1.5 rounded-lg text-[14px] font-semibold flex items-center justify-center gap-1 ${
-                        rightPanelTab === 'challenge' ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-100'
-                      }`}
-                    >
-                      <Trophy className="w-3.5 h-3.5 text-[#E6C57B]" />
-                      Thử thách
-                    </button>
+                <aside
+                  style={isDesktopViewport ? { width: `${panelWidth}px` } : undefined}
+                  className="w-full lg:shrink-0 bg-[#FAF8F4] border border-stone-200 rounded-2xl overflow-hidden flex flex-col lg:max-h-[760px]"
+                >
+                  {/* Sticky Tab Header */}
+                  <div className="p-3 bg-white border-b border-stone-200 shrink-0 z-10">
+                    <div className="grid grid-cols-3 gap-1.5 bg-stone-100 p-1 rounded-xl">
+                      <button
+                        type="button"
+                        onClick={() => setRightPanelTab('info')}
+                        className={`app-btn min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold ${
+                          rightPanelTab === 'info' ? 'bg-[#15294B] text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'
+                        }`}
+                      >
+                        Diễn biến
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRightPanelTab('tasks')}
+                        className={`app-btn min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold ${
+                          rightPanelTab === 'tasks' ? 'bg-[#15294B] text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'
+                        }`}
+                      >
+                        Nhiệm vụ ({currentProgress?.completedTaskIds.length ?? 0}/{activeStory.tasks.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRightPanelTab('challenge')}
+                        className={`app-btn min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold flex items-center justify-center gap-1 ${
+                          rightPanelTab === 'challenge' ? 'bg-[#15294B] text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'
+                        }`}
+                      >
+                        <Trophy className="w-3.5 h-3.5 text-[#E6C57B] shrink-0" />
+                        <span>Thử thách</span>
+                      </button>
+                    </div>
                   </div>
 
-                  {rightPanelTab === 'info' && (
-                    <div className="space-y-3.5 text-[15px] text-slate-700">
+                  {/* Scrollable Panel Body */}
+                  <div className="p-4 pb-6 flex-1 lg:overflow-y-auto space-y-3.5">
+                    {rightPanelTab === 'info' && (
+                      <div className="space-y-3.5 text-[15px] text-slate-700">
                       {/* Selected Landmark Card */}
                       {selectedLandmark && (
                         <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2">
@@ -1219,6 +1284,7 @@ export function AtlasPage() {
                       }}
                     />
                   )}
+                  </div>
                 </aside>
               )}
             </div>

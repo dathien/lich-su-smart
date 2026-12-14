@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { GameDefinition } from '../gamesCatalog';
 import { GameAudioManager, type GamePlayMode } from '../gameEngine';
+import { preventVietnameseOrphan } from '../../utils/vietnameseText';
 
 export interface GameHUDProps {
   game: GameDefinition;
@@ -99,29 +100,29 @@ export function GameHUD({
 isFullscreen ? 'min-h-screen rounded-none border-0' : ''
 }`}
     >
-      {/* ZONE A: TOP INFORMATION BAR */}
+      {/* ZONE A: TOP INFORMATION BAR (Separated Title Zone & HUD Controls) */}
       <header className="bg-[#142644] text-white px-4 sm:px-6 py-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={onExit}
               aria-label="Quay lại danh mục trò chơi"
-              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-1.5 text-base font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="app-btn min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-1.5 text-base font-semibold transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
               <span className="hidden sm:inline">Danh mục</span>
             </button>
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-medium text-[#E8CB91] truncate">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-xs sm:text-sm font-medium text-[#E8CB91] leading-snug">
                 Trò chơi #{game.number} · {MODE_LABELS[playMode]} · {roundLabel}
               </p>
               <h1
-                className={`font-bold text-white leading-tight truncate ${
-isPresentation ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-[28px]'
-}`}
+                className={`app-heading font-bold text-white ${
+                  isPresentation ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-[26px]'
+                }`}
               >
-                {game.title}
+                {preventVietnameseOrphan(game.title)}
               </h1>
             </div>
           </div>

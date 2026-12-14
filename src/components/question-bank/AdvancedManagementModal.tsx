@@ -378,7 +378,7 @@ export const AdvancedManagementModal: React.FC<AdvancedManagementModalProps> = (
                             <strong className="font-mono text-[#15294B]">{v.snapshot.code}</strong> · Phiên bản {v.version} ·{' '}
                             {new Date(v.savedAt).toLocaleString('vi-VN')}
                           </div>
-                          <p className="text-base font-medium text-slate-900 truncate">{v.snapshot.content}</p>
+                          <p className="text-base font-medium text-slate-900 leading-relaxed">{v.snapshot.content}</p>
                           <p className="text-sm text-slate-600">{v.summary}</p>
                         </div>
                         <button

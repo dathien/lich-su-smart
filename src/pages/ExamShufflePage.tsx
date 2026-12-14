@@ -74,11 +74,11 @@ export function ExamShufflePage() {
 
   return (
     <div className="space-y-6">
-      <header className="bg-white border border-stone-200/90 rounded-2xl p-6 space-y-1.5">
-        <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
+      <header className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 space-y-1.5">
+        <h1 className="app-heading text-[24px] sm:text-[28px] lg:text-[30px] font-bold text-[#15294B] leading-[1.35]">
           TRỘN ĐỀ THI LỊCH SỬ
         </h1>
-        <p className="text-base text-slate-600">
+        <p className="app-paragraph text-base text-slate-600">
           Tạo từ 2 đến 100 mã đề tự động, giữ nguyên tư liệu dẫn và đối chiếu đáp án chuẩn xác.
         </p>
       </header>
@@ -343,7 +343,7 @@ previewTab === 'questions'
                   </table>
                 </div>
               ) : (
-                <div className="space-y-4 max-h-[520px] overflow-y-auto pr-1">
+                <div className="space-y-4 lg:max-h-[620px] lg:overflow-y-auto lg:pr-1">
                   {activeVariant.questions.map((q, idx) => {
                     const singleCol = shouldUseSingleColumnOptions(q.options);
                     return (

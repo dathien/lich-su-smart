@@ -32,6 +32,7 @@ import {
   exportScormZipPackage,
 } from '../engines/scormAndHtmlExportEngine';
 import type { MindMapNode } from '../types/history';
+import { preventVietnameseOrphan } from '../utils/vietnameseText';
 
 type LessonTab = 'content' | 'sources' | 'explore2d' | 'explore3d' | 'mindmap' | 'quiz' | 'notes';
 
@@ -178,9 +179,9 @@ export function LessonDetailPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb & Header */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Top Breadcrumb & Two-Zone Header */}
+      <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <button
             type="button"
             onClick={() =>
@@ -194,68 +195,68 @@ export function LessonDetailPage() {
                       : 'grade-12',
               )
             }
-            className="text-sm font-semibold text-[#2A527A] hover:underline flex items-center gap-1.5"
+            className="app-btn text-sm font-semibold text-[#2A527A] hover:underline inline-flex items-center gap-1.5 self-start"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Quay lại mục lục Lớp {lesson.grade}
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>Quay lại mục lục Lớp {lesson.grade}</span>
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={toggleNarration}
-              className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 transition-colors ${
-isSpeaking
-? 'bg-[#A67C37] text-white border-[#A67C37]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-}`}
+              className={`app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 transition-colors ${
+                isSpeaking
+                  ? 'bg-[#A67C37] text-white border-[#A67C37]'
+                  : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+              }`}
             >
-              {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              {isSpeaking ? 'Dừng đọc bài' : 'Đọc thuyết minh bài'}
+              {isSpeaking ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
+              <span>{isSpeaking ? 'Dừng đọc bài' : 'Đọc thuyết minh bài'}</span>
             </button>
             <button
               type="button"
               onClick={() => exportInteractiveHtmlFile(convertLessonToExportStory(lesson, scene3D))}
-              className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
+              className="app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
             >
-              <Download className="w-4 h-4 text-[#A67C37]" />
-              Tải HTML
+              <Download className="w-4 h-4 text-[#A67C37] shrink-0" />
+              <span>Tải HTML</span>
             </button>
             <button
               type="button"
               onClick={() => exportScormZipPackage(convertLessonToExportStory(lesson, scene3D), '1.2')}
-              className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
+              className="app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
             >
-              <FileArchive className="w-4 h-4 text-[#15294B]" />
-              SCORM 1.2
+              <FileArchive className="w-4 h-4 text-[#15294B] shrink-0" />
+              <span>SCORM 1.2</span>
             </button>
             <button
               type="button"
               onClick={handleMarkCompleted}
-              className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 transition-colors ${
-progress?.completed
-? 'bg-emerald-600 text-white border-emerald-600'
-: 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
-}`}
+              className={`app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 transition-colors ${
+                progress?.completed
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white text-[#15294B] border-stone-200 hover:bg-stone-50'
+              }`}
             >
-              <CheckCircle2 className="w-4 h-4" />
-              {progress?.completed ? 'Đã hoàn thành bài học' : 'Đánh dấu hoàn thành'}
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{progress?.completed ? 'Đã hoàn thành bài học' : 'Đánh dấu hoàn thành'}</span>
             </button>
           </div>
         </div>
 
-        <div>
-          <p className="text-xs font-semibold uppercase text-[#A67C37]">
+        <div className="space-y-1">
+          <p className="text-xs sm:text-[13px] font-semibold uppercase text-[#A67C37] leading-snug">
             {lesson.textbookRef} · {lesson.themeTitle}
           </p>
-          <h1 className="text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1">
+          <h1 className="app-heading text-[22px] sm:text-[26px] font-bold text-[#15294B]">
             {lesson.isTopicSpecial ? `Chuyên đề ${lesson.lessonNumber}: ` : `Bài ${lesson.lessonNumber}: `}
-            {lesson.title}
+            {preventVietnameseOrphan(lesson.title)}
           </h1>
         </div>
 
         {/* 17-section Tab Navigation */}
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-stone-100">
+        <div className="flex flex-wrap gap-2 pt-2.5 border-t border-stone-100">
           {tabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -263,11 +264,11 @@ progress?.completed
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition-colors ${
-activeTab === t.id
-? 'bg-[#15294B] text-white'
-: 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
-}`}
+                className={`app-btn min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition-colors ${
+                  activeTab === t.id
+                    ? 'bg-[#15294B] text-white'
+                    : 'bg-[#FAF8F4] text-slate-700 hover:bg-stone-200/70'
+                }`}
               >
                 <Icon className="w-4 h-4" />
                 {t.label}

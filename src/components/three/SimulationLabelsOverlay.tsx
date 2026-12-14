@@ -106,7 +106,7 @@ export function SimulationLabelsOverlay({
           >
             {showLabels ? (
               <span
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 shadow-lg text-[16px] font-bold leading-snug whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 shadow-lg text-[15px] sm:text-[16px] font-bold leading-snug max-w-[240px] sm:max-w-[320px] whitespace-normal text-left transition-colors ${
                   lbl.isSelected
                     ? 'bg-[#15294B] text-white border-[#E5C57B] ring-2 ring-[#15294B]/30'
                     : 'bg-white/95 text-[#15294B] border-[#15294B]/30 hover:border-[#15294B]'

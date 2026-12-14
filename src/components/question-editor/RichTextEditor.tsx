@@ -445,7 +445,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                 className="group rounded-lg border border-slate-200 bg-white p-1.5 text-left hover:border-[#142644] transition-colors cursor-pointer"
               >
                 <img src={m.url} alt={m.label} className="w-full h-14 object-cover rounded" />
-                <div className="text-xs font-medium text-slate-700 mt-1 line-clamp-1">{m.label}</div>
+                <div className="text-xs font-medium text-slate-700 mt-1 leading-snug break-words">{m.label}</div>
               </button>
             ))}
           </div>

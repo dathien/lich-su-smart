@@ -384,32 +384,32 @@ export function QuestionBankPage() {
   return (
     <div className="space-y-6">
       {/* §2 & §3: Clean Page Title + 3 Primary Action Buttons */}
-      <header className="bg-white rounded-2xl border border-stone-200/90 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="space-y-1.5">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
+      <header className="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex-content space-y-1.5">
+          <h1 className="app-heading text-[24px] sm:text-[28px] lg:text-[30px] font-bold text-[#15294B] leading-[1.35]">
             NGÂN HÀNG CÂU HỎI LỊCH SỬ
           </h1>
-          <p className="text-base text-slate-600">
+          <p className="app-paragraph text-base text-slate-600">
             Biên soạn, quản lý và tạo đề kiểm tra THPT 10–11–12.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setEditorTarget({ open: true, question: null })}
-            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-[#15294B] text-white text-base font-semibold hover:bg-[#1f3b6b] transition-colors whitespace-nowrap cursor-pointer"
+            className="app-button inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-[#15294B] text-white text-base font-semibold hover:bg-[#1f3b6b] transition-colors cursor-pointer"
           >
-            <Plus className="w-5 h-5 text-[#E8CB91]" />
+            <Plus className="w-5 h-5 text-[#E8CB91] shrink-0" />
             Soạn câu hỏi
           </button>
 
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl border border-stone-300 bg-white text-[#15294B] text-base font-semibold hover:bg-[#FAF8F4] transition-colors whitespace-nowrap cursor-pointer"
+            className="app-button inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl border border-stone-300 bg-white text-[#15294B] text-base font-semibold hover:bg-[#FAF8F4] transition-colors cursor-pointer"
           >
-            <Upload className="w-5 h-5 text-[#B4883E]" />
+            <Upload className="w-5 h-5 text-[#B4883E] shrink-0" />
             Nhập câu hỏi
           </button>
 
@@ -418,11 +418,11 @@ export function QuestionBankPage() {
               type="button"
               aria-expanded={exportMenuOpen}
               onClick={() => setExportMenuOpen((v) => !v)}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl border border-stone-300 bg-white text-[#15294B] text-base font-semibold hover:bg-[#FAF8F4] transition-colors whitespace-nowrap cursor-pointer"
+              className="app-button inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl border border-stone-300 bg-white text-[#15294B] text-base font-semibold hover:bg-[#FAF8F4] transition-colors cursor-pointer"
             >
-              <Download className="w-5 h-5 text-[#15294B]" />
+              <Download className="w-5 h-5 text-[#15294B] shrink-0" />
               Xuất câu hỏi
-              <ChevronDown className="w-4 h-4 text-slate-500" />
+              <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
             </button>
 
             {exportMenuOpen && (

@@ -429,8 +429,8 @@ presentationMode
 
       {/* Compact Accessibility & Presentation Bar on Tablet/Desktop (< 2xl) */}
       <div className="2xl:hidden bg-[#FAF8F4] border-b border-stone-200/80 no-print">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-xs">
-          <span className="text-slate-600 font-medium truncate">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <span className="text-slate-600 font-medium leading-snug">
             {presentationMode ? 'Đang bật chế độ trình chiếu lớp học (cỡ chữ lớn)' : 'Hiển thị học tập THPT 10–11–12'}
           </span>
           <div className="flex items-center gap-1 shrink-0">
@@ -438,14 +438,14 @@ presentationMode
               type="button"
               onClick={() => updateTypography(TypographySystem.stepScale(fontScale, -1), presentationMode)}
               disabled={fontScale <= 100}
-              className="px-2 py-0.5 rounded border border-stone-200 bg-white font-bold text-[#15294B] disabled:opacity-40"
+              className="app-btn px-2 py-0.5 rounded border border-stone-200 bg-white font-bold text-[#15294B] disabled:opacity-40"
             >
               A−
             </button>
             <button
               type="button"
               onClick={() => updateTypography(100, false)}
-              className="px-2 py-0.5 rounded border border-stone-200 bg-white font-semibold text-slate-700"
+              className="app-btn px-2 py-0.5 rounded border border-stone-200 bg-white font-semibold text-slate-700"
             >
               {fontScale}%
             </button>
@@ -453,20 +453,20 @@ presentationMode
               type="button"
               onClick={() => updateTypography(TypographySystem.stepScale(fontScale, 1), presentationMode)}
               disabled={fontScale >= 150}
-              className="px-2 py-0.5 rounded border border-stone-200 bg-white font-bold text-[#15294B] disabled:opacity-40"
+              className="app-btn px-2 py-0.5 rounded border border-stone-200 bg-white font-bold text-[#15294B] disabled:opacity-40"
             >
               A+
             </button>
             <button
               type="button"
               onClick={() => updateTypography(fontScale, !presentationMode)}
-              className={`px-2.5 py-0.5 rounded border font-semibold flex items-center gap-1 ${
-presentationMode
-? 'bg-[#B4883E] text-white border-[#B4883E]'
-: 'bg-white text-[#15294B] border-stone-200'
-}`}
+              className={`app-btn px-2.5 py-0.5 rounded border font-semibold flex items-center gap-1 ${
+                presentationMode
+                  ? 'bg-[#B4883E] text-white border-[#B4883E]'
+                  : 'bg-white text-[#15294B] border-stone-200'
+              }`}
             >
-              <MonitorPlay className="w-3.5 h-3.5" />
+              <MonitorPlay className="w-3.5 h-3.5 shrink-0" />
               <span>Trình chiếu</span>
             </button>
           </div>

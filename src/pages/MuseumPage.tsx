@@ -16,6 +16,7 @@ import { getScene3DById } from '../data/scenes3DData';
 import { History3DViewport } from '../components/three/History3DViewport';
 import { AudioManager } from '../services/audioManager';
 import { useAppStore } from '../store/useAppStore';
+import { preventVietnameseOrphan } from '../utils/vietnameseText';
 
 type MuseumMode = 'explore' | 'compare' | 'match';
 
@@ -95,54 +96,146 @@ export function MuseumPage() {
       const nextUnmatched = matchItems.find((m) => !next[m.id]);
       setActiveMatchExhibitId(nextUnmatched?.id ?? null);
     } else {
-      setMatchFeedback('Chưa khớp nền văn minh / niên đại. Hãy đọc gợi ý chất liệu của hiện vật và thử lại.'); } }; const matchedCount = Object.keys(matchedPairs).length; return ( <div className="space-y-6"> <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"> <div> <p className="text-xs font-semibold uppercase text-[#A67C37]"> Bảo tàng Lịch sử ảo · {MUSEUM_GALLERIES.length} phòng trưng bày chuyên đề </p> <h1 className="text-[22px] sm:text-[26px] font-bold text-[#15294B] mt-1"> Không gian Di sản & Hiện vật Lịch sử </h1> <p className="text-[15px] text-slate-600 mt-1"> Tham quan hiện vật khảo cổ với mô phỏng trực quan tích hợp, so sánh song song 2 hiện vật và thực hành ghép hiện vật với nền văn minh. </p> </div> <div className="flex flex-wrap items-center gap-2 self-start lg:self-center"> <button type="button" onClick={() => setMode('explore')} className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-mode ==='explore'
-? 'bg-[#15294B] text-white border-[#15294B]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-}`}
+      setMatchFeedback(
+        'Chưa khớp nền văn minh / niên đại. Hãy đọc gợi ý chất liệu của hiện vật và thử lại.',
+      );
+    }
+  };
+
+  const matchedCount = Object.keys(matchedPairs).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-xs font-semibold uppercase text-[#A67C37]">
+            Bảo tàng Lịch sử ảo · {MUSEUM_GALLERIES.length} phòng trưng bày chuyên đề
+          </p>
+          <h1 className="app-heading text-[22px] sm:text-[26px] font-bold text-[#15294B]">
+            Không gian Di sản & Hiện vật Lịch sử
+          </h1>
+          <p className="text-[15px] text-slate-600 leading-relaxed">
+            Tham quan hiện vật khảo cổ với mô phỏng trực quan tích hợp, so sánh song song 2 hiện vật
+            và thực hành ghép hiện vật với nền văn minh.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
+          <button
+            type="button"
+            onClick={() => setMode('explore')}
+            className={`app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
+              mode === 'explore'
+                ? 'bg-[#15294B] text-white border-[#15294B]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+            }`}
           >
-            <Eye className="w-4 h-4" />
-            Tham quan
+            <Eye className="w-4 h-4 shrink-0" />
+            <span>Tham quan</span>
           </button>
           <button
             type="button"
-            onClick={() => setMode('compare')} className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-mode ==='compare'
-? 'bg-[#15294B] text-white border-[#15294B]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-}`}
+            onClick={() => setMode('compare')}
+            className={`app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
+              mode === 'compare'
+                ? 'bg-[#15294B] text-white border-[#15294B]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+            }`}
           >
-            <Columns2 className="w-4 h-4" />
-            So sánh 2 hiện vật
+            <Columns2 className="w-4 h-4 shrink-0" />
+            <span>So sánh 2 hiện vật</span>
           </button>
           <button
             type="button"
-            onClick={() => setMode('match')} className={`px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-mode ==='match'
-? 'bg-[#A67C37] text-white border-[#A67C37]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-}`}
+            onClick={() => setMode('match')}
+            className={`app-btn min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
+              mode === 'match'
+                ? 'bg-[#A67C37] text-white border-[#A67C37]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
+            }`}
           >
-            <Puzzle className="w-4 h-4" />
-            Ghép hiện vật – Văn minh
+            <Puzzle className="w-4 h-4 shrink-0" />
+            <span>Ghép hiện vật – Văn minh</span>
           </button>
-          {mode === 'explore'&& ( <button type="button" onClick={() => setPresentationMode((v) => !v)} className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:border-[#A67C37] flex items-center gap-1.5" > <Maximize2 className="w-4 h-4 text-[#A67C37]" /> {presentationMode ?'Thoát trình chiếu' : 'Trình chiếu'}
+          {mode === 'explore' && (
+            <button
+              type="button"
+              onClick={() => setPresentationMode((v) => !v)}
+              className="app-btn min-h-[42px] px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-[#15294B] text-sm font-semibold hover:border-[#A67C37] flex items-center gap-1.5"
+            >
+              <Maximize2 className="w-4 h-4 text-[#A67C37] shrink-0" />
+              <span>{presentationMode ? 'Thoát trình chiếu' : 'Trình chiếu'}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* MODE 1: EXPLORE WITH INLINE 3D/2D */}
-      {mode === 'explore'&& ( <> <div className="flex flex-wrap gap-2"> <button type="button" onClick={() => setGalleryId('all')} className={`px-3.5 py-2 rounded-xl text-sm font-semibold border ${
-galleryId ==='all'
-? 'bg-[#15294B] text-white border-[#15294B]'
-: 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'}`} > Tất cả ({MUSEUM_EXHIBITS.length}) </button> {MUSEUM_GALLERIES.map((g) => ( <button key={g.id} type="button" onClick={() => setGalleryId(g.id)} className={`px-3.5 py-2 rounded-xl text-sm font-semibold border ${
-galleryId === g.id
-?'bg-[#15294B] text-white border-[#15294B]'
-: 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'}`} > {g.title} </button> ))} </div> <div className={`grid grid-cols-1 ${presentationMode ?'' : 'lg:grid-cols-12'} gap-6`}> {!presentationMode && ( <aside className="lg:col-span-4 space-y-2.5 max-h-[720px] overflow-y-auto pr-1"> {filtered.map((item) => ( <button key={item.id} type="button" onClick={() => handleSelect(item.id)} className={`w-full text-left p-4 rounded-xl border transition-all ${
-item.id === active.id
-?'bg-[#15294B] text-white border-[#15294B] shadow-md'
-: 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'}`} > <div className="flex items-center justify-between gap-2"> <p className={`text-xs font-semibold ${item.id === active.id ?'text-[#E5C57B]' : 'text-[#A67C37]'}`}> {item.era} · {item.material} </p> {item.scene3DId && ( <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-[#E5C57B]"> Mô phỏng </span> )} </div> <h3 className="text-base font-bold mt-1">{item.name}</h3> <p className={`text-xs mt-1 line-clamp-2 ${item.id === active.id ?'text-slate-200' : 'text-slate-500'}`}>
+      {mode === 'explore' && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setGalleryId('all')}
+              className={`app-btn px-3.5 py-2 rounded-xl text-sm font-semibold border ${
+                galleryId === 'all'
+                  ? 'bg-[#15294B] text-white border-[#15294B]'
+                  : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
+              }`}
+            >
+              Tất cả ({MUSEUM_EXHIBITS.length})
+            </button>
+            {MUSEUM_GALLERIES.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setGalleryId(g.id)}
+                className={`app-btn px-3.5 py-2 rounded-xl text-sm font-semibold border ${
+                  galleryId === g.id
+                    ? 'bg-[#15294B] text-white border-[#15294B]'
+                    : 'bg-white text-slate-700 border-stone-200 hover:border-[#A67C37]'
+                }`}
+              >
+                {g.title}
+              </button>
+            ))}
+          </div>
+
+          <div className={`grid grid-cols-1 ${presentationMode ? '' : 'lg:grid-cols-12'} gap-6`}>
+            {!presentationMode && (
+              <aside className="lg:col-span-4 space-y-2.5 lg:max-h-[720px] lg:overflow-y-auto pr-1">
+                {filtered.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    className={`w-full text-left p-4 rounded-xl border transition-all ${
+                      item.id === active.id
+                        ? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
+                        : 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p
+                        className={`text-xs font-semibold ${
+                          item.id === active.id ? 'text-[#E5C57B]' : 'text-[#A67C37]'
+                        }`}
+                      >
+                        {item.era} · {item.material}
+                      </p>
+                      {item.scene3DId && (
+                        <span className="app-btn text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-[#E5C57B]">
+                          Mô phỏng
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="app-heading text-base font-bold mt-1">
+                      {preventVietnameseOrphan(item.name)}
+                    </h3>
+                    <p
+                      className={`text-xs mt-1 leading-relaxed ${
+                        item.id === active.id ? 'text-slate-200' : 'text-slate-500'
+                      }`}
+                    >
                       {item.origin}
                     </p>
                   </button>
@@ -151,25 +244,87 @@ item.id === active.id
             )}
 
             {/* Active Exhibit Display */}
-            <div className={presentationMode ? 'space-y-6' : 'lg:col-span-8 space-y-6'}> <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden"> {showInline3D && active.scene3DId ? ( <div className="p-4 bg-[#FAF8F4] border-b border-stone-200 space-y-2"> <div className="flex items-center justify-between gap-2"> <p className="text-xs font-bold uppercase text-[#A67C37]"> Mô phỏng trực quan ngay trong bảo tàng </p> <button type="button" onClick={() => setShowInline3D(false)} className="text-sm font-semibold text-[#15294B] hover:underline" > Quay lại ảnh hiện vật </button> </div> <History3DViewport sceneConfig={getScene3DById(active.scene3DId)} compact /> </div> ) : ( active.imageUrl && ( <div className="h-[260px] sm:h-[320px] bg-stone-100 relative overflow-hidden"> <img src={active.imageUrl} alt={active.name} className="w-full h-full object-cover" /> </div> ) )} <div className="p-6 space-y-5"> <div className="flex flex-wrap items-start justify-between gap-4"> <div> <p className="text-xs font-semibold uppercase text-[#A67C37] flex items-center gap-1.5"> <Landmark className="w-3.5 h-3.5" /> {active.era} · {active.origin} </p> <h2 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1"> {active.name} </h2> </div> <div className="flex flex-wrap gap-2"> <button type="button" onClick={toggleRead} className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
-isSpeaking
-?'bg-[#A67C37] text-white border-[#A67C37]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
-}`}
+            <div className={presentationMode ? 'space-y-6' : 'lg:col-span-8 space-y-6'}>
+              <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
+                {showInline3D && active.scene3DId ? (
+                  <div className="p-4 bg-[#FAF8F4] border-b border-stone-200 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-bold uppercase text-[#A67C37]">
+                        Mô phỏng trực quan ngay trong bảo tàng
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowInline3D(false)}
+                        className="app-btn text-sm font-semibold text-[#15294B] hover:underline"
                       >
-                        {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                        {isSpeaking ? 'Dừng thuyết minh' : 'Nghe thuyết minh'} </button> {active.scene3DId && ( <> <button type="button" onClick={() => setShowInline3D((v) => !v)} className={`min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
-showInline3D
-?'bg-[#A67C37] text-white border-[#A67C37]'
-: 'bg-amber-50 text-[#15294B] border-amber-300 hover:bg-amber-100'
-}`}
+                        Quay lại ảnh hiện vật
+                      </button>
+                    </div>
+                    <History3DViewport sceneConfig={getScene3DById(active.scene3DId)} compact />
+                  </div>
+                ) : (
+                  active.imageUrl && (
+                    <div className="h-[260px] sm:h-[320px] bg-stone-100 relative overflow-hidden">
+                      <img src={active.imageUrl} alt={active.name} className="w-full h-full object-cover" />
+                    </div>
+                  )
+                )}
+                <div className="p-5 sm:p-6 space-y-5">
+                  <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-xs font-semibold uppercase text-[#A67C37] flex items-center gap-1.5">
+                        <Landmark className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {active.era} · {active.origin}
+                        </span>
+                      </p>
+                      <h2 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B]">
+                        {preventVietnameseOrphan(active.name)}
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={toggleRead}
+                        className={`app-btn min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
+                          isSpeaking
+                            ? 'bg-[#A67C37] text-white border-[#A67C37]'
+                            : 'bg-[#FAF8F4] text-[#15294B] border-stone-300 hover:border-[#A67C37]'
+                        }`}
+                      >
+                        {isSpeaking ? (
+                          <VolumeX className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <Volume2 className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{isSpeaking ? 'Dừng thuyết minh' : 'Nghe thuyết minh'}</span>
+                      </button>
+                      {active.scene3DId && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setShowInline3D((v) => !v)}
+                            className={`app-btn min-h-[44px] px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
+                              showInline3D
+                                ? 'bg-[#A67C37] text-white border-[#A67C37]'
+                                : 'bg-amber-50 text-[#15294B] border-amber-300 hover:bg-amber-100'
+                            }`}
                           >
-                            <Box className="w-4 h-4" />
-                            {showInline3D ? 'Ẩn mô phỏng tại chỗ' : 'Khám phá tại chỗ'}
+                            <Box className="w-4 h-4 shrink-0" />
+                            <span>{showInline3D ? 'Ẩn mô phỏng tại chỗ' : 'Khám phá tại chỗ'}</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => navigate('explore-3d', { sceneId: active.scene3DId })} className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold hover:bg-[#1f3b6b] flex items-center gap-1.5" > <Maximize2 className="w-4 h-4 text-[#E5C57B]" /> Mở Phòng khám phá </button> </> )} </div> </div> <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]"> <div className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200"> <p className="text-xs font-bold uppercase text-slate-500">Chất liệu & Đặc điểm</p> <p className="font-semibold text-[#15294B] mt-1">{active.material}</p> <p className="text-slate-700 mt-1.5 leading-relaxed">{active.characteristics}</p> </div> <div className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200"> <p className="text-xs font-bold uppercase text-slate-500">Giá trị lịch sử – văn hóa</p> <p className="text-slate-700 mt-1.5 leading-relaxed">{active.historicalValue}</p> <p className="text-xs text-slate-500 mt-2">Nguồn: {active.sourceRef}</p> </div> </div> <div className="p-4 rounded-xl bg-stone-50 border border-stone-200"> <p className="text-xs font-bold uppercase text-[#A67C37] mb-1"> Lời bình bảo tàng </p> <p className="text-[15px] italic text-slate-700 leading-relaxed">“{active.narration}”</p> </div> {/* Discovery Quiz */} <div className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-3"> <p className="text-xs font-bold uppercase text-[#15294B]"> Câu hỏi khám phá hiện vật </p> <p className="text-[15px] font-bold text-[#15294B]">{active.discoveryQuestion.question}</p> <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"> {active.discoveryQuestion.options.map((opt, idx) => { const chosen = quizChoice === idx; const right = idx === active.discoveryQuestion.correctIndex; let cls ='bg-white border-stone-200 text-slate-800 hover:border-[#15294B]';
+                            onClick={() => navigate('explore-3d', { sceneId: active.scene3DId })}
+                            className="app-btn min-h-[44px] px-4 py-2 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold hover:bg-[#1f3b6b] flex items-center gap-1.5"
+                          >
+                            <Maximize2 className="w-4 h-4 text-[#E5C57B] shrink-0" />
+                            <span>Mở Phòng khám phá</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div> <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]"> <div className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200"> <p className="text-xs font-bold uppercase text-slate-500">Chất liệu & Đặc điểm</p> <p className="font-semibold text-[#15294B] mt-1">{active.material}</p> <p className="text-slate-700 mt-1.5 leading-relaxed">{active.characteristics}</p> </div> <div className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200"> <p className="text-xs font-bold uppercase text-slate-500">Giá trị lịch sử – văn hóa</p> <p className="text-slate-700 mt-1.5 leading-relaxed">{active.historicalValue}</p> <p className="text-xs text-slate-500 mt-2">Nguồn: {active.sourceRef}</p> </div> </div> <div className="p-4 rounded-xl bg-stone-50 border border-stone-200"> <p className="text-xs font-bold uppercase text-[#A67C37] mb-1"> Lời bình bảo tàng </p> <p className="text-[15px] italic text-slate-700 leading-relaxed">“{active.narration}”</p> </div> {/* Discovery Quiz */} <div className="p-5 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-3"> <p className="text-xs font-bold uppercase text-[#15294B]"> Câu hỏi khám phá hiện vật </p> <p className="text-[15px] font-bold text-[#15294B]">{active.discoveryQuestion.question}</p> <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"> {active.discoveryQuestion.options.map((opt, idx) => { const chosen = quizChoice === idx; const right = idx === active.discoveryQuestion.correctIndex; let cls ='bg-white border-stone-200 text-slate-800 hover:border-[#15294B]';
                         if (quizChoice !== null) {
                           if (right) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold';
                           else if (chosen) cls = 'bg-rose-50 border-rose-400 text-rose-900'; } return ( <button key={idx} type="button" onClick={() => setQuizChoice(idx)} className={`text-left px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${cls}`} > {String.fromCharCode(65 + idx)}. {opt} </button> ); })} </div> {quizChoice !== null && ( <p className="text-sm text-slate-700"> <strong>Giải thích:</strong> {active.discoveryQuestion.explanation} </p> )} </div> </div> </div> </div> </div> </> )} {/* MODE 2: COMPARE 2 ARTIFACTS SIDE-BY-SIDE */} {mode ==='compare'&& ( <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-5"> <div className="flex flex-wrap items-center justify-between gap-3"> <div> <h2 className="text-xl font-bold text-[#15294B]"> So sánh đối chiếu 2 hiện vật / di sản lịch sử </h2> <p className="text-sm text-slate-600 mt-0.5"> Chọn 2 hiện vật bất kì để đối chiếu niên đại, chất liệu, kĩ thuật chế tác và giá trị văn minh. </p> </div> </div> <div className="grid grid-cols-1 md:grid-cols-2 gap-4"> {[ { label:'Hiện vật A', value: compareLeftId, onChange: setCompareLeftId, item: compareLeft },

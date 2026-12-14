@@ -173,32 +173,32 @@ topicGradeFilter === f
                             </>
                           )}
                         </div>
-                        <h3 className="text-base sm:text-lg font-bold text-[#15294B]">
+                        <h3 className="app-heading text-base sm:text-lg font-bold text-[#15294B]">
                           {lesson.title}
                         </h3>
-                        <p className="text-sm text-slate-600 line-clamp-2">
+                        <p className="text-sm text-slate-600 leading-relaxed">
                           {lesson.learningOutcomes[0]}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => navigate('explore-3d', { sceneId: lesson.scene3DId })}
-                          className="px-3 py-2 rounded-xl border border-stone-200 text-slate-700 hover:border-[#A67C37] hover:text-[#15294B] text-sm font-medium flex items-center gap-1.5"
+                          className="app-btn px-3 py-2 rounded-xl border border-stone-200 text-slate-700 hover:border-[#A67C37] hover:text-[#15294B] text-sm font-medium flex items-center gap-1.5"
                           title="Mở trực tiếp không gian 3D của bài"
                         >
-                          <Compass className="w-4 h-4 text-[#A67C37]" />
-                          3D
+                          <Compass className="w-4 h-4 text-[#A67C37] shrink-0" />
+                          <span>3D</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => navigate('lesson', { lessonId: lesson.id })}
-                          className="px-4 py-2 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white text-sm font-semibold flex items-center gap-1.5"
+                          className="app-btn px-4 py-2 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white text-sm font-semibold flex items-center gap-1.5"
                         >
-                          <BookOpen className="w-4 h-4" />
-                          Học bài
-                          <ArrowRight className="w-4 h-4" />
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span>Học bài</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
                         </button>
                       </div>
                     </div>
@@ -214,8 +214,8 @@ topicGradeFilter === f
       {specialTopics.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#A67C37]" />
-            <h2 className="text-xl sm:text-2xl font-bold text-[#15294B]">
+            <Sparkles className="w-5 h-5 text-[#A67C37] shrink-0" />
+            <h2 className="app-heading text-xl sm:text-2xl font-bold text-[#15294B]">
               {mode === 'topics' ? 'Danh mục Chuyên đề học tập' : `Chuyên đề học tập Lịch sử lớp ${activeGrade}`}
             </h2>
           </div>
@@ -232,18 +232,18 @@ topicGradeFilter === f
                       <span className="text-[#A67C37] uppercase">
                         Chuyên đề {topic.lessonNumber} · Lớp {topic.grade}
                       </span>
-                      {done && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+                      {done && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
                     </div>
-                    <h3 className="text-base font-bold text-[#15294B] leading-snug">{topic.title}</h3>
-                    <p className="text-sm text-slate-600 line-clamp-3">{topic.objectives[0]}</p>
+                    <h3 className="app-heading text-base font-bold text-[#15294B]">{topic.title}</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{topic.objectives[0]}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => navigate('lesson', { lessonId: topic.id })}
-                    className="w-full py-2.5 rounded-xl bg-[#FAF8F4] hover:bg-[#15294B] hover:text-white border border-stone-200 text-[#15294B] text-sm font-semibold transition-colors flex items-center justify-center gap-1.5"
+                    className="app-btn w-full py-2.5 rounded-xl bg-[#FAF8F4] hover:bg-[#15294B] hover:text-white border border-stone-200 text-[#15294B] text-sm font-semibold transition-colors flex items-center justify-center gap-1.5"
                   >
-                    Mở chuyên đề
-                    <ArrowRight className="w-4 h-4" />
+                    <span>Mở chuyên đề</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                 </div>
               );

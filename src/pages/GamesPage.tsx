@@ -339,10 +339,10 @@ export function GamesPage() {
 
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-[#E8CB91]">
+            <p className="text-xs sm:text-sm font-semibold uppercase text-[#E8CB91]">
               Không gian Gamification Lịch sử THPT · Chương trình GDPT 2018
             </p>
-            <h1 className="text-3xl sm:text-4xl font-bold leading-tight">
+            <h1 className="app-heading text-3xl sm:text-4xl font-bold">
               20 Trò chơi Lịch sử Tương tác
             </h1>
             <p className="text-base text-slate-200 leading-relaxed max-w-2xl">

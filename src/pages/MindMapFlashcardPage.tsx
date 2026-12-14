@@ -165,34 +165,34 @@ export function MindMapFlashcardPage({ defaultTab = 'mindmap' }: { defaultTab?: 
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex-content">
           <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Hệ thống hóa kiến thức & Ghi nhớ lặp lại cách quãng (SRS)
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Sơ đồ tư duy & Flashcard Lịch sử
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setTab('mindmap')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-tab === 'mindmap' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
+            className={`app-button px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
+              tab === 'mindmap' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+            }`}
           >
-            <Network className="w-4 h-4" />
+            <Network className="w-4 h-4 shrink-0" />
             Sơ đồ tư duy
           </button>
           <button
             type="button"
             onClick={() => setTab('flashcards')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold border flex items-center gap-1.5 ${
-tab === 'flashcards' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
+            className={`app-button px-4 py-2 rounded-xl text-[15px] font-semibold border flex items-center gap-1.5 ${
+              tab === 'flashcards' ? 'bg-[#15294B] text-white border-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+            }`}
           >
-            <Layers className="w-4 h-4" />
+            <Layers className="w-4 h-4 shrink-0" />
             Flashcard SRS ({allCards.length} thẻ)
           </button>
         </div>
@@ -220,7 +220,7 @@ grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-
 
       {tab === 'mindmap' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <aside className="lg:col-span-4 bg-white border border-stone-200 rounded-2xl divide-y divide-stone-100 max-h-[600px] overflow-y-auto">
+          <aside className="lg:col-span-4 bg-white border border-stone-200 rounded-2xl divide-y divide-stone-100 lg:max-h-[600px] lg:overflow-y-auto">
             {gradeLessons.map((l) => (
               <button
                 key={l.id}

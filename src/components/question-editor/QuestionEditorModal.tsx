@@ -204,8 +204,8 @@ isFullscreen ? 'w-full h-full rounded-none' : 'w-full max-w-[1120px] h-[94vh] ro
       >
         {/* Clean Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-[#15294B] text-white shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="app-heading text-xl sm:text-2xl font-bold">
               {initialQuestion ? 'Chỉnh sửa câu hỏi' : 'Soạn câu hỏi mới'}
             </h2>
             {(examContextLabel || draftNotice) && (

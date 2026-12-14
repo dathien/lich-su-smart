@@ -150,7 +150,7 @@ s <= stars ? 'text-[#E8CB91] fill-[#E8CB91]' : 'text-slate-400'
             </span>
           </div>
 
-          <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+          <div className="space-y-3 lg:max-h-[480px] lg:overflow-y-auto lg:pr-1">
             {result.reviewItems.map((item, idx) => (
               <div
                 key={`${item.id}-${idx}`}

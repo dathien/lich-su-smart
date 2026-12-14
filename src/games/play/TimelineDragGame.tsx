@@ -283,10 +283,10 @@ isRightSlot
                         </>
                       )}
                     </div>
-                    <h3 className={`font-bold text-[#142644] leading-snug ${isPresentation ? 'text-2xl' : 'text-lg sm:text-xl'}`}>
+                    <h3 className={`app-heading font-bold text-[#142644] ${isPresentation ? 'text-2xl' : 'text-lg sm:text-xl'}`}>
                       {ev.title}
                     </h3>
-                    <p className="text-[15px] text-slate-600 line-clamp-2">{ev.summary}</p>
+                    <p className="text-[15px] text-slate-600 leading-relaxed">{ev.summary}</p>
                   </div>
                 </div>
 

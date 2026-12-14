@@ -178,7 +178,7 @@ grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <aside className="lg:col-span-4 space-y-2.5 max-h-[660px] overflow-y-auto pr-1">
+          <aside className="lg:col-span-4 space-y-2.5 lg:max-h-[660px] lg:overflow-y-auto pr-1">
             {filtered.map((c) => (
               <button
                 key={c.id}
@@ -187,25 +187,25 @@ grade === g ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-white text-slate-
                   setSelectedId(c.id);
                   setQuizAnswer(null);
                 }}
-                className={`w-full text-left p-4 rounded-xl border transition-all flex items-center gap-3.5 ${
-c.id === active.id
-? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
-: 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
-}`}
+                className={`w-full text-left p-4 rounded-xl border transition-all flex items-start gap-3.5 ${
+                  c.id === active.id
+                    ? 'bg-[#15294B] text-white border-[#15294B] shadow-md'
+                    : 'bg-white text-slate-800 border-stone-200 hover:border-[#A67C37]'
+                }`}
               >
                 <div
                   className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base shrink-0 ${
-c.id === active.id ? 'bg-[#C49A4C] text-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border border-stone-200'
-}`}
+                    c.id === active.id ? 'bg-[#C49A4C] text-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B] border border-stone-200'
+                  }`}
                 >
                   {c.name.split(' ').slice(-1)[0]?.slice(0, 2).toUpperCase()}
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className={`text-xs font-semibold ${c.id === active.id ? 'text-[#E5C57B]' : 'text-[#A67C37]'}`}>
                     {c.years} · Lớp {c.grade}
                   </p>
-                  <h3 className="text-base font-bold">{c.name}</h3>
-                  <p className={`text-xs line-clamp-1 ${c.id === active.id ? 'text-slate-200' : 'text-slate-500'}`}>
+                  <h3 className="app-heading text-base font-bold">{c.name}</h3>
+                  <p className={`text-xs mt-0.5 leading-relaxed ${c.id === active.id ? 'text-slate-200' : 'text-slate-500'}`}>
                     {c.role}
                   </p>
                 </div>
@@ -213,21 +213,21 @@ c.id === active.id ? 'bg-[#C49A4C] text-[#15294B]' : 'bg-[#FAF8F4] text-[#15294B
             ))}
           </aside>
 
-          <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-6 space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-100 pb-4">
-              <div>
+          <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-stone-100 pb-4">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase text-[#A67C37]">
                   {active.period} · {active.years} · {active.scope === 'vietnam' ? 'Lịch sử Việt Nam' : 'Lịch sử Thế giới'}
                 </p>
-                <h2 className="text-3xl font-bold text-[#15294B] mt-1">{active.name}</h2>
-                <p className="text-[15px] font-medium text-slate-600 mt-0.5">{active.role}</p>
+                <h2 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">{active.name}</h2>
+                <p className="text-[15px] font-medium text-slate-600 mt-0.5 leading-relaxed">{active.role}</p>
               </div>
               <button
                 type="button"
                 onClick={() => AudioManager.speak(`${active.name}, ${active.years}. ${active.biography} ${active.historicalRole}`)}
-                className="px-4 py-2 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] text-sm font-semibold hover:border-[#A67C37] flex items-center gap-1.5"
+                className="app-btn px-4 py-2 rounded-xl border border-stone-200 bg-[#FAF8F4] text-[#15294B] text-sm font-semibold hover:border-[#A67C37] flex items-center gap-1.5 self-start"
               >
-                <Volume2 className="w-4 h-4 text-[#A67C37]" />
+                <Volume2 className="w-4 h-4 text-[#A67C37] shrink-0" />
                 Đọc tiểu sử
               </button>
             </div>

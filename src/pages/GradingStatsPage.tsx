@@ -85,12 +85,12 @@ export function GradingStatsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex-content">
           <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Chấm điểm tự động Trắc nghiệm + Rubric Tự luận & Phân tích phổ điểm
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Chấm điểm & Thống kê Kết quả Học tập
           </h1>
         </div>
@@ -108,9 +108,9 @@ export function GradingStatsPage() {
               };
               ExportEngine.exportClassroomReportExcel(cls, submissions);
             }}
-            className="px-4 py-2.5 rounded-xl bg-[#15294B] text-white text-sm font-semibold flex items-center gap-2 self-start lg:self-center"
+            className="app-button px-4 py-2.5 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold flex items-center gap-2 self-start xl:self-center"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#E5C57B]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#E5C57B] shrink-0" />
             Xuất Bảng điểm Excel (.xlsx)
           </button>
         )}
@@ -232,7 +232,7 @@ export function GradingStatsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <aside className="lg:col-span-4 bg-white border border-stone-200 rounded-2xl divide-y divide-stone-100 max-h-[520px] overflow-y-auto">
+          <aside className="lg:col-span-4 bg-white border border-stone-200 rounded-2xl divide-y divide-stone-100 lg:max-h-[560px] lg:overflow-y-auto">
             {submissions.map((sub) => (
               <button
                 key={sub.id}

@@ -153,14 +153,14 @@ export function GuidePage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6">
+      <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6">
         <p className="text-xs font-semibold uppercase text-[#A67C37]">
           Tài liệu hướng dẫn nhanh cho Giáo viên & Học sinh
         </p>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+        <h1 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
           Hướng dẫn sử dụng HISTORY SMART 3D (17 chuyên mục)
         </h1>
-        <p className="text-[15px] text-slate-600 mt-1">
+        <p className="app-paragraph text-base text-slate-600 mt-1.5">
           Ngắn gọn, dễ làm theo từng bước. Giáo viên không chuyên công nghệ cũng có thể khai thác hiệu quả ngay từ lần đầu mở ứng dụng.
         </p>
       </div>
@@ -169,16 +169,16 @@ export function GuidePage() {
         {GUIDE_SECTIONS.map((g) => (
           <div
             key={g.num}
-            className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#A67C37] transition-colors"
+            className="content-card bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#A67C37] transition-colors"
           >
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#A67C37]">
-                <BookOpen className="w-3.5 h-3.5" />
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 Mục {g.num} / 17
               </div>
-              <h2 className="text-lg font-bold text-[#15294B]">{g.title}</h2>
-              <p className="text-sm text-slate-600">{g.summary}</p>
-              <ul className="text-sm text-slate-700 list-disc pl-5 space-y-1 pt-1">
+              <h2 className="app-heading text-lg font-bold text-[#15294B]">{g.title}</h2>
+              <p className="text-[15px] text-slate-600 leading-relaxed">{g.summary}</p>
+              <ul className="text-[15px] text-slate-700 list-disc pl-5 space-y-1 pt-1 leading-relaxed">
                 {g.steps.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
@@ -188,10 +188,10 @@ export function GuidePage() {
             <button
               type="button"
               onClick={() => navigate(g.route)}
-              className="self-start px-4 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#15294B] hover:text-white border border-stone-200 text-[#15294B] text-sm font-semibold transition-colors flex items-center gap-1.5"
+              className="app-button self-start px-4 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#15294B] hover:text-white border border-stone-200 text-[#15294B] text-[15px] font-semibold transition-colors flex items-center gap-1.5"
             >
               {g.cta}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
         ))}

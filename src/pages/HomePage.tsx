@@ -19,6 +19,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { CurriculumRegistry } from '../curriculum/CurriculumRegistry';
 import { SCENES_3D } from '../data/scenes3DData';
+import { preventVietnameseOrphan } from '../utils/vietnameseText';
 import imgThangLong from '../assets/images/hero_thang_long_1795784431159.jpg';
 import imgWorldCiv from '../assets/images/hero_world_civilizations_1795784431887.jpg';
 import imgHueNgoMon from '../assets/images/plate_hue_ngo_mon_1795857698869.jpg';
@@ -71,38 +72,38 @@ export function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#10203b]/92 via-[#15294B]/78 to-[#15294B]/35" />
 
         <div className="relative z-10 w-full p-6 sm:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3.5 text-white">
+          <div className="max-w-2xl min-w-0 space-y-3.5 text-white">
             <p className="text-xs sm:text-sm font-semibold uppercase text-[#E5C57B]">
               Chương trình GDPT 2018 · SGK Lịch sử Kết nối tri thức 10 – 11 – 12
             </p>
-            <h1 className="hero-title text-[32px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.35]">
-              Khám phá quá khứ – Hiểu hiện tại – Kiến tạo tương lai
+            <h1 className="app-heading hero-title text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.35]">
+              {preventVietnameseOrphan('Khám phá quá khứ – Hiểu hiện tại – Kiến tạo tương lai')}
             </h1>
-            <p className="text-[16px] text-slate-200 leading-relaxed max-w-xl">
-              Hệ sinh thái học tập Lịch sử THPT toàn diện: bài học tương tác 2D – 3D, sa bàn chiến dịch, bảo tàng ảo, Atlas Biển Đông & Thế giới, cùng bộ công cụ biên soạn – trộn đề chuẩn Bộ GD&ĐT.
+            <p className="app-paragraph text-[16px] text-slate-200 leading-relaxed max-w-xl">
+              {preventVietnameseOrphan('Hệ sinh thái học tập Lịch sử THPT toàn diện: bài học tương tác 2D – 3D, sa bàn chiến dịch, bảo tàng ảo, Atlas Biển Đông & Thế giới, cùng bộ công cụ biên soạn – trộn đề chuẩn Bộ GD&ĐT.')}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => navigate('grade-12')}
-                className="min-h-[44px] px-5 py-3 rounded-xl bg-[#C49A4C] hover:bg-[#b58a3d] text-[#10203b] font-bold text-[16px] flex items-center gap-2 transition-colors"
+                className="app-button px-5 py-3 rounded-xl bg-[#C49A4C] hover:bg-[#b58a3d] text-[#10203b] font-bold text-[16px] flex items-center gap-2 transition-colors"
               >
                 Bắt đầu học ngay
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate('explore-3d')}
-                className="min-h-[44px] px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-[16px] flex items-center gap-2 transition-colors"
+                className="app-button px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-[16px] flex items-center gap-2 transition-colors"
               >
-                <Box className="w-4 h-4 text-[#E5C57B]" />
+                <Box className="w-4 h-4 text-[#E5C57B] shrink-0" />
                 Phòng khám phá 3D
               </button>
               <button
                 type="button"
                 onClick={() => navigate('graduation-prep')}
-                className="min-h-[44px] px-4 py-3 rounded-xl bg-transparent hover:bg-white/10 text-white/95 font-medium text-[16px] underline underline-offset-4"
+                className="app-button px-4 py-3 rounded-xl bg-transparent hover:bg-white/10 text-white/95 font-medium text-[16px] underline underline-offset-4"
               >
                 Luyện thi TN THPT 2025–2026
               </button>
@@ -130,27 +131,29 @@ idx === slideIdx ? 'w-7 bg-[#E5C57B]' : 'w-2.5 bg-white/40 hover:bg-white/70'
 
       {/* Continue Learning & Quick Progress Strip */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <div className="lg:col-span-8 content-card bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex-content">
             <p className="text-xs font-semibold uppercase text-[#A67C37]">
               Tiếp tục bài học gần nhất
             </p>
-            <h2 className="text-lg font-bold text-[#15294B] mt-1">
-              {lastLesson
-                ? `Lớp ${lastLesson.grade} · ${lastLesson.title}`
-                : 'Lớp 10 · Bài 1: Hiện thực lịch sử và lịch sử được con người nhận thức'}
+            <h2 className="app-heading text-lg font-bold text-[#15294B] mt-1">
+              {preventVietnameseOrphan(
+                lastLesson
+                  ? `Lớp ${lastLesson.grade} · ${lastLesson.title}`
+                  : 'Lớp 10 · Bài 1: Hiện thực lịch sử và lịch sử được con người nhận thức',
+              )}
             </h2>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-[15px] text-slate-600 mt-1 leading-relaxed">
               {lastLesson ? lastLesson.themeTitle : 'Mở bài học đầy đủ 17 phần kèm hoạt động 2D, mô hình 3D và sơ đồ tư duy.'}
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('lesson', { lessonId: lastLesson?.id ?? 'ls10-b1' })}
-            className="px-4 py-2.5 rounded-xl bg-[#15294B] text-white text-sm font-semibold hover:bg-[#1f3b6b] shrink-0 flex items-center gap-2 self-start sm:self-center"
+            className="app-button px-4 py-2.5 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold hover:bg-[#1f3b6b] flex items-center gap-2 self-start sm:self-center"
           >
             Mở bài học
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
 

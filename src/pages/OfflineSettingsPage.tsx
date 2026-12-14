@@ -82,27 +82,27 @@ export function OfflineSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex-content">
           <p className="text-xs font-semibold uppercase text-[#A67C37]">
             Ứng dụng Web tiến bộ (PWA) · Ưu tiên xử lý trên thiết bị
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
+          <h1 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B] mt-1">
             Cài đặt Ứng dụng Offline & Quản lý Sao lưu
           </h1>
-          <p className="text-[15px] text-slate-600 mt-1">
+          <p className="app-paragraph text-base text-slate-600 mt-1.5">
             Cài đặt trực tiếp trên Windows, macOS, Android, iOS; theo dõi dung lượng bộ nhớ và sao lưu/khôi phục toàn bộ dữ liệu học tập, đề thi, lớp học.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-sm font-semibold">
+        <div className="flex items-center gap-2 text-[15px] font-semibold shrink-0">
           {isOnline ? (
-            <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-1.5">
-              <Wifi className="w-4 h-4" /> Đang kết nối mạng
+            <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-1.5 whitespace-nowrap">
+              <Wifi className="w-4 h-4 shrink-0" /> Đang kết nối mạng
             </span>
           ) : (
-            <span className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-1.5">
-              <WifiOff className="w-4 h-4" /> Đang hoạt động Ngoại tuyến
+            <span className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-1.5 whitespace-nowrap">
+              <WifiOff className="w-4 h-4 shrink-0" /> Đang hoạt động Ngoại tuyến
             </span>
           )}
         </div>

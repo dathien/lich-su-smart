@@ -81,14 +81,14 @@ export function GraduationPrepPage() {
   if (mode === 'lobby') {
     return (
       <div className="space-y-6">
-        <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
+        <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-2.5">
           <p className="text-xs font-semibold uppercase text-[#A67C37]">
             {policy.documentNumber} · Đề luyện tập chuẩn hóa
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#15294B]">
+          <h1 className="app-heading text-2xl sm:text-3xl font-bold text-[#15294B]">
             Ôn tập & Luyện thi Tốt nghiệp THPT môn Lịch sử (2025 – 2026)
           </h1>
-          <p className="text-[15px] text-slate-600 max-w-3xl leading-relaxed">
+          <p className="app-paragraph text-base text-slate-600 max-w-3xl leading-relaxed">
             {policy.structureSummary}
           </p>
         </div>
@@ -159,24 +159,24 @@ export function GraduationPrepPage() {
       <div className="space-y-6">
         {/* Sticky Exam Timer Bar */}
         <div className="sticky top-[74px] z-30 bg-white border border-stone-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="flex-content">
             <p className="text-xs font-semibold uppercase text-[#A67C37]">
               {practiceScope === 'tn_thpt_2025' ? 'Thi thử Tốt nghiệp THPT 2025–2026' : `Ôn tập Lịch sử lớp ${practiceScope}`}
             </p>
-            <h2 className="text-base font-bold text-[#15294B]">
+            <h2 className="app-heading text-base font-bold text-[#15294B]">
               Đã trả lời MCQ: {Object.keys(mcqAnswers).length}/{mcqList.length} · Đánh dấu xem lại: {flaggedIds.length}
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="px-3.5 py-2 rounded-xl bg-[#FAF8F4] border border-stone-200 font-mono font-bold text-[#15294B] flex items-center gap-1.5 tabular-nums">
-              <Clock className="w-4 h-4 text-[#A67C37]" />
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <span className="px-3.5 py-2 rounded-xl bg-[#FAF8F4] border border-stone-200 font-mono font-bold text-[#15294B] flex items-center gap-1.5 tabular-nums whitespace-nowrap">
+              <Clock className="w-4 h-4 text-[#A67C37] shrink-0" />
               {formatTimer(secondsLeft)}
             </span>
             <button
               type="button"
               onClick={() => setMode('result')}
-              className="px-5 py-2.5 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white font-bold text-sm"
+              className="app-button px-5 py-2.5 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white font-bold text-[15px]"
             >
               Nộp bài & Chấm điểm
             </button>

@@ -86,17 +86,17 @@ export function GameCard({
             <div className="w-9 h-9 rounded-xl bg-[#F8F6F0] border border-[#B28A43]/35 text-[#142644] flex items-center justify-center shrink-0 mt-0.5">
               <Icon className="w-4 h-4 text-[#B28A43]" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-lg font-bold text-[#142644] leading-snug group-hover:text-[#795C3A] transition-colors">
+            <div className="min-w-0 flex-1">
+              <h3 className="app-heading text-lg font-bold text-[#142644] group-hover:text-[#795C3A] transition-colors">
                 {game.title}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 leading-snug">
                 {game.topicLabel} · {game.gameTypeLabel}
               </p>
             </div>
           </div>
 
-          <p className="text-[15px] text-slate-600 leading-relaxed line-clamp-2">
+          <p className="text-[15px] text-slate-600 leading-relaxed">
             {game.subtitle}
           </p>
         </div>

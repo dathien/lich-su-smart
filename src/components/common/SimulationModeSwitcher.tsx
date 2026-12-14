@@ -43,7 +43,7 @@ export function SimulationModeSwitcher({
         aria-selected={mode === '2d'}
         disabled={disabled2D}
         onClick={() => !disabled2D && mode !== '2d' && onChange('2d')}
-        className={`min-h-[44px] min-w-[56px] px-4 rounded-lg text-[16px] font-bold leading-none transition-colors flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A67C37] ${
+        className={`app-btn min-h-[44px] min-w-[56px] px-4 rounded-lg text-[16px] font-bold leading-none transition-colors flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A67C37] ${
           mode === '2d'
             ? 'bg-[#15294B] text-white shadow-sm'
             : 'bg-[#FAF8F4] text-[#15294B] hover:bg-stone-200/70'
@@ -58,7 +58,7 @@ export function SimulationModeSwitcher({
         aria-selected={mode === '3d'}
         disabled={disabled3D}
         onClick={() => !disabled3D && mode !== '3d' && onChange('3d')}
-        className={`min-h-[44px] min-w-[56px] px-4 rounded-lg text-[16px] font-bold leading-none transition-colors flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A67C37] ${
+        className={`app-btn min-h-[44px] min-w-[56px] px-4 rounded-lg text-[16px] font-bold leading-none transition-colors flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A67C37] ${
           mode === '3d'
             ? 'bg-[#15294B] text-white shadow-sm'
             : 'bg-[#FAF8F4] text-[#15294B] hover:bg-stone-200/70'

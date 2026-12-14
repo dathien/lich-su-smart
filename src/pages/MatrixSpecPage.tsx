@@ -44,36 +44,36 @@ export function MatrixSpecPage({ defaultTab = 'matrix' }: { defaultTab?: 'matrix
 
   return (
     <div className="space-y-6">
-      <header className="bg-white border border-stone-200/90 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-[26px] sm:text-[30px] font-bold text-[#15294B] leading-tight">
+      <header className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex-content space-y-1.5">
+          <h1 className="app-heading text-[24px] sm:text-[28px] lg:text-[30px] font-bold text-[#15294B] leading-[1.35]">
             MA TRẬN VÀ BẢN ĐẶC TẢ ĐỀ THI
           </h1>
-          <p className="text-base text-slate-600">
+          <p className="app-paragraph text-base text-slate-600">
             Thiết lập cấu trúc đề kiểm tra chuẩn Công văn 7991 và Tốt nghiệp THPT, đồng bộ tự động hai chiều.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setTab('matrix')}
-            className={`min-h-[44px] px-5 rounded-xl text-base font-semibold border whitespace-nowrap cursor-pointer ${
-tab === 'matrix'
-? 'bg-[#15294B] text-white border-[#15294B]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
+            className={`app-button px-5 rounded-xl text-base font-semibold border cursor-pointer ${
+              tab === 'matrix'
+                ? 'bg-[#15294B] text-white border-[#15294B]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+            }`}
           >
             Ma trận đề thi
           </button>
           <button
             type="button"
             onClick={() => setTab('specification')}
-            className={`min-h-[44px] px-5 rounded-xl text-base font-semibold border whitespace-nowrap cursor-pointer ${
-tab === 'specification'
-? 'bg-[#15294B] text-white border-[#15294B]'
-: 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
-}`}
+            className={`app-button px-5 rounded-xl text-base font-semibold border cursor-pointer ${
+              tab === 'specification'
+                ? 'bg-[#15294B] text-white border-[#15294B]'
+                : 'bg-[#FAF8F4] text-[#15294B] border-stone-200'
+            }`}
           >
             Bản đặc tả
           </button>
