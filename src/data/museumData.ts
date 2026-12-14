@@ -8,6 +8,7 @@ import imgIndustrialSteam from '../assets/images/plate_industrial_steam_17958577
 import imgDienBienPhu from '../assets/images/plate_dien_bien_phu_1795791733887.jpg';
 import imgHcmStiltHouse from '../assets/images/plate_hcm_stilt_house_1795857696446.jpg';
 import imgUnAseanMuseum from '../assets/images/plate_un_asean_museum_1795857695572.jpg';
+import imgGreeceParthenon from '../assets/images/plate_greece_parthenon_1797258018299.jpg';
 
 export const MUSEUM_GALLERIES = [
   { id: 'van_minh_the_gioi', title: 'Phòng 1: Các nền văn minh thế giới', subtitle: 'Ai Cập, Lưỡng Hà, Ấn Độ, Trung Hoa, Hy Lạp – La Mã' },
@@ -76,6 +77,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     narration: 'Đền Parthenon trên đỉnh Acropolis được xây dựng vào thế kỉ thứ năm trước Công nguyên để thờ nữ thần Athena, thể hiện chuẩn mực hài hòa tuyệt đối của kiến trúc cổ điển Hy Lạp.',
     verificationStatus: 'illustrative_reconstruction',
     scene3DId: 'scene-greece-parthenon',
+    imageUrl: imgGreeceParthenon,
     discoveryQuestion: {
       question: 'Đền Parthenon ở A-ten sử dụng chủ yếu thức cột kiến trúc cổ điển nào?',
       options: ['Thức cột Đô-rích (Doric)', 'Mái vòm nhọn Gothic', 'Kiến trúc nhà sàn gỗ', 'Tháp gạch nung Chăm-pa'],

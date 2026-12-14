@@ -249,6 +249,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Ai Cập cổ đại (Lưu vực sông Nin)',
         coordinates: [31.23, 30.04],
         layerType: 'heritage',
+        accentColor: '#B45309',
         yearLabel: 'Khoảng 3200 TCN',
         summary: 'Trung tâm văn minh sớm bậc nhất vùng Đông Bắc châu Phi gắn với phù sa sông Nin.',
         detail:
@@ -263,6 +264,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Lưỡng Hà (Ti-grơ & Ơ-phơ-rát)',
         coordinates: [44.42, 32.54],
         layerType: 'architecture',
+        accentColor: '#B45309',
         yearLabel: 'Khoảng 3500 TCN',
         summary: 'Vùng đất giữa hai sông Ti-grơ và Ơ-phơ-rát – nơi ra đời chữ hình nêm và Bộ luật Ha-mu-ra-bi.',
         detail:
@@ -277,6 +279,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Ấn Độ cổ đại (Sông Ấn – Sông Hằng)',
         coordinates: [77.21, 28.61],
         layerType: 'heritage',
+        accentColor: '#B45309',
         yearLabel: 'Khoảng 2500 TCN',
         summary: 'Cái nôi của chữ số Ả Rập (kể cả số 0), Phật giáo, Hin-đu giáo và sử thi Ma-ha-bha-ra-ta.',
         detail:
@@ -291,6 +294,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Trung Hoa cổ – trung đại (Hoàng Hà – Trường Giang)',
         coordinates: [108.94, 34.26],
         layerType: 'architecture',
+        accentColor: '#B45309',
         yearLabel: 'Khoảng 2100 TCN',
         summary: 'Trung tâm văn minh lớn ở Đông Á với Tứ đại phát minh kĩ thuật và tư tưởng Nho – Đạo – Pháp gia.',
         detail:
@@ -305,6 +309,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hy Lạp cổ đại (A-ten – Biển Ê-giê)',
         coordinates: [23.72, 37.98],
         layerType: 'architecture',
+        accentColor: '#15294B',
         yearLabel: 'Thế kỉ VIII – I TCN',
         summary: 'Cái nôi của thể chế dân chủ cổ đại, triết học, khoa học tự nhiên và kiến trúc đền Pác-tê-nông.',
         detail:
@@ -319,6 +324,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'La Mã cổ đại (Rô-ma – Địa Trung Hải)',
         coordinates: [12.49, 41.9],
         layerType: 'architecture',
+        accentColor: '#15294B',
         yearLabel: 'Thế kỉ VIII TCN – V',
         summary: 'Đế chế rộng lớn quanh Địa Trung Hải, hoàn thiện chữ cái La-tinh, luật La Mã và Đấu trường Cô-li-dê.',
         detail:
@@ -374,9 +380,9 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         id: 'st-anc-1',
         order: 1,
         yearLabel: 'Thiên niên kỉ IV – III TCN',
-        title: 'Giai đoạn 1: Sự ra đời các nền văn minh lưu vực sông lớn phương Đông',
-        summary: 'Ai Cập (sông Nin) và Lưỡng Hà (Ti-grơ – Ơ-phơ-rát) bước vào thời kì văn minh sớm nhất với chữ viết và nhà nước cổ đại.',
-        narrationText: 'Giai đoạn đầu tiên đánh dấu sự hình thành văn minh Ai Cập bên sông Nin và Lưỡng Hà giữa hai sông Ti-grơ, Ơ-phơ-rát.',
+        title: 'Khu vực 1: Văn minh lưu vực sông Nin & Lưỡng Hà (Đông Bắc Phi – Tây Á)',
+        summary: 'Ai Cập (sông Nin) và Lưỡng Hà (Ti-grơ – Ơ-phơ-rát) là hai trung tâm văn minh sớm bậc nhất phương Đông cổ đại với chữ viết và nhà nước.',
+        narrationText: 'Khu vực khám phá thứ nhất giới thiệu văn minh Ai Cập bên sông Nin và Lưỡng Hà giữa hai sông Ti-grơ, Ơ-phơ-rát.',
         focusCenter: [38, 31],
         visibleLandmarkIds: ['lm-egypt', 'lm-mesopotamia'],
         highlightLandmarkId: 'lm-egypt',
@@ -388,9 +394,9 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         id: 'st-anc-2',
         order: 2,
         yearLabel: 'Thiên niên kỉ III – II TCN',
-        title: 'Giai đoạn 2: Mở rộng không gian văn minh Ấn Độ & Trung Hoa',
-        summary: 'Văn minh Ấn Độ (sông Ấn – Hằng) và Trung Hoa (Hoàng Hà – Trường Giang) phát triển mạnh mẽ về tư tưởng, toán học và kĩ thuật.',
-        narrationText: 'Tại Nam Á và Đông Á, văn minh Ấn Độ và Trung Hoa phát triển rực rỡ, hình thành mạng lưới giao lưu Đông – Tây.',
+        title: 'Khu vực 2: Văn minh Ấn Độ & Trung Hoa (Nam Á – Đông Á)',
+        summary: 'Văn minh Ấn Độ (sông Ấn – Hằng) và Trung Hoa (Hoàng Hà – Trường Giang) hình thành đồng thời ở châu Á, phát triển rực rỡ về tư tưởng, toán học và kĩ thuật.',
+        narrationText: 'Khu vực khám phá thứ hai đưa người học tới Nam Á và Đông Á với văn minh Ấn Độ và Trung Hoa cùng mạng lưới giao lưu Đông – Tây.',
         focusCenter: [88, 31],
         visibleLandmarkIds: ['lm-egypt', 'lm-mesopotamia', 'lm-india', 'lm-china'],
         highlightLandmarkId: 'lm-china',
@@ -402,9 +408,9 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         id: 'st-anc-3',
         order: 3,
         yearLabel: 'Thế kỉ VIII TCN – Thế kỉ V',
-        title: 'Giai đoạn 3: Rực rỡ văn minh Hy Lạp – La Mã & giao lưu Đông – Tây',
-        summary: 'Trên bờ Địa Trung Hải, Hy Lạp và La Mã phát triển vượt bậc về khoa học, luật pháp, kiến trúc và kết nối giao thương với phương Đông.',
-        narrationText: 'Văn minh Hy Lạp và La Mã cổ đại ven Địa Trung Hải đạt đỉnh cao khoa học, dân chủ và giao lưu sâu rộng với phương Đông.',
+        title: 'Khu vực 3: Không gian Địa Trung Hải (Hy Lạp – La Mã) & giao lưu Đông – Tây',
+        summary: 'Trên bờ biển Địa Trung Hải, Hy Lạp và La Mã phát triển vượt bậc về khoa học, luật pháp, kiến trúc và kết nối giao thương với phương Đông.',
+        narrationText: 'Khu vực khám phá thứ ba tập trung vào văn minh Hy Lạp và La Mã cổ đại ven Địa Trung Hải cùng trục giao lưu Đông – Tây.',
         focusCenter: [28, 35],
         visibleLandmarkIds: ['lm-egypt', 'lm-mesopotamia', 'lm-india', 'lm-china', 'lm-greece', 'lm-rome'],
         highlightLandmarkId: 'lm-greece',
@@ -513,6 +519,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Kinh đô Thăng Long – Đông Sơn (Hà Nội)',
         coordinates: [105.84, 21.03],
         layerType: 'architecture',
+        accentColor: '#B83227',
         yearLabel: 'Thế kỉ VII TCN – 1010',
         summary: 'Trung tâm văn minh sông Hồng từ Đông Sơn đến Hoàng thành Thăng Long, Văn Miếu – Quốc Tử Giám.',
         detail:
@@ -527,6 +534,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Thương cảng Hội An & Thánh địa Mỹ Sơn',
         coordinates: [108.33, 15.88],
         layerType: 'heritage',
+        accentColor: '#B83227',
         yearLabel: 'Thế kỉ IV – XVII',
         summary: 'Không gian giao thoa văn minh Chăm-pa và thương cảng quốc tế sầm uất của Đàng Trong.',
         detail:
@@ -541,6 +549,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Không gian Văn minh Phù Nam (Óc Eo – An Giang)',
         coordinates: [105.15, 10.25],
         layerType: 'heritage',
+        accentColor: '#B83227',
         yearLabel: 'Thế kỉ I – VII',
         summary: 'Trung tâm thương mại hàng hải sớm bậc nhất Đông Nam Á gắn với văn hóa Óc Eo.',
         detail:
@@ -555,6 +564,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Quần thể Angkor (Cam-pu-chia)',
         coordinates: [103.86, 13.41],
         layerType: 'architecture',
+        accentColor: '#0D9488',
         yearLabel: 'Thế kỉ IX – XV',
         summary: 'Kiệt tác kiến trúc – thủy lợi của Vương quốc Ăng-co thời kì phát triển rực rỡ của Đông Nam Á.',
         detail:
@@ -569,6 +579,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Đền Bô-rô-bu-đua (In-đô-nê-xi-a)',
         coordinates: [110.2, -7.6],
         layerType: 'heritage',
+        accentColor: '#0D9488',
         yearLabel: 'Thế kỉ VIII – IX',
         summary: 'Công trình kiến trúc Phật giáo bằng đá núi lửa đồ sộ trên đảo Gia-va.',
         detail:
@@ -744,6 +755,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Vương quốc Anh (Man-chét-xtơ – Luân Đôn)',
         coordinates: [-1.8, 52.8],
         layerType: 'events',
+        accentColor: '#15294B',
         yearLabel: 'Nửa sau TK XVIII (CMCN 1.0)',
         summary: 'Nơi khởi phát Cách mạng công nghiệp lần thứ nhất với máy kéo sợi, máy hơi nước và đường sắt.',
         detail:
@@ -758,6 +770,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Tây Âu – Đức (Béc-lin – Vùng Rua)',
         coordinates: [10.4, 51.1],
         layerType: 'events',
+        accentColor: '#15294B',
         yearLabel: 'Cuối TK XIX (CMCN 2.0)',
         summary: 'Trung tâm luyện kim, động cơ đốt trong, hóa chất và công nghiệp điện châu Âu.',
         detail:
@@ -772,6 +785,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hoa Kỳ (New York – Thung lũng Si-li-côn)',
         coordinates: [-98.5, 39.5],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: 'Cuối TK XIX – TK XXI (CMCN 2.0 – 4.0)',
         summary: 'Đầu tàu điện khí hóa (Ê-đi-xơn), sản xuất dây chuyền, máy tính điện tử, Internet và AI.',
         detail:
@@ -786,6 +800,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Nhật Bản & Đông Á (Tô-ki-ô – Thâm Quyến)',
         coordinates: [139.69, 35.68],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: 'Giữa TK XX – XXI (CMCN 3.0 – 4.0)',
         summary: 'Trung tâm rô-bốt công nghiệp, vi mạch bán dẫn, tàu cao tốc và sản xuất thông minh châu Á.',
         detail:
@@ -965,6 +980,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Cửa sông Bạch Đằng (938 & 1288)',
         coordinates: [106.78, 20.89],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '938 · 1288',
         summary: 'Nơi Ngô Quyền (938) chấm dứt hơn 1000 năm Bắc thuộc và Trần Hưng Đạo (1288) đại thắng quân Nguyên.',
         detail:
@@ -979,6 +995,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Phòng tuyến sông Như Nguyệt (1077)',
         coordinates: [106.06, 21.19],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1077',
         summary: 'Lý Thường Kiệt xây dựng phòng tuyến bên bờ Nam sông Cầu, làm thất bại cuộc xâm lược của nhà Tống.',
         detail:
@@ -993,6 +1010,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Ải Chi Lăng – Xương Giang (1427)',
         coordinates: [106.56, 21.66],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1427',
         summary: 'Thắng lợi quyết định của nghĩa quân Lam Sơn, kết thúc 20 năm đô hộ của nhà Minh.',
         detail:
@@ -1007,6 +1025,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Rạch Gầm – Xoài Mút (Tiền Giang, 1785)',
         coordinates: [106.27, 10.34],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1785',
         summary: 'Nguyễn Huệ đánh tan 5 vạn quân Xiêm xâm lược trên sông Tiền đầu năm 1785.',
         detail:
@@ -1021,6 +1040,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Ngọc Hồi – Đống Đa (Thăng Long, 1789)',
         coordinates: [105.82, 20.99],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: 'Tết Kỷ Dậu 1789',
         summary: 'Cuộc hành quân thần tốc của Hoàng đế Quang Trung quét sạch 29 vạn quân Thanh, giải phóng Thăng Long.',
         detail:
@@ -1200,6 +1220,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Đảo Lý Sơn – Cửa Sa Kỳ (Quảng Ngãi)',
         coordinates: [109.12, 15.38],
         layerType: 'heritage',
+        accentColor: '#15294B',
         yearLabel: 'Thế kỉ XVII – XVIII',
         summary: 'Nơi xuất phát của các hùng binh Đội Hoàng Sa thực thi chủ quyền và Lễ Khao lề thế lính Hoàng Sa.',
         detail:
@@ -1214,6 +1235,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Kinh đô Huế – Châu bản triều Nguyễn',
         coordinates: [107.58, 16.46],
         layerType: 'heritage',
+        accentColor: '#15294B',
         yearLabel: '1802 – 1884',
         summary: 'Nơi vua Gia Long (1816) và vua Minh Mạng (1833–1838) ban hành nhiều chỉ dụ đo đạc, dựng bia chủ quyền.',
         detail:
@@ -1228,6 +1250,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Quần đảo Hoàng Sa (Việt Nam)',
         coordinates: [112.0, 16.5],
         layerType: 'landmarks',
+        accentColor: '#C0392B',
         yearLabel: 'Từ thế kỉ XVII – nay',
         summary: 'Quần đảo thuộc chủ quyền Việt Nam (huyện đảo Hoàng Sa, thành phố Đà Nẵng).',
         detail:
@@ -1242,6 +1265,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Quần đảo Trường Sa (Việt Nam)',
         coordinates: [114.2, 9.8],
         layerType: 'landmarks',
+        accentColor: '#C0392B',
         yearLabel: 'Từ thế kỉ XVII – nay',
         summary: 'Quần đảo thuộc chủ quyền Việt Nam (huyện đảo Trường Sa, tỉnh Khánh Hòa).',
         detail:
@@ -1422,6 +1446,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Pê-tơ-rô-grát & Mát-xcơ-va (Nga – Liên Xô)',
         coordinates: [37.61, 55.75],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1917 · 1922',
         summary: 'Nơi nổ ra Cách mạng tháng Mười (1917) và thành lập Liên bang Xô viết (30/12/1922).',
         detail:
@@ -1436,6 +1461,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Khu vực Đông Âu (Ba Lan – Tiệp Khắc – CHDC Đức)',
         coordinates: [19.0, 50.0],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1945 – 1991',
         summary: 'Các nước dân chủ nhân dân Đông Âu hình thành sau Thế chiến II, tạo nên hệ thống XHCN thế giới.',
         detail:
@@ -1450,6 +1476,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Trung Quốc (Bắc Kinh – 1949 & Cải cách 1978)',
         coordinates: [116.4, 39.9],
         layerType: 'events',
+        accentColor: '#A67C37',
         yearLabel: '1949 · 1978 – nay',
         summary: 'Nước CHND Trung Hoa thành lập (1949); từ 1978 tiến hành cải cách – mở cửa vươn lên nền kinh tế lớn thứ hai thế giới.',
         detail:
@@ -1464,6 +1491,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Việt Nam (Hà Nội – 1945, 1975 & Đổi mới 1986)',
         coordinates: [105.84, 21.03],
         layerType: 'events',
+        accentColor: '#A67C37',
         yearLabel: '1945 · 1986 – nay',
         summary: 'Kiên định mục tiêu độc lập dân tộc gắn với chủ nghĩa xã hội và tiến hành Đổi mới từ 1986.',
         detail:
@@ -1478,6 +1506,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Cu-ba (La Ha-ba-na – 1959)',
         coordinates: [-82.36, 23.11],
         layerType: 'events',
+        accentColor: '#A67C37',
         yearLabel: '1959 – nay',
         summary: 'Cách mạng Cu-ba thắng lợi (1/1/1959), mở rộng không gian CNXH sang khu vực Tây bán cầu.',
         detail:
@@ -1652,6 +1681,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'San Francisco & New York (Trụ sở Liên hợp quốc)',
         coordinates: [-73.96, 40.75],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: '1945 (24/10/1945)',
         summary: 'Nơi thông qua Hiến chương (San Francisco) và đặt trụ sở chính của Liên hợp quốc (New York).',
         detail:
@@ -1666,6 +1696,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Băng Cốc (Thái Lan) – Thành lập ASEAN (1967)',
         coordinates: [100.5, 13.75],
         layerType: 'events',
+        accentColor: '#0D9488',
         yearLabel: '8/8/1967',
         summary: '5 quốc gia (In-đô-nê-xi-a, Ma-lai-xi-a, Phi-líp-pin, Xin-ga-po, Thái Lan) kí Tuyên bố Băng Cốc lập ASEAN.',
         detail:
@@ -1680,6 +1711,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Gia-các-ta & Ba-li (In-đô-nê-xi-a) – Ban Thư kí ASEAN',
         coordinates: [106.84, -6.2],
         layerType: 'architecture',
+        accentColor: '#0D9488',
         yearLabel: '1976 · 2003',
         summary: 'Nơi kí Hiệp ước Ba-li (1976) xác lập nguyên tắc hoạt động và đặt trụ sở Ban Thư kí ASEAN.',
         detail:
@@ -1694,6 +1726,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hà Nội (Việt Nam) – Dấu ấn Việt Nam trong ASEAN & LHQ',
         coordinates: [105.84, 21.03],
         layerType: 'events',
+        accentColor: '#0D9488',
         yearLabel: '1977 · 1995 · 2020',
         summary: 'Việt Nam gia nhập ASEAN (28/7/1995), đăng cai Hội nghị Cấp cao ASEAN và 2 lần Ủy viên không thường trực HĐBA LHQ.',
         detail:
@@ -1708,6 +1741,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Cua-la Lăm-pơ (Ma-lai-xi-a) – Cộng đồng ASEAN (2015)',
         coordinates: [101.68, 3.14],
         layerType: 'events',
+        accentColor: '#0D9488',
         yearLabel: '31/12/2015',
         summary: 'Tuyên bố thành lập Cộng đồng ASEAN với 3 trụ cột: Chính trị – An ninh, Kinh tế và Văn hóa – Xã hội.',
         detail:
@@ -1879,6 +1913,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Khu giải phóng Tân Trào (Tuyên Quang)',
         coordinates: [105.45, 21.77],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: 'Tháng 8/1945',
         summary: 'Thủ đô Khu giải phóng, nơi diễn ra Quốc dân Đại hội (16–17/8/1945) phát lệnh Tổng khởi nghĩa.',
         detail:
@@ -1893,6 +1928,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hà Nội – Quảng trường Ba Đình (19/8 & 2/9/1945)',
         coordinates: [105.84, 21.03],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '19/8 · 2/9/1945',
         summary: 'Giành chính quyền thắng lợi ở Hà Nội (19/8) và Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập (2/9/1945).',
         detail:
@@ -1907,6 +1943,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Huế (23/8) & Sài Gòn (25/8/1945)',
         coordinates: [106.7, 10.78],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '23/8 – 25/8/1945',
         summary: 'Hoàn tất thắng lợi Tổng khởi nghĩa trên phạm vi toàn quốc từ Bắc tới Nam.',
         detail:
@@ -1921,6 +1958,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Việt Bắc (1947) & Biên giới Cao – Bắc – Lạng (1950)',
         coordinates: [106.26, 22.66],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1947 · 1950',
         summary: 'Bảo vệ an toàn cơ quan đầu não kháng chiến (1947) và mở thông biên giới, giành thế chủ động (1950).',
         detail:
@@ -1935,6 +1973,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Điện Biên Phủ (7/5/1954)',
         coordinates: [103.02, 21.39],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '13/3 – 7/5/1954',
         summary: 'Chiến thắng “lừng lẫy năm châu, chấn động địa cầu” sau 56 ngày đêm, kết thúc thắng lợi kháng chiến chống Pháp.',
         detail:
@@ -2102,6 +2141,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Bến Tre – Phong trào Đồng khởi (1960)',
         coordinates: [106.38, 10.24],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '17/1/1960',
         summary: 'Ngọn cờ đầu của phong trào Đồng khởi, đưa cách mạng miền Nam từ thế giữ gìn lực lượng sang thế tiến công.',
         detail:
@@ -2116,6 +2156,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hà Nội – Chiến thắng 12 ngày đêm (12/1972) & Hiệp định Pa-ri (1973)',
         coordinates: [105.84, 21.03],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '12/1972 · 27/1/1973',
         summary: 'Trận “Điện Biên Phủ trên không” buộc Mĩ chấm dứt ném bom miền Bắc và kí Hiệp định Pa-ri (27/1/1973).',
         detail:
@@ -2130,6 +2171,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Buôn Ma Thuột – Tây Nguyên (3/1975)',
         coordinates: [108.04, 12.67],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '4/3 – 24/3/1975',
         summary: 'Chiến dịch mở màn cuộc Tổng tiến công và nổi dậy mùa Xuân năm 1975.',
         detail:
@@ -2144,6 +2186,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Huế – Đà Nẵng (Cuối tháng 3/1975)',
         coordinates: [108.21, 16.05],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '21/3 – 29/3/1975',
         summary: 'Giải phóng cố đô Huế (26/3) và thành phố Đà Nẵng (29/3/1975), mở đường tiến thẳng vào Sài Gòn.',
         detail:
@@ -2158,6 +2201,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Sài Gòn – Dinh Độc Lập (30/4/1975)',
         coordinates: [106.695, 10.777],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '26/4 – 30/4/1975',
         summary: 'Chiến dịch Hồ Chí Minh toàn thắng lúc 11 giờ 30 phút ngày 30/4/1975, thống nhất đất nước.',
         detail:
@@ -2326,6 +2370,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hà Nội – Đại hội VI khởi xướng Đổi mới (12/1986)',
         coordinates: [105.84, 21.03],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '12/1986',
         summary: 'Khởi đầu công cuộc Đổi mới toàn diện, chuyển sang nền kinh tế thị trường định hướng XHCN.',
         detail:
@@ -2340,6 +2385,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Đông Nam Á – Việt Nam gia nhập ASEAN (28/7/1995)',
         coordinates: [114.94, 4.9],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: '28/7/1995',
         summary: 'Việt Nam chính thức trở thành thành viên thứ 7 của ASEAN tại Bru-nây.',
         detail:
@@ -2354,6 +2400,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Giơ-ne-vơ (Thụy Sĩ) – Gia nhập WTO (2007) & EVFTA (2020)',
         coordinates: [6.14, 46.2],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: '11/1/2007',
         summary: 'Việt Nam trở thành thành viên thứ 150 của Tổ chức Thương mại Thế giới (WTO) và kí kết EVFTA với châu Âu.',
         detail:
@@ -2368,6 +2415,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Hoa Kỳ – Bình thường hóa quan hệ (1995) & Đối tác Chiến lược Toàn diện (2023)',
         coordinates: [-77.03, 38.9],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: '1995 · 2023',
         summary: 'Bước tiến vượt bậc từ bình thường hóa quan hệ ngoại giao (7/1995) đến Đối tác Chiến lược Toàn diện (2023).',
         detail:
@@ -2382,6 +2430,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Nam Xu-đăng & A-bi-ây – Gìn giữ hòa bình Liên hợp quốc (2014 – nay)',
         coordinates: [31.58, 4.85],
         layerType: 'events',
+        accentColor: '#2563EB',
         yearLabel: '2014 – nay',
         summary: 'Việt Nam cử Bệnh viện dã chiến cấp 2 và Đội Công binh tham gia sứ mệnh gìn giữ hòa bình LHQ.',
         detail:
@@ -2576,6 +2625,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Trường An (Tây An – Khởi điểm đường bộ)',
         coordinates: [108.94, 34.26],
         layerType: 'architecture',
+        accentColor: '#B45309',
         yearLabel: 'Thế kỉ II TCN – X',
         summary: 'Kinh đô nhà Hán và nhà Đường, điểm khởi hành phía đông của Con đường Tơ lụa đường bộ.',
         detail:
@@ -2590,6 +2640,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Đôn Hoàng (Hành lang Hà Tây – Trung Quốc)',
         coordinates: [94.66, 40.14],
         layerType: 'heritage',
+        accentColor: '#B45309',
         yearLabel: 'Thế kỉ II TCN – XIV',
         summary: 'Cửa ngõ ốc đảo trọng yếu nơi giao thoa nghệ thuật Phật giáo Ấn Độ – Trung Á – Trung Hoa.',
         detail:
@@ -2604,6 +2655,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Sa-ma-căn (Trung Á)',
         coordinates: [66.96, 39.65],
         layerType: 'architecture',
+        accentColor: '#B45309',
         yearLabel: 'Thế kỉ I – XV',
         summary: 'Ngã tư thương mại Trung Á kết nối Trung Hoa, Ấn Độ, Ba Tư và Địa Trung Hải.',
         detail:
@@ -2618,6 +2670,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Lưu vực Sông Hằng – Na-lan-đa (Ấn Độ)',
         coordinates: [85.44, 25.13],
         layerType: 'heritage',
+        accentColor: '#7C3AED',
         yearLabel: 'Thế kỉ V – XII',
         summary: 'Trung tâm học thuật, Phật giáo và văn hóa lớn thu hút học giả khắp châu Á.',
         detail:
@@ -2632,6 +2685,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Cửa ngõ hàng hải Biển Đông – Eo biển Ma-lắc-ca',
         coordinates: [106.7, 16.0],
         layerType: 'events',
+        accentColor: '#0D9488',
         yearLabel: 'Thế kỉ I – XV',
         summary: 'Trục “Con đường Tơ lụa trên biển” nối cảng thị Việt Nam, Đông Nam Á với Ấn Độ Dương.',
         detail:
@@ -2738,6 +2792,9 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
       },
     ],
     legend: [
+      { id: 'lg-sk0a', symbol: 'dot', color: '#B45309', label: 'Đô thị, trạm giao thương đường bộ' },
+      { id: 'lg-sk0b', symbol: 'dot', color: '#7C3AED', label: 'Trung tâm văn hóa – học thuật Ấn Độ' },
+      { id: 'lg-sk0c', symbol: 'dot', color: '#0D9488', label: 'Cửa ngõ hàng hải – thương cảng biển' },
       { id: 'lg-sk1', symbol: 'line', color: '#B45309', label: 'Con đường Tơ lụa đường bộ' },
       { id: 'lg-sk2', symbol: 'dashed', color: '#7C3AED', label: 'Nhánh giao lưu văn hóa Ấn Độ – Đông Á' },
       { id: 'lg-sk3', symbol: 'dashed', color: '#0D9488', label: 'Con đường Tơ lụa trên biển' },
@@ -2822,6 +2879,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Nê-đéc-lan (Am-xtéc-đam – 1566)',
         coordinates: [4.9, 52.37],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1566 – 1581',
         summary: 'Cuộc cách mạng tư sản đầu tiên trên thế giới, giải phóng các tỉnh miền Bắc thành Cộng hòa Hà Lan.',
         detail:
@@ -2836,6 +2894,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Nước Anh (Luân Đôn – 1640–1688)',
         coordinates: [-0.12, 51.51],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1640 – 1688',
         summary: 'Cách mạng tư sản Anh do giai cấp tư sản và quý tộc mới lãnh đạo, xác lập chế độ quân chủ lập hiến.',
         detail:
@@ -2850,6 +2909,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Nước Pháp (Pa-ri – 1789)',
         coordinates: [2.35, 48.86],
         layerType: 'events',
+        accentColor: '#B83227',
         yearLabel: '1789 – 1799',
         summary: 'Cuộc cách mạng tư sản triệt để nhất thời cận đại, khởi đầu bằng sự kiện tấn công pháo đài Ba-xti (14/7/1789).',
         detail:
@@ -2864,6 +2924,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'Đức (Béc-lin – Thống nhất 1864–1871)',
         coordinates: [13.4, 52.52],
         layerType: 'architecture',
+        accentColor: '#15294B',
         yearLabel: '1864 – 1871',
         summary: 'Quá trình đấu tranh thống nhất nước Đức mở đường cho chủ nghĩa tư bản công nghiệp phát triển vượt bậc.',
         detail:
@@ -2878,6 +2939,7 @@ export const HISTORICAL_MAP_STORIES: HistoricalMapStory[] = [
         name: 'I-ta-li-a (Rô-ma – Thống nhất 1859–1870)',
         coordinates: [12.49, 41.9],
         layerType: 'architecture',
+        accentColor: '#15294B',
         yearLabel: '1859 – 1870',
         summary: 'Phong trào đấu tranh giải phóng dân tộc và thống nhất đất nước I-ta-li-a thời cận đại.',
         detail:

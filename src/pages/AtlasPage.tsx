@@ -6,33 +6,22 @@ import {
   BookOpen,
   Box,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Columns2,
   Compass,
   Download,
   Edit3,
-  Eye,
-  EyeOff,
   FileArchive,
   Layers,
   Maximize2,
   Minimize2,
   PanelRightClose,
   PanelRightOpen,
-  Pause,
-  Play,
   PlusCircle,
-  RotateCcw,
   Search,
   Sparkles,
-  Subtitles,
   Trash2,
-  Trophy,
   Volume2,
   VolumeX,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import { TIMELINE_EVENTS } from '../data/timelineData';
 import {
@@ -43,9 +32,9 @@ import {
 } from '../data/historicalMapsData';
 import { getMapStoryMedia } from '../data/historicalMapMediaMap';
 import { Globe3DCanvas } from '../components/atlas/Globe3DCanvas';
-import { HistoricalMap2DCanvas } from '../components/atlas/HistoricalMap2DCanvas';
-import { HistoricalMap3DCanvas } from '../components/atlas/HistoricalMap3DCanvas';
-import { MapChallengeRunner } from '../components/atlas/MapChallengeRunner';
+import { HistoricalDetailPanel } from '../components/atlas/HistoricalDetailPanel';
+import { HistoricalMapViewport } from '../components/atlas/HistoricalMapViewport';
+import { HistoricalTimeline, type PlaybackSpeed } from '../components/atlas/HistoricalTimeline';
 import { TeacherMapCreatorModal } from '../components/atlas/TeacherMapCreatorModal';
 import { SimulationModeSwitcher } from '../components/common/SimulationModeSwitcher';
 import { PageHeaderSection, StageTitleBlock } from '../components/common/AppLayoutPrimitives';
@@ -64,6 +53,7 @@ import type {
   MapLearningProgressRecord,
   TimelineEvent,
 } from '../types/history';
+import type { MapViewFocusMode } from '../utils/mapGeometry';
 import {
   normalizeVietnameseText,
   preventVietnameseOrphan,
@@ -112,8 +102,6 @@ const PERIOD_STOPS = [
   { id: 'modern_1', label: 'Hiện đại 1918 – 1975', min: 1918, max: 1975 },
   { id: 'modern_2', label: 'Đổi mới & Hội nhập (1976 – nay)', min: 1976, max: 2026 },
 ];
-
-const PLAYBACK_SPEEDS = [0.5, 1, 1.5, 2] as const;
 
 function ClassicAtlasMap2D({
   region,
@@ -256,9 +244,10 @@ export function AtlasPage() {
   );
 
   const [renderMode, setRenderMode] = useState<'2d' | '3d'>('2d');
+  const [viewFocusMode, setViewFocusMode] = useState<MapViewFocusMode>('region');
   const [stageIndex, setStageIndex] = useState(0);
   const [selectedLandmarkId, setSelectedLandmarkId] = useState<string | null>(
-    activeStory.landmarks[0]?.id ?? null,
+    activeStory.stages[0]?.highlightLandmarkId ?? activeStory.landmarks[0]?.id ?? null,
   );
   const [activeLayers, setActiveLayers] = useState<Record<MapLayerKey, boolean>>(DEFAULT_ACTIVE_LAYERS);
   const [showLayerMenu, setShowLayerMenu] = useState(false);
@@ -275,8 +264,9 @@ export function AtlasPage() {
 
   // Playback & Narration State
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speed, setSpeed] = useState<(typeof PLAYBACK_SPEEDS)[number]>(1);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingTarget, setSpeakingTarget] = useState<'stage' | 'landmark' | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
 
@@ -313,19 +303,23 @@ export function AtlasPage() {
 
   useEffect(() => {
     return AudioManager.subscribe(() => {
-      setIsSpeaking(AudioManager.getState().isSpeaking);
+      const speaking = AudioManager.getState().isSpeaking;
+      setIsSpeaking(speaking);
+      if (!speaking) setSpeakingTarget(null);
     });
   }, []);
 
-  // Reset stage/selection when switching story
+  // Reset stage/selection/focus/audio cleanly when switching story
   useEffect(() => {
     setStageIndex(0);
     setIsPlaying(false);
     setZoomLevel(1);
+    setViewFocusMode('region');
     setSelectedLandmarkId(activeStory.stages[0]?.highlightLandmarkId ?? activeStory.landmarks[0]?.id ?? null);
     setShowIslands(activeStory.showVietnamIslands);
     AudioManager.stop();
     setIsSpeaking(false);
+    setSpeakingTarget(null);
   }, [activeStory.id]);
 
   useEffect(() => {
@@ -369,8 +363,21 @@ export function AtlasPage() {
     activeStory.landmarks.find((l) => l.id === selectedLandmarkId) ?? activeStory.landmarks[0];
   const currentProgress = mapProgressMap[activeStory.id];
   const activeMedia = useMemo(
-    () => getMapStoryMedia(activeStory.id, selectedLandmark?.id, selectedLandmark?.imageUrl),
-    [activeStory.id, selectedLandmark?.id, selectedLandmark?.imageUrl],
+    () =>
+      getMapStoryMedia(
+        activeStory.id,
+        selectedLandmark?.id,
+        selectedLandmark?.imageUrl,
+        selectedLandmark?.name,
+        selectedLandmark?.yearLabel,
+      ),
+    [
+      activeStory.id,
+      selectedLandmark?.id,
+      selectedLandmark?.imageUrl,
+      selectedLandmark?.name,
+      selectedLandmark?.yearLabel,
+    ],
   );
 
   // Record genuine study time every 15s while exploring interactive map (does NOT auto-complete)
@@ -420,10 +427,13 @@ export function AtlasPage() {
     [activeStory],
   );
 
-  // Sync highlighted landmark when stage changes
+  // Sync highlighted landmark & clear stale narration when stage changes
   const goToStage = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(activeStory.stages.length - 1, nextIndex));
+      AudioManager.stop();
+      setIsSpeaking(false);
+      setSpeakingTarget(null);
       setStageIndex(clamped);
       const st = activeStory.stages[clamped];
       if (st) {
@@ -497,6 +507,9 @@ export function AtlasPage() {
         setClickedLandmarkForChallenge(lm);
         return;
       }
+      AudioManager.stop();
+      setIsSpeaking(false);
+      setSpeakingTarget(null);
       setSelectedLandmarkId(lm.id);
       const matchedTaskIds = activeStory.tasks
         .filter(
@@ -528,14 +541,44 @@ export function AtlasPage() {
   );
 
   const handleToggleNarration = () => {
-    if (isSpeaking) {
+    if (isSpeaking && speakingTarget === 'stage') {
       AudioManager.stop();
       setIsSpeaking(false);
+      setSpeakingTarget(null);
       return;
     }
     const textToSpeak = `${currentStage.title}. ${currentStage.narrationText}`;
     AudioManager.updateSettings({ rate: speed });
+    setSpeakingTarget('stage');
     AudioManager.speak(textToSpeak);
+  };
+
+  const handleToggleSpeakLandmark = (lm: HistoricalMapLandmark) => {
+    if (isSpeaking && speakingTarget === 'landmark') {
+      AudioManager.stop();
+      setIsSpeaking(false);
+      setSpeakingTarget(null);
+      return;
+    }
+    const textToSpeak = `${lm.name}. ${lm.yearLabel}. ${lm.narrationText || lm.detail}`;
+    AudioManager.updateSettings({ rate: speed });
+    setSpeakingTarget('landmark');
+    AudioManager.speak(textToSpeak);
+  };
+
+  const handleJumpToTaskTarget = (task: { targetStageId?: string; targetLandmarkId?: string }) => {
+    setIsPlaying(false);
+    if (task.targetStageId) {
+      const idx = activeStory.stages.findIndex((s) => s.id === task.targetStageId);
+      if (idx >= 0) goToStage(idx);
+    }
+    if (task.targetLandmarkId) {
+      const lm = activeStory.landmarks.find((l) => l.id === task.targetLandmarkId);
+      if (lm) {
+        setSelectedLandmarkId(lm.id);
+        setRightPanelTab('info');
+      }
+    }
   };
 
   const handleExportNotice = (msg: string) => {
@@ -822,11 +865,6 @@ export function AtlasPage() {
               />
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <SimulationModeSwitcher
-                  mode={renderMode}
-                  onChange={setRenderMode}
-                  ariaLabel="Chuyển đổi bản đồ 2D và sa bàn địa hình 3D"
-                />
                 <button
                   type="button"
                   onClick={() => {
@@ -889,7 +927,7 @@ export function AtlasPage() {
               </div>
             </div>
 
-            {/* Dynamic Layers + Zoom Toolbar */}
+            {/* Dynamic Layers & Panel Visibility Strip */}
             <div className="bg-[#FAF8F4] border-b border-stone-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -902,7 +940,7 @@ export function AtlasPage() {
                   }`}
                 >
                   <Layers className="w-4 h-4 shrink-0" />
-                  Lớp dữ liệu bản đồ
+                  <span>Lớp dữ liệu bản đồ</span>
                 </button>
 
                 {(activeStory.scope === 'vietnam' || activeStory.scope === 'sea' || activeStory.scope === 'asia') && (
@@ -913,31 +951,9 @@ export function AtlasPage() {
                       onChange={(e) => setShowIslands(e.target.checked)}
                       className="accent-[#15294B]"
                     />
-                    Hoàng Sa & Trường Sa (VN)
+                    <span>Hoàng Sa & Trường Sa (VN)</span>
                   </label>
                 )}
-
-                <div className="flex items-center gap-1 bg-white border border-stone-200 rounded-xl p-1">
-                  <button
-                    type="button"
-                    onClick={() => setZoomLevel((z) => Math.max(0.8, Number((z - 0.15).toFixed(2))))}
-                    aria-label="Thu nhỏ bản đồ"
-                    className="w-9 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center text-[#15294B]"
-                  >
-                    <ZoomOut className="w-4 h-4" />
-                  </button>
-                  <span className="text-[14px] font-bold text-[#15294B] px-1.5 tabular-nums">
-                    {Math.round(zoomLevel * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setZoomLevel((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
-                    aria-label="Phóng to bản đồ"
-                    className="w-9 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center text-[#15294B]"
-                  >
-                    <ZoomIn className="w-4 h-4" />
-                  </button>
-                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -983,38 +999,31 @@ export function AtlasPage() {
               </div>
             )}
 
-            {/* Main Workspace Split: Center Map + Resizable Collapsible Right Info/Tasks/Challenge Panel */}
+            {/* Main Workspace Split: Center HistoricalMapViewport + Resizable HistoricalDetailPanel */}
             <div className="p-4 flex flex-col lg:flex-row gap-4 items-stretch">
               <div className="flex-1 min-w-0 space-y-3">
-                {renderMode === '2d' ? (
-                  <HistoricalMap2DCanvas
-                    story={activeStory}
-                    stage={currentStage}
-                    selectedLandmarkId={selectedLandmark?.id ?? null}
-                    onSelectLandmark={handleSelectLandmark}
-                    activeLayers={activeLayers}
-                    showLabels={showLabels}
-                    zoomLevel={zoomLevel}
-                    showVietnamIslands={showIslands}
-                    challengePromptMode={challengePinpointMode && rightPanelTab === 'challenge'}
-                    isPlaying={isPlaying}
-                    speed={speed}
-                  />
-                ) : (
-                  <HistoricalMap3DCanvas
-                    story={activeStory}
-                    stage={currentStage}
-                    selectedLandmarkId={selectedLandmark?.id ?? null}
-                    onSelectLandmark={handleSelectLandmark}
-                    activeLayers={activeLayers}
-                    showLabels={showLabels}
-                    zoomLevel={zoomLevel}
-                    showVietnamIslands={showIslands}
-                    challengePromptMode={challengePinpointMode && rightPanelTab === 'challenge'}
-                    isPlaying={isPlaying}
-                    speed={speed}
-                  />
-                )}
+                <HistoricalMapViewport
+                  story={activeStory}
+                  stage={currentStage}
+                  viewMode={renderMode}
+                  onChangeViewMode={setRenderMode}
+                  viewFocusMode={viewFocusMode}
+                  onChangeViewFocusMode={setViewFocusMode}
+                  selectedLandmarkId={selectedLandmark?.id ?? null}
+                  onSelectLandmark={handleSelectLandmark}
+                  activeLayers={activeLayers}
+                  showLabels={showLabels}
+                  zoomLevel={zoomLevel}
+                  onChangeZoom={setZoomLevel}
+                  onResetView={() => {
+                    setZoomLevel(1);
+                    setViewFocusMode('region');
+                  }}
+                  showVietnamIslands={showIslands}
+                  challengePromptMode={challengePinpointMode && rightPanelTab === 'challenge'}
+                  isPlaying={isPlaying}
+                  speed={speed}
+                />
 
                 {/* Live Narration Caption Strip (Toggleable for Presentation Mode) */}
                 {showCaptions && (
@@ -1033,12 +1042,14 @@ export function AtlasPage() {
                       onClick={handleToggleNarration}
                       className="app-btn min-h-[44px] px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[14.5px] font-semibold flex items-center gap-2 self-start sm:self-center"
                     >
-                      {isSpeaking ? (
+                      {isSpeaking && speakingTarget === 'stage' ? (
                         <VolumeX className="w-4 h-4 shrink-0" />
                       ) : (
                         <Volume2 className="w-4 h-4 text-[#E6C57B] shrink-0" />
                       )}
-                      <span>{isSpeaking ? 'Dừng đọc' : 'Nghe thuyết minh'}</span>
+                      <span>
+                        {isSpeaking && speakingTarget === 'stage' ? 'Dừng đọc' : 'Nghe thuyết minh'}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -1063,380 +1074,81 @@ export function AtlasPage() {
                 </div>
               )}
 
-              {/* Collapsible, Resizable Right Information, Tasks & Challenge Panel (Unclipped on mobile) */}
+              {/* Unified HistoricalDetailPanel (Strict 9-part hierarchy, verified landmark media) */}
               {showRightPanel && (
-                <aside
-                  style={isDesktopViewport ? { width: `${panelWidth}px` } : undefined}
-                  className="w-full lg:shrink-0 bg-[#FAF8F4] border border-stone-200 rounded-2xl overflow-hidden flex flex-col lg:max-h-[760px]"
-                >
-                  {/* Sticky Tab Header */}
-                  <div className="p-3 bg-white border-b border-stone-200 shrink-0 z-10">
-                    <div className="grid grid-cols-3 gap-1.5 bg-stone-100 p-1 rounded-xl">
-                      <button
-                        type="button"
-                        onClick={() => setRightPanelTab('info')}
-                        className={`app-btn min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold ${
-                          rightPanelTab === 'info' ? 'bg-[#15294B] text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'
-                        }`}
-                      >
-                        Diễn biến
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRightPanelTab('tasks')}
-                        className={`app-btn min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold ${
-                          rightPanelTab === 'tasks' ? 'bg-[#15294B] text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'
-                        }`}
-                      >
-                        Nhiệm vụ ({currentProgress?.completedTaskIds.length ?? 0}/{activeStory.tasks.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRightPanelTab('challenge')}
-                        className={`app-btn min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold flex items-center justify-center gap-1 ${
-                          rightPanelTab === 'challenge' ? 'bg-[#15294B] text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'
-                        }`}
-                      >
-                        <Trophy className="w-3.5 h-3.5 text-[#E6C57B] shrink-0" />
-                        <span>Thử thách</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Scrollable Panel Body */}
-                  <div className="p-4 pb-6 flex-1 lg:overflow-y-auto space-y-3.5">
-                    {rightPanelTab === 'info' && (
-                      <div className="space-y-3.5 text-[15px] text-slate-700">
-                      {/* Selected Landmark Card */}
-                      {selectedLandmark && (
-                        <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <p className="text-[12.5px] font-bold uppercase text-[#B83227]">
-                                Địa danh số {selectedLandmark.codeNumber} · {normalizeVietnameseText(selectedLandmark.yearLabel)}
-                              </p>
-                              <h3 className="text-[17px] font-bold text-[#15294B] mt-0.5">
-                                {normalizeVietnameseText(selectedLandmark.name)}
-                              </h3>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                AudioManager.updateSettings({ rate: speed });
-                                AudioManager.speak(`${selectedLandmark.name}. ${selectedLandmark.detail}`);
-                              }}
-                              aria-label="Đọc thuyết minh địa danh"
-                              className="w-10 h-10 rounded-xl bg-[#FAF8F4] border border-stone-200 flex items-center justify-center text-[#15294B] hover:border-[#A67C37] shrink-0"
-                            >
-                              <Volume2 className="w-4 h-4 text-[#A67C37]" />
-                            </button>
-                          </div>
-                          {activeMedia && (
-                            <figure className="rounded-xl overflow-hidden border border-stone-200 bg-[#FAF8F4]">
-                              <img
-                                src={activeMedia.src}
-                                alt={normalizeVietnameseText(activeMedia.caption)}
-                                className="w-full h-40 object-cover block"
-                              />
-                              <figcaption className="px-3 py-2 text-[13px] text-slate-600 leading-snug space-y-0.5">
-                                <span className="inline-block font-bold text-[#A67C37] uppercase text-[11px]">
-                                  {activeMedia.kindLabel}
-                                </span>
-                                <p>{normalizeVietnameseText(activeMedia.caption)}</p>
-                              </figcaption>
-                            </figure>
-                          )}
-                          <p className="leading-relaxed">{normalizeVietnameseText(selectedLandmark.detail)}</p>
-                          {selectedLandmark.significanceNote && (
-                            <p className="text-[14.5px] bg-[#FAF8F4] p-2.5 rounded-lg border border-stone-200">
-                              <strong className="text-[#15294B]">Ý nghĩa:</strong>{' '}
-                              {normalizeVietnameseText(selectedLandmark.significanceNote)}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Stage Key Takeaway */}
-                      <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-1.5">
-                        <p className="text-[12.5px] font-bold uppercase text-[#A67C37]">
-                          Trọng tâm giai đoạn ({normalizeVietnameseText(currentStage.yearLabel)})
-                        </p>
-                        <p className="leading-relaxed font-medium text-[#15294B]">
-                          {normalizeVietnameseText(currentStage.keyTakeaway)}
-                        </p>
-                      </div>
-
-                      {/* Context, Result, Significance */}
-                      <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2.5">
-                        <p>
-                          <strong className="text-[#15294B]">Bối cảnh:</strong>{' '}
-                          {normalizeVietnameseText(activeStory.context)}
-                        </p>
-                        <p>
-                          <strong className="text-[#15294B]">Kết quả:</strong>{' '}
-                          {normalizeVietnameseText(activeStory.result)}
-                        </p>
-                        <p>
-                          <strong className="text-[#15294B]">Ý nghĩa lịch sử:</strong>{' '}
-                          {normalizeVietnameseText(activeStory.significance)}
-                        </p>
-                      </div>
-
-                      {/* Historical Primary Source Quote */}
-                      <div className="bg-white border-l-4 border-[#A67C37] rounded-xl p-3.5 space-y-1">
-                        <p className="italic text-slate-800 leading-relaxed">
-                          “{normalizeVietnameseText(activeStory.historicalSourceQuote.quote)}”
-                        </p>
-                        <p className="text-[13.5px] font-semibold text-slate-500">
-                          — {normalizeVietnameseText(activeStory.historicalSourceQuote.author)} ({normalizeVietnameseText(activeStory.historicalSourceQuote.origin)})
-                        </p>
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => navigate('lesson', { lessonId: activeStory.lessonId })}
-                          className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#15294B] text-white text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-[#1f3b6b]"
-                        >
-                          <BookOpen className="w-4 h-4" />
-                          Mở bài học SGK
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {rightPanelTab === 'tasks' && (
-                    <div className="space-y-3">
-                      <div className="bg-white border border-stone-200 rounded-xl p-3.5 space-y-2">
-                        <div className="flex items-center justify-between text-[14.5px] font-bold text-[#15294B]">
-                          <span>Tiến độ hoàn thành bản đồ</span>
-                          <span>{currentProgress?.progressPercent ?? 0}%</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#15294B] transition-all"
-                            style={{ width: `${currentProgress?.progressPercent ?? 0}%` }}
-                          />
-                        </div>
-                        <p className="text-[13.5px] text-slate-600">
-                          Đã khám phá {currentProgress?.exploredLandmarkIds.length ?? 0}/{activeStory.landmarks.length} địa danh · {currentProgress?.completedStageIds.length ?? 0}/{activeStory.stages.length} giai đoạn.
-                        </p>
-                      </div>
-
-                      {activeStory.tasks.map((task) => {
-                        const done = currentProgress?.completedTaskIds.includes(task.id) ?? false;
-                        return (
-                          <div
-                            key={task.id}
-                            className={`p-3.5 rounded-xl border space-y-1.5 ${
-                              done
-                                ? 'bg-emerald-50 border-emerald-300'
-                                : 'bg-white border-stone-200'
-                            }`}
-                          >
-                            <div className="flex items-start gap-2">
-                              <CheckCircle2
-                                className={`w-5 h-5 shrink-0 mt-0.5 ${
-                                  done ? 'text-emerald-600' : 'text-stone-300'
-                                }`}
-                              />
-                              <div>
-                                <p className="text-[15px] font-bold text-[#15294B]">
-                                  {normalizeVietnameseText(task.title)}
-                                </p>
-                                <p className="text-[14.5px] text-slate-700 mt-0.5">
-                                  {normalizeVietnameseText(task.instruction)}
-                                </p>
-                                <p className="text-[13.5px] text-slate-500 mt-1">
-                                  Gợi ý: {normalizeVietnameseText(task.hint)}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {rightPanelTab === 'challenge' && (
-                    <MapChallengeRunner
-                      story={activeStory}
-                      clickedLandmarkForChallenge={clickedLandmarkForChallenge}
-                      onRequestMapPinpointMode={setChallengePinpointMode}
-                      onClearClickedLandmark={() => setClickedLandmarkForChallenge(null)}
-                      onCompleteChallengeSet={(score, maxScore) => {
-                        StorageManager.saveMapProgress(
-                          {
-                            id: activeStory.id,
-                            title: activeStory.title,
-                            grade: activeStory.grade,
-                            totalLandmarks: activeStory.landmarks.length,
-                            totalStages: activeStory.stages.length,
-                            totalTasks: activeStory.tasks.length,
-                          },
-                          {
-                            challengeScore: score,
-                            challengeMaxScore: maxScore,
-                          },
-                        ).then((rec) => {
-                          setMapProgressMap((prev) => ({ ...prev, [rec.mapId]: rec }));
-                        });
-                      }}
-                    />
-                  )}
-                  </div>
-                </aside>
+                <HistoricalDetailPanel
+                  story={activeStory}
+                  stage={currentStage}
+                  selectedLandmark={selectedLandmark ?? null}
+                  activeMedia={activeMedia}
+                  progress={currentProgress}
+                  activeTab={rightPanelTab}
+                  onChangeTab={setRightPanelTab}
+                  panelWidth={panelWidth}
+                  isDesktopViewport={isDesktopViewport}
+                  isSpeakingLandmark={isSpeaking && speakingTarget === 'landmark'}
+                  onToggleSpeakLandmark={handleToggleSpeakLandmark}
+                  onOpenLesson={(lessonId) => navigate('lesson', { lessonId })}
+                  onJumpToTaskTarget={handleJumpToTaskTarget}
+                  clickedLandmarkForChallenge={clickedLandmarkForChallenge}
+                  onRequestMapPinpointMode={setChallengePinpointMode}
+                  onClearClickedLandmark={() => setClickedLandmarkForChallenge(null)}
+                  onCompleteChallengeSet={(score, maxScore) => {
+                    StorageManager.saveMapProgress(
+                      {
+                        id: activeStory.id,
+                        title: activeStory.title,
+                        grade: activeStory.grade,
+                        totalLandmarks: activeStory.landmarks.length,
+                        totalStages: activeStory.stages.length,
+                        totalTasks: activeStory.tasks.length,
+                      },
+                      {
+                        challengeScore: score,
+                        challengeMaxScore: maxScore,
+                      },
+                    ).then((rec) => {
+                      setMapProgressMap((prev) => ({ ...prev, [rec.mapId]: rec }));
+                    });
+                  }}
+                />
               )}
             </div>
 
-            {/* Bottom Interactive Timeline & Playback Bar */}
-            <div className="bg-white border-t border-stone-200 px-4 py-3.5 space-y-3">
-              {/* Timeline Slider + Clickable Stage Milestones */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[14.5px]">
-                  <span className="font-bold text-[#15294B]">
-                    Dòng thời gian ({stageIndex + 1}/{activeStory.stages.length}):{' '}
-                    <span className="text-[#A67C37]">{normalizeVietnameseText(currentStage.yearLabel)}</span>
-                  </span>
-                  <span className="text-[13.5px] text-slate-500 hidden sm:inline">
-                    {isFullscreen ? 'Phím ← / → chuyển giai đoạn · Space phát/dừng · Esc thoát' : 'Nhấn mốc thời gian hoặc kéo thanh trượt'}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(0, activeStory.stages.length - 1)}
-                  value={stageIndex}
-                  onChange={(e) => {
-                    setIsPlaying(false);
-                    goToStage(Number(e.target.value));
-                  }}
-                  className="w-full accent-[#15294B] cursor-pointer"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {activeStory.stages.map((st, i) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => {
-                        setIsPlaying(false);
-                        goToStage(i);
-                      }}
-                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-[14px] font-semibold border transition-colors ${
-                        i === stageIndex
-                          ? 'bg-[#15294B] text-white border-[#15294B]'
-                          : 'bg-[#FAF8F4] text-[#15294B] border-stone-200 hover:border-[#A67C37]'
-                      }`}
-                    >
-                      {i + 1}. {normalizeVietnameseText(st.yearLabel)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Playback, Speed & Visibility Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-stone-100">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={stageIndex <= 0}
-                    onClick={() => {
-                      setIsPlaying(false);
-                      goToStage(stageIndex - 1);
-                    }}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1 disabled:opacity-40"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    Trước
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isPlaying && stageIndex >= activeStory.stages.length - 1) {
-                        goToStage(0);
-                      }
-                      setIsPlaying((p) => !p);
-                    }}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15294B] hover:bg-[#1f3b6b] text-white text-[14.5px] font-semibold flex items-center gap-1.5"
-                  >
-                    {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    {isPlaying ? 'Tạm dừng' : 'Phát diễn biến'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      goToStage(0);
-                      setIsPlaying(true);
-                    }}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1.5"
-                  >
-                    <RotateCcw className="w-4 h-4 text-[#A67C37]" />
-                    Phát lại
-                  </button>
-                  <button
-                    type="button"
-                    disabled={stageIndex >= activeStory.stages.length - 1}
-                    onClick={() => {
-                      setIsPlaying(false);
-                      goToStage(stageIndex + 1);
-                    }}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1 disabled:opacity-40"
-                  >
-                    Tiếp theo
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Speed Selector: 0,5x | 1x | 1,5x | 2x */}
-                  <div className="flex items-center gap-1 bg-[#FAF8F4] border border-stone-200 rounded-xl p-1">
-                    {PLAYBACK_SPEEDS.map((sp) => (
-                      <button
-                        key={sp}
-                        type="button"
-                        onClick={() => setSpeed(sp)}
-                        className={`min-h-[36px] px-2.5 rounded-lg text-[14px] font-bold transition-colors ${
-                          speed === sp ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-200/70'
-                        }`}
-                      >
-                        {String(sp).replace('.', ',')}×
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowLabels((v) => !v)}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1.5"
-                  >
-                    {showLabels ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    {showLabels ? 'Ẩn nhãn' : 'Hiện nhãn'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowCaptions((v) => !v)}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1.5"
-                  >
-                    <Subtitles className="w-4 h-4 text-[#A67C37]" />
-                    {showCaptions ? 'Ẩn lời dẫn' : 'Hiện lời dẫn'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsPlaying(false);
-                      setZoomLevel(1);
-                      goToStage(0);
-                      setActiveLayers(DEFAULT_ACTIVE_LAYERS);
-                    }}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-slate-700 text-[14.5px] font-semibold hover:border-[#A67C37]"
-                  >
-                    Làm lại
-                  </button>
-                </div>
-              </div>
-            </div>
+            {/* Bottom Interactive HistoricalTimeline */}
+            <HistoricalTimeline
+              stages={activeStory.stages}
+              stageIndex={stageIndex}
+              isPlaying={isPlaying}
+              speed={speed}
+              showLabels={showLabels}
+              showCaptions={showCaptions}
+              isFullscreen={isFullscreen}
+              onSelectStage={(idx) => {
+                setIsPlaying(false);
+                goToStage(idx);
+              }}
+              onTogglePlay={() => {
+                if (!isPlaying && stageIndex >= activeStory.stages.length - 1) {
+                  goToStage(0);
+                }
+                setIsPlaying((p) => !p);
+              }}
+              onReplay={() => {
+                goToStage(0);
+                setIsPlaying(true);
+              }}
+              onChangeSpeed={setSpeed}
+              onToggleLabels={() => setShowLabels((v) => !v)}
+              onToggleCaptions={() => setShowCaptions((v) => !v)}
+              onResetAll={() => {
+                setIsPlaying(false);
+                setZoomLevel(1);
+                setViewFocusMode('region');
+                goToStage(0);
+                setActiveLayers(DEFAULT_ACTIVE_LAYERS);
+              }}
+            />
           </div>
         </div>
       )}
