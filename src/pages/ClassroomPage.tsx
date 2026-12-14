@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import {
   CheckCircle2,
   ClipboardList,
+  Compass,
   Download,
   GraduationCap,
   Plus,
@@ -12,22 +13,26 @@ import {
   Users,
 } from 'lucide-react';
 import { db } from '../storage/db';
+import { useAppStore } from '../store/useAppStore';
 import { ExamGenerator, MatrixEngine, QuestionBankEngine, ScoringEngine } from '../engines/assessmentEngines';
 import type {
   AssignmentRecord,
   ClassroomRecord,
   ExamDocument,
   GradeLevel,
+  MapLearningProgressRecord,
   StudentRecord,
   SubmissionRecord,
 } from '../types/history';
 
 export function ClassroomPage() {
+  const { navigate } = useAppStore();
   const [roleView, setRoleView] = useState<'teacher' | 'student'>('teacher');
   const [classes, setClasses] = useState<ClassroomRecord[]>([]);
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRecord[]>([]);
   const [exams, setExams] = useState<ExamDocument[]>([]);
+  const [mapProgressList, setMapProgressList] = useState<MapLearningProgressRecord[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -44,11 +49,12 @@ export function ClassroomPage() {
   const [essayAns, setEssayAns] = useState<Record<string, string>>({});
 
   const reloadAll = async () => {
-    const [cls, std, asg, ex] = await Promise.all([
+    const [cls, std, asg, ex, mp] = await Promise.all([
       db.classrooms.toArray(),
       db.students.toArray(),
       db.assignments.toArray(),
       db.exams.toArray(),
+      db.mapProgress.toArray(),
     ]);
 
     // Ensure at least one default exam exists for immediate assignment testing
@@ -71,6 +77,7 @@ export function ClassroomPage() {
     setStudents(std);
     setAssignments(asg);
     setExams(usableExams);
+    setMapProgressList(mp.sort((a, b) => b.lastStudiedAt.localeCompare(a.lastStudiedAt)));
     if (cls.length > 0 && !selectedClassId) setSelectedClassId(cls[0].id);
     if (usableExams.length > 0 && !newAssign.examId) {
       setNewAssign((p) => ({ ...p, examId: usableExams[0].id }));
@@ -468,6 +475,55 @@ c.id === selectedClassId
                             <Download className="w-3.5 h-3.5" />
                             Xuất gói bài offline (.json)
                           </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Synced Interactive Historical Map Progress */}
+                <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold text-[#15294B] flex items-center gap-2">
+                      <Compass className="w-5 h-5 text-[#A67C37]" />
+                      Tiến độ khám phá Bản đồ lịch sử 2D/3D
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => navigate('atlas')}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#FAF8F4] border border-stone-200 text-sm font-semibold text-[#15294B] hover:border-[#A67C37]"
+                    >
+                      Mở bản đồ tương tác
+                    </button>
+                  </div>
+                  {mapProgressList.length === 0 ? (
+                    <p className="text-sm text-slate-600">
+                      Chưa có dữ liệu hoàn thành bản đồ diễn biến lịch sử. Khi học sinh khám phá địa danh và hoàn thành thử thách tại mục Atlas, kết quả sẽ tự động đồng bộ về đây.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {mapProgressList.slice(0, 6).map((mp) => (
+                        <div
+                          key={mp.mapId}
+                          className="p-3.5 rounded-xl bg-[#FAF8F4] border border-stone-200 flex flex-wrap items-center justify-between gap-2 text-sm"
+                        >
+                          <div>
+                            <p className="font-bold text-[#15294B]">
+                              Lớp {mp.grade} · {mp.mapTitle}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              Địa danh đã mở: {mp.exploredLandmarkIds.length} · Thử thách: {mp.challengeScore}/{mp.challengeMaxScore || 0} điểm
+                            </p>
+                          </div>
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-bold ${
+                              mp.completed
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-white border border-stone-200 text-[#15294B]'
+                            }`}
+                          >
+                            {mp.progressPercent}% {mp.completed ? '· Hoàn thành' : ''}
+                          </span>
                         </div>
                       ))}
                     </div>

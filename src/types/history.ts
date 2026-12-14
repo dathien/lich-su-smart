@@ -732,8 +732,10 @@ export interface HistoricalMapTask {
 export type MapChallengeKind =
   | 'pinpoint_landmark'
   | 'match_landmark_event'
+  | 'match_event_date'
   | 'order_stages'
-  | 'analyze_source';
+  | 'analyze_source'
+  | 'result_significance';
 
 export interface HistoricalMapChallenge {
   id: string;
@@ -741,11 +743,11 @@ export interface HistoricalMapChallenge {
   prompt: string;
   // For pinpoint_landmark
   targetLandmarkId?: string;
-  // For match_landmark_event
+  // For match_landmark_event & match_event_date
   pairs?: Array<{ id: string; landmark: string; event: string }>;
   // For order_stages
   orderedStageIds?: string[];
-  // For analyze_source
+  // For analyze_source & result_significance
   sourceQuote?: string;
   options?: string[];
   correctOptionIndex?: number;
@@ -762,6 +764,7 @@ export interface HistoricalMapLegendItem {
 
 export interface HistoricalMapStory {
   id: string;
+  eventCode?: string;
   grade: GradeLevel;
   themeTitle: string;
   lessonId: string;

@@ -38,10 +38,57 @@ interface HistoricalMap3DCanvasProps {
   zoomLevel: number;
   showVietnamIslands?: boolean;
   challengePromptMode?: boolean;
+  isPlaying?: boolean;
+  speed?: number;
 }
 
 const RELIEF_W = 14.4;
 const RELIEF_D = 8.4;
+
+/**
+ * Distinct procedural regional topographic relief profiles so each geographic scope
+ * displays authentic mountain ranges, plateaus, river deltas, and maritime basins.
+ */
+function computeReliefElevation(scope: MapRegionScope, x: number, z: number): number {
+  const nx = x / (RELIEF_W / 2); // -1 .. +1 (West .. East)
+  const nz = z / (RELIEF_D / 2); // -1 .. +1 (North .. South)
+  const detail = Math.max(0, Math.sin(x * 1.45 + 0.4) * Math.cos(z * 1.35 - 0.2)) * 0.045;
+
+  if (scope === 'vietnam') {
+    // Tây Bắc massif (upper-left) + Trường Sơn mountain spine (west-central), flat Biển Đông (east)
+    const eastSeaMask = nx > 0.14 ? Math.max(0, 1 - (nx - 0.14) * 3.2) : 1;
+    const tayBac = Math.exp(-((nx + 0.42) ** 2 / 0.14 + (nz + 0.58) ** 2 / 0.16)) * 0.46;
+    const truongSon = Math.exp(-((nx + 0.18 - nz * 0.12) ** 2 / 0.045 + (nz - 0.05) ** 2 / 0.42)) * 0.34;
+    const tayNguyen = Math.exp(-((nx + 0.06) ** 2 / 0.06 + (nz - 0.35) ** 2 / 0.1)) * 0.28;
+    return (tayBac + truongSon + tayNguyen + detail) * eastSeaMask;
+  }
+
+  if (scope === 'sea') {
+    // Northern Indochina highlands + volcanic island arcs (Sumatra/Java) + maritime basin
+    const indochina = Math.exp(-((nx + 0.28) ** 2 / 0.18 + (nz + 0.48) ** 2 / 0.22)) * 0.38;
+    const archipelagoArc = Math.exp(-((nz - 0.58 - Math.sin(nx * 2.2) * 0.12) ** 2 / 0.035)) * 0.22;
+    return indochina + archipelagoArc + detail * 0.85;
+  }
+
+  if (scope === 'asia') {
+    // High Tibetan Plateau & Himalayan arc in center-west + Altai ridges + fertile East/South river plains
+    const tibetPlateau = Math.exp(-((nx + 0.16) ** 2 / 0.16 + (nz + 0.02) ** 2 / 0.09)) * 0.54;
+    const himalayaRidge = Math.exp(-((nx + 0.22) ** 2 / 0.14 + (nz - 0.12) ** 2 / 0.025)) * 0.3;
+    const tianshan = Math.exp(-((nx + 0.32) ** 2 / 0.12 + (nz + 0.36) ** 2 / 0.05)) * 0.26;
+    return tibetPlateau + himalayaRidge + tianshan + detail;
+  }
+
+  if (scope === 'europe') {
+    // Alpine mountain arc (south-central) + Pyrenees (southwest) + Carpathians (east-central) + flat Northern plain
+    const alps = Math.exp(-((nx + 0.08) ** 2 / 0.09 + (nz - 0.14) ** 2 / 0.04)) * 0.44;
+    const pyrenees = Math.exp(-((nx + 0.52) ** 2 / 0.06 + (nz - 0.32) ** 2 / 0.03)) * 0.28;
+    const carpathians = Math.exp(-((nx - 0.28) ** 2 / 0.08 + (nz - 0.06) ** 2 / 0.06)) * 0.24;
+    const scandinavia = Math.exp(-((nx + 0.05) ** 2 / 0.14 + (nz + 0.72) ** 2 / 0.08)) * 0.28;
+    return alps + pyrenees + carpathians + scandinavia + detail;
+  }
+
+  return detail;
+}
 
 function latLngToGlobeVector(lng: number, lat: number, radius: number): THREE.Vector3 {
   const phi = (90 - lat) * (Math.PI / 180);
@@ -140,8 +187,8 @@ function buildReliefSurfaceTexture(
     }
   }
 
-  // Hoàng Sa & Trường Sa labels directly on terrain map for Vietnam/SEA scopes
-  if (showVietnamIslands && (scope === 'vietnam' || scope === 'sea')) {
+  // Hoàng Sa & Trường Sa labels directly on terrain map for Vietnam/SEA/Asia scopes
+  if (showVietnamIslands && (scope === 'vietnam' || scope === 'sea' || scope === 'asia')) {
     const drawIsland = (coord: [number, number], label: string) => {
       const pt = proj(coord);
       if (!pt) return;
@@ -152,9 +199,9 @@ function buildReliefSurfaceTexture(
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ctx.font = '700 24px "Be Vietnam Pro", sans-serif';
+      ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
       ctx.fillStyle = '#8e2318';
-      ctx.fillText(label, pt[0] + 16, pt[1] + 8);
+      ctx.fillText(label, pt[0] + 15, pt[1] + 7);
     };
     drawIsland([112.0, 16.5], 'Quần đảo Hoàng Sa (VN)');
     drawIsland([114.2, 9.8], 'Quần đảo Trường Sa (VN)');
@@ -258,12 +305,16 @@ export function HistoricalMap3DCanvas({
   zoomLevel,
   showVietnamIslands = story.showVietnamIslands,
   challengePromptMode = false,
+  isPlaying = false,
+  speed = 1,
 }: HistoricalMap3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [labels, setLabels] = useState<ProjectedLabel[]>([]);
   const [resetTick, setResetTick] = useState(0);
   const onSelectRef = useRef(onSelectLandmark);
   onSelectRef.current = onSelectLandmark;
+  const playStateRef = useRef({ isPlaying, speed });
+  playStateRef.current = { isPlaying, speed };
 
   const isGlobeMode = story.scope === 'world';
 
@@ -357,6 +408,8 @@ export function HistoricalMap3DCanvas({
     const clickableMeshes: THREE.Object3D[] = [];
     const markerAnchors: Array<{ lm: HistoricalMapLandmark; pos: THREE.Vector3; isSelected: boolean; isHighlight: boolean }> = [];
     const animatedPulses: THREE.Mesh[] = [];
+    const animatedRouteFlows: Array<{ curve: THREE.QuadraticBezierCurve3; mesh: THREE.Mesh; phase: number }> = [];
+    let desiredControlsTarget: THREE.Vector3 | null = null;
 
     const cfg = SCOPE_PROJECTION_CONFIG[story.scope];
     const reliefProj = geoMercator()
@@ -368,7 +421,10 @@ export function HistoricalMap3DCanvas({
       const pt = reliefProj(coord) ?? [800, 467];
       const nx = pt[0] / 1600 - 0.5;
       const nz = pt[1] / 934 - 0.5;
-      return new THREE.Vector3(nx * RELIEF_W, yOffset, nz * RELIEF_D);
+      const rx = nx * RELIEF_W;
+      const rz = nz * RELIEF_D;
+      const groundY = activeLayers.terrain ? computeReliefElevation(story.scope, rx, rz) : 0;
+      return new THREE.Vector3(rx, groundY + yOffset, rz);
     };
 
     const GLOBE_R = 2.25;
@@ -421,8 +477,8 @@ export function HistoricalMap3DCanvas({
         scene.add(ring);
       }
 
-      // Routes as elevated 3D great-circle tubes
-      for (const rt of visibleRoutes) {
+      // Routes as elevated 3D great-circle tubes with animated travelling progression orb
+      visibleRoutes.forEach((rt, rIdx) => {
         const start = latLngToGlobeVector(rt.from[0], rt.from[1], GLOBE_R + 0.03);
         const end = latLngToGlobeVector(rt.to[0], rt.to[1], GLOBE_R + 0.03);
         const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(GLOBE_R + 0.45);
@@ -434,9 +490,20 @@ export function HistoricalMap3DCanvas({
           emissiveIntensity: 0.35,
           roughness: 0.35,
         });
-        disposables.push(tubeGeo, tubeMat);
+        const travelerGeo = new THREE.SphereGeometry(0.052, 14, 12);
+        const travelerMat = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          emissive: rt.color,
+          emissiveIntensity: 0.85,
+          roughness: 0.2,
+        });
+        disposables.push(tubeGeo, tubeMat, travelerGeo, travelerMat);
         scene.add(new THREE.Mesh(tubeGeo, tubeMat));
-      }
+        const traveler = new THREE.Mesh(travelerGeo, travelerMat);
+        traveler.position.copy(curve.getPointAt(0));
+        scene.add(traveler);
+        animatedRouteFlows.push({ curve, mesh: traveler, phase: rIdx * 0.27 });
+      });
 
       // Composite landmark pins on Globe
       for (const lm of visibleLandmarks) {
@@ -498,11 +565,7 @@ export function HistoricalMap3DCanvas({
         for (let i = 0; i < posAttr.count; i++) {
           const x = posAttr.getX(i);
           const z = posAttr.getZ(i);
-          // Smooth topographic relief undulation
-          const ridge =
-            Math.max(0, Math.sin(x * 0.55 + 0.7) * Math.cos(z * 0.65 - 0.3)) * 0.18 +
-            Math.max(0, Math.cos(x * 1.1 - z * 0.8)) * 0.08;
-          posAttr.setY(i, ridge);
+          posAttr.setY(i, computeReliefElevation(story.scope, x, z));
         }
         planeGeo.computeVertexNormals();
       }
@@ -518,9 +581,31 @@ export function HistoricalMap3DCanvas({
       terrainMesh.receiveShadow = true;
       scene.add(terrainMesh);
 
+      // Raised 3D Sovereign Island Beacons for Hoàng Sa & Trường Sa when applicable
+      if (showVietnamIslands && (story.scope === 'vietnam' || story.scope === 'sea' || story.scope === 'asia')) {
+        const islandCoords: Array<[number, number]> = [
+          [112.0, 16.5],
+          [114.2, 9.8],
+        ];
+        for (const ic of islandCoords) {
+          const ip = coordToReliefPos(ic, 0.08);
+          const atollGeo = new THREE.CylinderGeometry(0.16, 0.24, 0.08, 16);
+          const atollMat = new THREE.MeshStandardMaterial({ color: '#C0392B', roughness: 0.4 });
+          const ringGeo = new THREE.TorusGeometry(0.28, 0.02, 8, 28);
+          ringGeo.rotateX(Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({ color: '#C0392B', transparent: true, opacity: 0.55 });
+          disposables.push(atollGeo, atollMat, ringGeo, ringMat);
+          const atoll = new THREE.Mesh(atollGeo, atollMat);
+          atoll.position.copy(ip);
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.set(ip.x, ip.y + 0.02, ip.z);
+          scene.add(atoll, ring);
+        }
+      }
+
       // Historical Space / Influence Zones on 3D Relief
       for (const zn of visibleZones) {
-        const center = coordToReliefPos(zn.center, 0.24);
+        const center = coordToReliefPos(zn.center, 0.14);
         const radius = Math.max(0.45, Math.min(2.6, (zn.radiusKm / cfg.kmPerPx) * 0.015));
         const discGeo = new THREE.CylinderGeometry(radius, radius, 0.03, 40);
         const discMat = new THREE.MeshStandardMaterial({
@@ -540,13 +625,13 @@ export function HistoricalMap3DCanvas({
         scene.add(disc, ring);
       }
 
-      // Elevated 3D Routes on Relief Map
-      for (const rt of visibleRoutes) {
-        const pFrom = coordToReliefPos(rt.from, 0.28);
-        const pTo = coordToReliefPos(rt.to, 0.28);
+      // Elevated 3D Routes on Relief Map with Animated Travelling Orbs
+      visibleRoutes.forEach((rt, rIdx) => {
+        const pFrom = coordToReliefPos(rt.from, 0.2);
+        const pTo = coordToReliefPos(rt.to, 0.2);
         const pMid = rt.via
-          ? coordToReliefPos(rt.via, 0.78)
-          : pFrom.clone().add(pTo).multiplyScalar(0.5).setY(0.82);
+          ? coordToReliefPos(rt.via, 0.72)
+          : pFrom.clone().add(pTo).multiplyScalar(0.5).setY(Math.max(pFrom.y, pTo.y) + 0.62);
         const curve = new THREE.QuadraticBezierCurve3(pFrom, pMid, pTo);
         const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.048, 10, false);
         const tubeMat = new THREE.MeshStandardMaterial({
@@ -555,50 +640,116 @@ export function HistoricalMap3DCanvas({
           emissiveIntensity: 0.22,
           roughness: 0.38,
         });
-        disposables.push(tubeGeo, tubeMat);
+        const travelerGeo = new THREE.SphereGeometry(0.11, 16, 14);
+        const travelerMat = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          emissive: rt.color,
+          emissiveIntensity: 0.75,
+          roughness: 0.2,
+        });
+        disposables.push(tubeGeo, tubeMat, travelerGeo, travelerMat);
         const tube = new THREE.Mesh(tubeGeo, tubeMat);
         if (!isSoftwareGl) tube.castShadow = true;
         scene.add(tube);
-      }
+        const traveler = new THREE.Mesh(travelerGeo, travelerMat);
+        traveler.position.copy(curve.getPointAt(0));
+        scene.add(traveler);
+        animatedRouteFlows.push({ curve, mesh: traveler, phase: rIdx * 0.29 });
+      });
 
-      // Grounded 3-Part Landmark Beacons on Relief Map
+      // Distinct Grounded Landmark Silhouettes by Layer Type (Architecture / Heritage / Events)
       for (const lm of visibleLandmarks) {
         const isSel = lm.id === selectedLandmarkId;
         const isHigh = lm.id === stage.highlightLandmarkId;
-        const color = isSel ? '#15294B' : isHigh ? '#C0392B' : '#B83227';
-        const basePos = coordToReliefPos(lm.coordinates, 0.2);
+        const color = isSel
+          ? '#15294B'
+          : isHigh
+            ? '#C0392B'
+            : lm.layerType === 'heritage'
+              ? '#0D9488'
+              : lm.layerType === 'architecture'
+                ? '#B45309'
+                : '#B83227';
+        const basePos = coordToReliefPos(lm.coordinates, 0.08);
+        const poleH = isSel ? 0.85 : 0.62;
 
-        const pedestalGeo = new THREE.CylinderGeometry(0.18, 0.24, 0.14, 18);
+        const pedestalGeo = new THREE.CylinderGeometry(0.2, 0.26, 0.14, 18);
         const pedestalMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35, metalness: 0.2 });
-        const poleGeo = new THREE.CylinderGeometry(0.032, 0.038, isSel ? 0.85 : 0.62, 12);
-        const poleMat = new THREE.MeshStandardMaterial({ color: '#b78b3e', roughness: 0.3, metalness: 0.6 });
-        const orbGeo = new THREE.SphereGeometry(isSel ? 0.21 : 0.16, 22, 18);
-        const orbMat = new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: isSel ? 0.42 : 0.2,
-          roughness: 0.25,
-        });
-        disposables.push(pedestalGeo, pedestalMat, poleGeo, poleMat, orbGeo, orbMat);
-
+        disposables.push(pedestalGeo, pedestalMat);
         const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
         pedestal.position.copy(basePos);
-        const poleH = isSel ? 0.85 : 0.62;
-        const pole = new THREE.Mesh(poleGeo, poleMat);
-        pole.position.set(basePos.x, basePos.y + poleH / 2 + 0.06, basePos.z);
-        const orb = new THREE.Mesh(orbGeo, orbMat);
-        orb.position.set(basePos.x, basePos.y + poleH + 0.12, basePos.z);
-        orb.userData = { landmark: lm };
+        if (!isSoftwareGl) pedestal.castShadow = true;
+        scene.add(pedestal);
 
-        if (!isSoftwareGl) {
-          pedestal.castShadow = true;
-          orb.castShadow = true;
+        let topMesh: THREE.Mesh;
+        if (lm.layerType === 'architecture') {
+          // Tiered pavilion monument silhouette
+          const bodyGeo = new THREE.BoxGeometry(0.24, poleH * 0.68, 0.24);
+          const bodyMat = new THREE.MeshStandardMaterial({ color: '#e6dcc8', roughness: 0.45 });
+          const roofGeo = new THREE.ConeGeometry(0.26, 0.28, 4);
+          const roofMat = new THREE.MeshStandardMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: isSel ? 0.38 : 0.16,
+            roughness: 0.3,
+          });
+          disposables.push(bodyGeo, bodyMat, roofGeo, roofMat);
+          const body = new THREE.Mesh(bodyGeo, bodyMat);
+          body.position.set(basePos.x, basePos.y + poleH * 0.34 + 0.07, basePos.z);
+          topMesh = new THREE.Mesh(roofGeo, roofMat);
+          topMesh.rotation.y = Math.PI / 4;
+          topMesh.position.set(basePos.x, basePos.y + poleH * 0.68 + 0.21, basePos.z);
+          if (!isSoftwareGl) {
+            body.castShadow = true;
+            topMesh.castShadow = true;
+          }
+          scene.add(body, topMesh);
+        } else if (lm.layerType === 'heritage') {
+          // Commemorative stele + gilded finial silhouette
+          const steleGeo = new THREE.BoxGeometry(0.18, poleH * 0.82, 0.08);
+          const steleMat = new THREE.MeshStandardMaterial({ color: '#d4c39c', roughness: 0.5, metalness: 0.15 });
+          const finialGeo = new THREE.OctahedronGeometry(isSel ? 0.19 : 0.15, 0);
+          const finialMat = new THREE.MeshStandardMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: isSel ? 0.42 : 0.2,
+            roughness: 0.25,
+          });
+          disposables.push(steleGeo, steleMat, finialGeo, finialMat);
+          const stele = new THREE.Mesh(steleGeo, steleMat);
+          stele.position.set(basePos.x, basePos.y + poleH * 0.41 + 0.07, basePos.z);
+          topMesh = new THREE.Mesh(finialGeo, finialMat);
+          topMesh.position.set(basePos.x, basePos.y + poleH * 0.82 + 0.22, basePos.z);
+          if (!isSoftwareGl) {
+            stele.castShadow = true;
+            topMesh.castShadow = true;
+          }
+          scene.add(stele, topMesh);
+        } else {
+          // Standard brass beacon spire + glowing orb
+          const poleGeo = new THREE.CylinderGeometry(0.032, 0.038, poleH, 12);
+          const poleMat = new THREE.MeshStandardMaterial({ color: '#b78b3e', roughness: 0.3, metalness: 0.6 });
+          const orbGeo = new THREE.SphereGeometry(isSel ? 0.21 : 0.16, 22, 18);
+          const orbMat = new THREE.MeshStandardMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: isSel ? 0.42 : 0.2,
+            roughness: 0.25,
+          });
+          disposables.push(poleGeo, poleMat, orbGeo, orbMat);
+          const pole = new THREE.Mesh(poleGeo, poleMat);
+          pole.position.set(basePos.x, basePos.y + poleH / 2 + 0.06, basePos.z);
+          topMesh = new THREE.Mesh(orbGeo, orbMat);
+          topMesh.position.set(basePos.x, basePos.y + poleH + 0.12, basePos.z);
+          if (!isSoftwareGl) topMesh.castShadow = true;
+          scene.add(pole, topMesh);
         }
-        scene.add(pedestal, pole, orb);
-        clickableMeshes.push(orb);
+
+        topMesh.userData = { landmark: lm };
+        clickableMeshes.push(topMesh);
 
         if (isSel || isHigh) {
-          const haloGeo = new THREE.RingGeometry(0.24, 0.34, 28);
+          const haloGeo = new THREE.RingGeometry(0.24, 0.36, 28);
           haloGeo.rotateX(-Math.PI / 2);
           const haloMat = new THREE.MeshBasicMaterial({
             color,
@@ -621,13 +772,14 @@ export function HistoricalMap3DCanvas({
         });
       }
 
-      // Gently aim OrbitControls target toward stage focus
+      // Smoothly damp OrbitControls target toward stage focus
       const targetPos = coordToReliefPos(stage.focusCenter, 0.2);
-      controls.target.set(
+      desiredControlsTarget = new THREE.Vector3(
         THREE.MathUtils.clamp(targetPos.x, -4.5, 4.5),
         0.2,
         THREE.MathUtils.clamp(targetPos.z, -2.5, 2.5),
       );
+      controls.target.copy(desiredControlsTarget);
       controls.update();
     }
 
@@ -676,13 +828,29 @@ export function HistoricalMap3DCanvas({
     let frameCount = 0;
     const clock = new THREE.Clock();
 
+    let flowClock = 0;
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      const elapsed = clock.getElapsedTime();
+      const dt = Math.min(0.05, clock.getDelta());
+      const elapsed = clock.elapsedTime;
+      const { isPlaying: playingNow, speed: speedNow } = playStateRef.current;
+
+      if (desiredControlsTarget && !isGlobeMode) {
+        controls.target.x = THREE.MathUtils.damp(controls.target.x, desiredControlsTarget.x, 4, dt);
+        controls.target.z = THREE.MathUtils.damp(controls.target.z, desiredControlsTarget.z, 4, dt);
+      }
       controls.update();
 
+      flowClock += dt * (playingNow ? 0.32 * Math.max(0.5, speedNow) : 0.11);
+      for (const flow of animatedRouteFlows) {
+        const t = (flowClock + flow.phase) % 1;
+        flow.mesh.position.copy(flow.curve.getPointAt(t));
+        const sc = playingNow ? 1.15 : 0.85;
+        flow.mesh.scale.setScalar(sc);
+      }
+
       for (const halo of animatedPulses) {
-        const s = 1 + Math.sin(elapsed * 2.8) * 0.14;
+        const s = 1 + Math.sin(elapsed * 2.8) * 0.15;
         halo.scale.set(s, 1, s);
       }
 

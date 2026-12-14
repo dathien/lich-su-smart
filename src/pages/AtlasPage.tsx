@@ -38,8 +38,10 @@ import { TIMELINE_EVENTS } from '../data/timelineData';
 import {
   DEFAULT_ACTIVE_LAYERS,
   HISTORICAL_MAP_STORIES,
+  MAP_CATEGORY_OPTIONS,
   MAP_LAYER_META,
 } from '../data/historicalMapsData';
+import { getMapStoryMedia } from '../data/historicalMapMediaMap';
 import { Globe3DCanvas } from '../components/atlas/Globe3DCanvas';
 import { HistoricalMap2DCanvas } from '../components/atlas/HistoricalMap2DCanvas';
 import { HistoricalMap3DCanvas } from '../components/atlas/HistoricalMap3DCanvas';
@@ -49,6 +51,7 @@ import { SimulationModeSwitcher } from '../components/common/SimulationModeSwitc
 import { AudioManager } from '../services/audioManager';
 import {
   exportInteractiveHtmlFile,
+  exportInteractiveHtmlZipBundle,
   exportScormZipPackage,
 } from '../engines/scormAndHtmlExportEngine';
 import { db, StorageManager } from '../storage/db';
@@ -225,14 +228,20 @@ export function AtlasPage() {
   // Primary Hub Mode: Interactive Event Progression Map vs Classic Atlas / Compare 2 Periods
   const [atlasHubTab, setAtlasHubTab] = useState<'interactive' | 'classic' | 'compare'>('interactive');
   const [gradeFilter, setGradeFilter] = useState<'all' | 10 | 11 | 12>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | HistoricalMapStory['mapCategory']>('all');
   const [customMaps, setCustomMaps] = useState<HistoricalMapStory[]>([]);
   const [mapProgressMap, setMapProgressMap] = useState<Record<string, MapLearningProgressRecord>>({});
 
   // Interactive Event Map State
   const allStories = useMemo(() => [...customMaps, ...HISTORICAL_MAP_STORIES], [customMaps]);
   const filteredStories = useMemo(
-    () => (gradeFilter === 'all' ? allStories : allStories.filter((s) => s.grade === gradeFilter)),
-    [allStories, gradeFilter],
+    () =>
+      allStories.filter((s) => {
+        if (gradeFilter !== 'all' && s.grade !== gradeFilter) return false;
+        if (categoryFilter !== 'all' && s.mapCategory !== categoryFilter) return false;
+        return true;
+      }),
+    [allStories, gradeFilter, categoryFilter],
   );
 
   const [selectedStoryId, setSelectedStoryId] = useState<string>(HISTORICAL_MAP_STORIES[0].id);
@@ -314,6 +323,10 @@ export function AtlasPage() {
   const selectedLandmark =
     activeStory.landmarks.find((l) => l.id === selectedLandmarkId) ?? activeStory.landmarks[0];
   const currentProgress = mapProgressMap[activeStory.id];
+  const activeMedia = useMemo(
+    () => getMapStoryMedia(activeStory.id, selectedLandmark?.id, selectedLandmark?.imageUrl),
+    [activeStory.id, selectedLandmark?.id, selectedLandmark?.imageUrl],
+  );
 
   // Record genuine study time every 15s while exploring interactive map (does NOT auto-complete)
   useEffect(() => {
@@ -636,8 +649,45 @@ export function AtlasPage() {
                 ))}
               </div>
 
-              <div className="text-[14px] text-slate-600 font-medium">
-                Phân loại: <strong className="text-[#15294B]">{activeStory.mapCategoryLabel}</strong>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={categoryFilter}
+                  onChange={(e) =>
+                    setCategoryFilter(e.target.value as 'all' | HistoricalMapStory['mapCategory'])
+                  }
+                  aria-label="Lọc theo phân loại bản đồ"
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-stone-300 bg-[#FAF8F4] text-[14px] font-semibold text-[#15294B]"
+                >
+                  <option value="all">Tất cả loại bản đồ ({allStories.length})</option>
+                  {MAP_CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex flex-wrap items-center gap-1.5 text-[13.5px]">
+                  <button
+                    type="button"
+                    onClick={() => navigate('timeline')}
+                    className="min-h-[38px] px-3 py-1 rounded-xl border border-stone-200 bg-white text-[#15294B] font-semibold hover:border-[#A67C37]"
+                  >
+                    Dòng thời gian
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('museum')}
+                    className="min-h-[38px] px-3 py-1 rounded-xl border border-stone-200 bg-white text-[#15294B] font-semibold hover:border-[#A67C37]"
+                  >
+                    Bảo tàng ảo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('sandtable')}
+                    className="min-h-[38px] px-3 py-1 rounded-xl border border-stone-200 bg-white text-[#15294B] font-semibold hover:border-[#A67C37]"
+                  >
+                    Sa bàn 3D
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -727,7 +777,7 @@ export function AtlasPage() {
             <div className="bg-white border-b border-stone-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[12.5px] font-bold uppercase text-[#A67C37] truncate">
-                  Lớp {activeStory.grade} · {normalizeVietnameseText(activeStory.lessonTitle)}
+                  {activeStory.eventCode ? `${activeStory.eventCode} · ` : ''}Lớp {activeStory.grade} · {normalizeVietnameseText(activeStory.lessonTitle)}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mt-0.5">
                   <h2 className="text-[18px] sm:text-[20px] font-bold text-[#15294B]">
@@ -749,12 +799,23 @@ export function AtlasPage() {
                   type="button"
                   onClick={() => {
                     exportInteractiveHtmlFile(activeStory);
-                    handleExportNotice('Đã tải xuống gói học liệu HTML tương tác chạy ngoại tuyến.');
+                    handleExportNotice('Đã tải xuống tệp HTML tương tác chạy ngoại tuyến.');
                   }}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1.5"
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
                 >
                   <Download className="w-4 h-4 text-[#A67C37]" />
-                  Tải HTML
+                  HTML đơn
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await exportInteractiveHtmlZipBundle(activeStory);
+                    handleExportNotice('Đã xuất gói thư mục HTML ngoại tuyến (.zip gồm index.html, styles.css, app.js, data.json).');
+                  }}
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
+                >
+                  <FileArchive className="w-4 h-4 text-[#0D9488]" />
+                  Gói HTML ZIP
                 </button>
                 <button
                   type="button"
@@ -762,7 +823,7 @@ export function AtlasPage() {
                     await exportScormZipPackage(activeStory, '1.2');
                     handleExportNotice('Đã xuất gói học liệu chuẩn SCORM 1.2 (.zip).');
                   }}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1.5"
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
                 >
                   <FileArchive className="w-4 h-4 text-[#15294B]" />
                   SCORM 1.2
@@ -773,7 +834,7 @@ export function AtlasPage() {
                     await exportScormZipPackage(activeStory, '2004');
                     handleExportNotice('Đã xuất gói học liệu chuẩn SCORM 2004 (.zip).');
                   }}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14.5px] font-semibold flex items-center gap-1.5"
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF8F4] hover:border-[#A67C37] text-[#15294B] text-[14px] font-semibold flex items-center gap-1.5"
                 >
                   <FileArchive className="w-4 h-4 text-[#A67C37]" />
                   SCORM 2004
@@ -806,7 +867,7 @@ export function AtlasPage() {
                   Lớp dữ liệu bản đồ
                 </button>
 
-                {(activeStory.scope === 'vietnam' || activeStory.scope === 'sea') && (
+                {(activeStory.scope === 'vietnam' || activeStory.scope === 'sea' || activeStory.scope === 'asia') && (
                   <label className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-[14px] font-medium text-[#15294B] flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -898,6 +959,8 @@ export function AtlasPage() {
                     zoomLevel={zoomLevel}
                     showVietnamIslands={showIslands}
                     challengePromptMode={challengePinpointMode && rightPanelTab === 'challenge'}
+                    isPlaying={isPlaying}
+                    speed={speed}
                   />
                 ) : (
                   <HistoricalMap3DCanvas
@@ -910,6 +973,8 @@ export function AtlasPage() {
                     zoomLevel={zoomLevel}
                     showVietnamIslands={showIslands}
                     challengePromptMode={challengePinpointMode && rightPanelTab === 'challenge'}
+                    isPlaying={isPlaying}
+                    speed={speed}
                   />
                 )}
 
@@ -1001,6 +1066,21 @@ export function AtlasPage() {
                               <Volume2 className="w-4 h-4 text-[#A67C37]" />
                             </button>
                           </div>
+                          {activeMedia && (
+                            <figure className="rounded-xl overflow-hidden border border-stone-200 bg-[#FAF8F4]">
+                              <img
+                                src={activeMedia.src}
+                                alt={normalizeVietnameseText(activeMedia.caption)}
+                                className="w-full h-40 object-cover block"
+                              />
+                              <figcaption className="px-3 py-2 text-[13px] text-slate-600 leading-snug space-y-0.5">
+                                <span className="inline-block font-bold text-[#A67C37] uppercase text-[11px]">
+                                  {activeMedia.kindLabel}
+                                </span>
+                                <p>{normalizeVietnameseText(activeMedia.caption)}</p>
+                              </figcaption>
+                            </figure>
+                          )}
                           <p className="leading-relaxed">{normalizeVietnameseText(selectedLandmark.detail)}</p>
                           {selectedLandmark.significanceNote && (
                             <p className="text-[14.5px] bg-[#FAF8F4] p-2.5 rounded-lg border border-stone-200">

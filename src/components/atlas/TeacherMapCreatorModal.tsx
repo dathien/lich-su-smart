@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ImagePlus, Play, Plus, Save, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Play, Plus, Save, Trash2, X } from 'lucide-react';
 import { ALL_LESSONS } from '../../curriculum/CurriculumRegistry';
 import { DEFAULT_ACTIVE_LAYERS, MAP_CATEGORY_OPTIONS } from '../../data/historicalMapsData';
 import type {
   GradeLevel,
   HistoricalMapLandmark,
+  HistoricalMapLegendItem,
   HistoricalMapStage,
   HistoricalMapStory,
   MapRegionScope,
@@ -100,7 +101,7 @@ export function TeacherMapCreatorModal({
   const [draft, setDraft] = useState<HistoricalMapStory>(() =>
     initialStory ? JSON.parse(JSON.stringify(initialStory)) : createBlankStory(),
   );
-  const [activeTab, setActiveTab] = useState<'info' | 'landmarks' | 'stages' | 'tasks'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'landmarks' | 'stages' | 'legend' | 'tasks'>('info');
   const [selectedLandmarkId, setSelectedLandmarkId] = useState<string | null>(
     draft.landmarks[0]?.id ?? null,
   );
@@ -125,6 +126,42 @@ export function TeacherMapCreatorModal({
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleUploadLandmarkImage = (landmarkId: string, file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setDraft((prev) => ({
+          ...prev,
+          landmarks: prev.landmarks.map((l) =>
+            l.id === landmarkId ? { ...l, imageUrl: reader.result as string } : l,
+          ),
+        }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleMoveStageOrder = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= draft.stages.length) return;
+    setDraft((prev) => {
+      const next = [...prev.stages];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return { ...prev, stages: next.map((s, i) => ({ ...s, order: i + 1 })) };
+    });
+    setActiveStageIdx(target);
+  };
+
+  const handleRemoveStage = (idx: number) => {
+    if (draft.stages.length <= 1) return;
+    setDraft((prev) => ({
+      ...prev,
+      stages: prev.stages.filter((_, i) => i !== idx).map((s, i) => ({ ...s, order: i + 1 })),
+    }));
+    setActiveStageIdx((prev) => Math.max(0, Math.min(prev, draft.stages.length - 2)));
   };
 
   const handleAddLandmarkAt = (coords: [number, number]) => {
@@ -384,12 +421,13 @@ export function TeacherMapCreatorModal({
 
           {/* Right Form Panel */}
           <div className="lg:col-span-5 bg-white border border-stone-200 rounded-2xl p-4 flex flex-col gap-4">
-            <div className="grid grid-cols-4 gap-1.5 bg-[#FAF8F4] p-1 rounded-xl border border-stone-200">
+            <div className="grid grid-cols-5 gap-1 bg-[#FAF8F4] p-1 rounded-xl border border-stone-200">
               {(
                 [
                   { id: 'info', label: 'Thông tin' },
                   { id: 'landmarks', label: `Địa danh (${draft.landmarks.length})` },
                   { id: 'stages', label: `Giai đoạn (${draft.stages.length})` },
+                  { id: 'legend', label: `Chú giải (${draft.legend.length})` },
                   { id: 'tasks', label: 'Nhiệm vụ' },
                 ] as const
               ).map((t) => (
@@ -397,7 +435,7 @@ export function TeacherMapCreatorModal({
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`min-h-[40px] px-2 py-1.5 rounded-lg text-[13.5px] font-semibold ${
+                  className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[13px] font-semibold ${
                     activeTab === t.id ? 'bg-[#15294B] text-white' : 'text-slate-700 hover:bg-stone-200/60'
                   }`}
                 >
@@ -611,6 +649,41 @@ export function TeacherMapCreatorModal({
                       placeholder="Nội dung lịch sử, sự kiện gắn với địa danh..."
                       className="w-full p-2.5 rounded-lg border border-stone-300 bg-white"
                     />
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                      <label className="min-h-[38px] px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-[#15294B] text-[13.5px] font-semibold cursor-pointer inline-flex items-center gap-1.5 hover:border-[#A67C37]">
+                        <ImagePlus className="w-4 h-4 text-[#A67C37]" />
+                        {selectedLandmark.imageUrl ? 'Đổi ảnh địa danh' : 'Chèn ảnh minh họa địa danh'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleUploadLandmarkImage(selectedLandmark.id, e.target.files?.[0])}
+                        />
+                      </label>
+                      {selectedLandmark.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              landmarks: prev.landmarks.map((l) =>
+                                l.id === selectedLandmark.id ? { ...l, imageUrl: undefined } : l,
+                              ),
+                            }))
+                          }
+                          className="text-rose-700 text-[13px] font-semibold hover:underline"
+                        >
+                          Gỡ ảnh
+                        </button>
+                      )}
+                    </div>
+                    {selectedLandmark.imageUrl && (
+                      <img
+                        src={selectedLandmark.imageUrl}
+                        alt={selectedLandmark.name}
+                        className="w-full h-32 object-cover rounded-lg border border-stone-200"
+                      />
+                    )}
                   </div>
                 )}
               </div>
@@ -618,6 +691,41 @@ export function TeacherMapCreatorModal({
 
             {activeTab === 'stages' && currentStage && (
               <div className="space-y-3 text-[14.5px]">
+                <div className="flex items-center justify-between gap-2 bg-[#FAF8F4] border border-stone-200 rounded-xl px-3 py-2">
+                  <span className="font-bold text-[#15294B]">
+                    Thứ tự xuất hiện: Giai đoạn {activeStageIdx + 1}/{draft.stages.length}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={activeStageIdx === 0}
+                      onClick={() => handleMoveStageOrder(activeStageIdx, -1)}
+                      aria-label="Đưa giai đoạn lên trước"
+                      className="w-9 h-9 rounded-lg border border-stone-300 bg-white flex items-center justify-center disabled:opacity-35"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeStageIdx === draft.stages.length - 1}
+                      onClick={() => handleMoveStageOrder(activeStageIdx, 1)}
+                      aria-label="Đưa giai đoạn xuống sau"
+                      className="w-9 h-9 rounded-lg border border-stone-300 bg-white flex items-center justify-center disabled:opacity-35"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                    {draft.stages.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStage(activeStageIdx)}
+                        aria-label="Xóa giai đoạn này"
+                        className="w-9 h-9 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <label className="block space-y-1">
                   <span className="font-semibold text-[#15294B]">Mốc thời gian giai đoạn {activeStageIdx + 1}</span>
                   <input
@@ -700,6 +808,106 @@ export function TeacherMapCreatorModal({
                       );
                     })}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'legend' && (
+              <div className="space-y-3 text-[14.5px]">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#15294B]">Chú giải bản đồ</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        legend: [
+                          ...prev.legend,
+                          {
+                            id: `lg-${Date.now()}`,
+                            symbol: 'dot',
+                            color: '#15294B',
+                            label: `Kí hiệu chú giải ${prev.legend.length + 1}`,
+                          },
+                        ],
+                      }))
+                    }
+                    className="px-3 py-1.5 rounded-lg border border-stone-300 bg-[#FAF8F4] text-[#15294B] font-semibold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" /> Thêm chú giải
+                  </button>
+                </div>
+                <div className="space-y-2 max-h-[360px] overflow-y-auto">
+                  {draft.legend.map((lg, i) => (
+                    <div
+                      key={lg.id}
+                      className="p-2.5 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={lg.color}
+                          onChange={(e) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              legend: prev.legend.map((item, idx) =>
+                                idx === i ? { ...item, color: e.target.value } : item,
+                              ),
+                            }))
+                          }
+                          aria-label="Màu kí hiệu"
+                          className="w-9 h-9 rounded-lg border border-stone-300 bg-white cursor-pointer shrink-0"
+                        />
+                        <select
+                          value={lg.symbol}
+                          onChange={(e) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              legend: prev.legend.map((item, idx) =>
+                                idx === i
+                                  ? { ...item, symbol: e.target.value as HistoricalMapLegendItem['symbol'] }
+                                  : item,
+                              ),
+                            }))
+                          }
+                          className="min-h-[38px] px-2 rounded-lg border border-stone-300 bg-white text-[13.5px]"
+                        >
+                          <option value="dot">Điểm mốc</option>
+                          <option value="line">Tuyến liền</option>
+                          <option value="dashed">Tuyến nét đứt</option>
+                          <option value="zone">Vùng không gian</option>
+                          <option value="island">Quần đảo</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              legend: prev.legend.filter((_, idx) => idx !== i),
+                            }))
+                          }
+                          aria-label="Xóa dòng chú giải"
+                          className="ml-auto w-9 h-9 rounded-lg border border-rose-200 bg-white text-rose-700 flex items-center justify-center shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={lg.label}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            legend: prev.legend.map((item, idx) =>
+                              idx === i ? { ...item, label: e.target.value } : item,
+                            ),
+                          }))
+                        }
+                        placeholder="Nội dung chú giải hiển thị trên bản đồ"
+                        className="w-full min-h-[38px] px-2.5 rounded-lg border border-stone-300 bg-white"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import type { HistoricalMapStory, Scene3DConfig } from '../types/history';
+import type { HistoricalMapStory, LessonData, Scene3DConfig, TimelineEvent } from '../types/history';
 import { normalizeVietnameseText } from '../utils/vietnameseText';
 
 function downloadBlob(blob: Blob, filename: string): void {
@@ -661,6 +661,55 @@ export async function exportScormZipPackage(
 }
 
 /**
+ * Exports a structured offline ZIP bundle (index.html, styles.css, app.js, data.json, README-HUONG-DAN.txt)
+ * that opens directly in any browser without internet or local server setup.
+ */
+export async function exportInteractiveHtmlZipBundle(story: HistoricalMapStory): Promise<void> {
+  const zip = new JSZip();
+  const fullHtml = buildInteractiveMapHtmlDocument(story, { includeScormRuntimeScript: false });
+  const styleMatch = fullHtml.match(/<style>([\s\S]*?)<\/style>/i);
+  const scriptMatch = fullHtml.match(/<script>([\s\S]*?)<\/script>/i);
+
+  const cssContent = styleMatch ? styleMatch[1].trim() : '';
+  const jsContent = scriptMatch ? scriptMatch[1].trim() : '';
+
+  const splitIndexHtml = fullHtml
+    .replace(/<style>[\s\S]*?<\/style>/i, '<link rel="stylesheet" href="styles.css" />')
+    .replace(/<script>[\s\S]*?<\/script>/i, '<script src="app.js"></script>');
+
+  const readme = [
+    'HƯỚNG DẪN SỬ DỤNG GÓI HỌC LIỆU TƯƠNG TÁC – HISTORY SMART 3D',
+    '============================================================',
+    `Chuyên đề: ${normalizeVietnameseText(story.title)}`,
+    `Khối lớp: Lớp ${story.grade} | Bài học: ${normalizeVietnameseText(story.lessonTitle)}`,
+    `Khoảng thời gian: ${normalizeVietnameseText(story.timeRange)}`,
+    '',
+    'CÁCH MỞ VÀ TRÌNH CHIẾU NGOẠI TUYẾN:',
+    '1. Giải nén toàn bộ tệp ZIP này vào một thư mục trên máy tính.',
+    '2. Nhấp đúp chuột vào tệp index.html để mở bằng Chrome, Edge, Cốc Cốc hoặc Firefox.',
+    '3. Không cần kết nối Internet, không cần cài đặt phần mềm bổ trợ.',
+    '4. Sử dụng thanh dòng thời gian bên dưới để phát diễn biến, thay đổi tốc độ (0,5x – 2x) và nhấn vào từng địa danh.',
+    '',
+    'THÀNH PHẦN GÓI HỌC LIỆU:',
+    '- index.html: Giao diện chính của bản đồ diễn biến lịch sử.',
+    '- styles.css: Bảng định dạng giao diện.',
+    '- app.js: Mã điều khiển tương tác bản đồ, dòng thời gian và thuyết minh.',
+    '- data.json: Dữ liệu sự kiện, địa danh và tư liệu tham khảo (UTF-8).',
+    '',
+    'Copyright © 2026 – Phát triển bởi Thầy Hồ Nguyễn Đa Thiện',
+  ].join('\n');
+
+  zip.file('index.html', splitIndexHtml);
+  zip.file('styles.css', cssContent);
+  zip.file('app.js', jsContent);
+  zip.file('data.json', JSON.stringify(story, null, 2));
+  zip.file('README-HUONG-DAN.txt', readme);
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  downloadBlob(blob, `${slugifyFilename(story.title)}-goi-HTML-tuong-tac.zip`);
+}
+
+/**
  * Converts any 3D lesson simulation Scene3DConfig into a HistoricalMapStory adapter
  * so teachers can export ANY lesson simulation to Interactive HTML or SCORM 1.2 / 2004.
  */
@@ -748,4 +797,216 @@ export function convertScene3DToExportStory(scene: Scene3DConfig): HistoricalMap
     })),
     challenges: [],
   };
+}
+
+/**
+ * Converts any LessonData (Lớp 10–11–12 & Chuyên đề) into a rich exportable HistoricalMapStory
+ * for standalone Interactive HTML, HTML ZIP Bundle, SCORM 1.2, and SCORM 2004 packages.
+ */
+export function convertLessonToExportStory(
+  lesson: LessonData,
+  scene?: Scene3DConfig,
+): HistoricalMapStory {
+  if (scene) {
+    const base = convertScene3DToExportStory(scene);
+    return {
+      ...base,
+      id: `lesson-export-${lesson.id}`,
+      eventCode: `LES-L${lesson.grade}-${lesson.lessonNumber}`,
+      grade: lesson.grade,
+      themeTitle: lesson.themeTitle,
+      lessonId: lesson.id,
+      lessonTitle: lesson.title,
+      title: `${lesson.isTopicSpecial ? 'Chuyên đề' : 'Bài'} ${lesson.lessonNumber}: ${lesson.title}`,
+      subtitle: lesson.textbookRef,
+      scope: lesson.mapFocus.region,
+      showVietnamIslands: lesson.mapFocus.region === 'vietnam' || lesson.mapFocus.region === 'sea',
+      context: lesson.objectives.join(' '),
+      figures: lesson.keyFiguresAndEvents.map((f) => f.name).slice(0, 6),
+      result: lesson.keyKnowledge.map((k) => k.heading).join('; '),
+      significance: lesson.learningOutcomes.join(' '),
+      sourceRef: lesson.textbookRef,
+      historicalSourceQuote: lesson.historicalSources[0]
+        ? {
+            quote: lesson.historicalSources[0].quote,
+            author: lesson.historicalSources[0].title,
+            origin: lesson.historicalSources[0].origin,
+          }
+        : base.historicalSourceQuote,
+    };
+  }
+
+  const baseCenter = lesson.mapFocus.center;
+  const landmarks = lesson.keyKnowledge.map((k, idx) => ({
+    id: `lm-les-${idx + 1}`,
+    codeNumber: idx + 1,
+    name: k.heading,
+    coordinates: [baseCenter[0] + idx * 1.1 - 1.1, baseCenter[1] + (idx % 2 === 0 ? 0.8 : -0.8)] as [number, number],
+    layerType: 'events' as const,
+    yearLabel: lesson.keyFiguresAndEvents[idx]?.time ?? `Mục ${idx + 1}`,
+    summary: k.points[0] ?? k.heading,
+    detail: k.points.join(' '),
+    narrationText: `${k.heading}. ${k.points.join(' ')}`,
+  }));
+
+  const stages = landmarks.map((lm, idx) => ({
+    id: `st-les-${idx + 1}`,
+    order: idx + 1,
+    yearLabel: lm.yearLabel,
+    title: `Phần ${idx + 1}: ${lm.name}`,
+    summary: lm.summary,
+    narrationText: lm.narrationText ?? lm.detail,
+    focusCenter: lm.coordinates,
+    visibleLandmarkIds: landmarks.slice(0, idx + 1).map((x) => x.id),
+    highlightLandmarkId: lm.id,
+    activeRouteIds: [],
+    activeZoneIds: [],
+    keyTakeaway: lm.summary,
+  }));
+
+  return {
+    id: `lesson-export-${lesson.id}`,
+    eventCode: `LES-L${lesson.grade}-${lesson.lessonNumber}`,
+    grade: lesson.grade,
+    themeTitle: lesson.themeTitle,
+    lessonId: lesson.id,
+    lessonTitle: lesson.title,
+    mapCategory: 'event_progression',
+    mapCategoryLabel: 'Học liệu bài học tương tác',
+    title: `${lesson.isTopicSpecial ? 'Chuyên đề' : 'Bài'} ${lesson.lessonNumber}: ${lesson.title}`,
+    subtitle: lesson.textbookRef,
+    scope: lesson.mapFocus.region,
+    recommendedView: '2d',
+    showVietnamIslands: lesson.mapFocus.region === 'vietnam' || lesson.mapFocus.region === 'sea',
+    timeRange: lesson.keyFiguresAndEvents[0]?.time ?? `Lớp ${lesson.grade}`,
+    context: lesson.objectives.join(' '),
+    figures: lesson.keyFiguresAndEvents.map((f) => f.name),
+    result: lesson.keyKnowledge.map((k) => k.heading).join('; '),
+    significance: lesson.learningOutcomes.join(' '),
+    sourceRef: lesson.textbookRef,
+    historicalSourceQuote: lesson.historicalSources[0]
+      ? {
+          quote: lesson.historicalSources[0].quote,
+          author: lesson.historicalSources[0].title,
+          origin: lesson.historicalSources[0].origin,
+        }
+      : {
+          quote: lesson.objectives[0] ?? lesson.title,
+          author: 'Tư liệu bài học',
+          origin: lesson.textbookRef,
+        },
+    historicalBoundaryNote: lesson.mapFocus.description,
+    landmarks,
+    routes: [],
+    zones: [],
+    stages,
+    legend: [{ id: 'lg-les-1', symbol: 'dot', color: '#15294B', label: 'Mạch kiến thức trọng tâm bài học' }],
+    tasks: landmarks.slice(0, 3).map((lm, i) => ({
+      id: `tk-les-${i}`,
+      title: `Khám phá: ${lm.name}`,
+      instruction: `Nhấn điểm số ${lm.codeNumber} để đọc trọng tâm kiến thức.`,
+      targetLandmarkId: lm.id,
+      hint: `Tìm điểm số ${lm.codeNumber} trên không gian bài học.`,
+    })),
+    challenges: [],
+  };
+}
+
+/**
+ * Exports a filtered interactive Timeline (TCN – SCN) as a self-contained offline HTML learning file.
+ */
+export function exportTimelineHtml(events: TimelineEvent[], title = 'Dòng thời gian Lịch sử THPT 10–11–12'): void {
+  const payload = JSON.stringify(events).replace(/<\/script>/gi, '<\\/script>');
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)} – HISTORY SMART 3D</title>
+  <style>
+    body { margin:0; font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif; background:#FAF8F4; color:#1E293B; font-size:16px; line-height:1.6; }
+    .wrap { max-width:1180px; margin:0 auto; padding:20px; }
+    .hdr { background:#fff; border:1px solid #e7e5e4; border-radius:16px; padding:18px 22px; margin-bottom:16px; }
+    h1 { margin:4px 0 0; font-size:24px; color:#15294B; }
+    .eyebrow { margin:0; font-size:12px; font-weight:700; text-transform:uppercase; color:#A67C37; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    input, button { font-family:inherit; font-size:15px; min-height:42px; padding:8px 14px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:#15294B; }
+    button { font-weight:600; cursor:pointer; }
+    button.active { background:#15294B; color:#fff; border-color:#15294B; }
+    .grid { display:grid; grid-template-columns:1.1fr 1fr; gap:16px; }
+    @media(max-width:860px){ .grid { grid-template-columns:1fr; } }
+    .list { background:#fff; border:1px solid #e7e5e4; border-radius:16px; padding:12px; max-height:600px; overflow:auto; }
+    .item { width:100%; text-align:left; border:1px solid #e7e5e4; background:#FAF8F4; border-radius:12px; padding:12px; margin-bottom:8px; cursor:pointer; display:block; }
+    .item.sel { background:#15294B; color:#fff; border-color:#15294B; }
+    .detail { background:#fff; border:1px solid #e7e5e4; border-radius:16px; padding:20px; }
+    footer { text-align:center; color:#64748b; font-size:14px; margin-top:20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <p class="eyebrow">HISTORY SMART 3D · Học liệu dòng thời gian ngoại tuyến</p>
+      <h1>${escapeHtml(title)}</h1>
+    </div>
+    <div class="toolbar">
+      <button id="fAll" class="active" type="button">Tất cả (${events.length})</button>
+      <button id="fVn" type="button">Việt Nam</button>
+      <button id="fWorld" type="button">Thế giới</button>
+      <input id="searchBox" type="text" placeholder="Tìm sự kiện hoặc năm..." style="flex:1;min-width:220px;" />
+    </div>
+    <div class="grid">
+      <div id="evList" class="list"></div>
+      <div id="evDetail" class="detail"></div>
+    </div>
+    <footer>Copyright © 2026 – Phát triển bởi Thầy Hồ Nguyễn Đa Thiện</footer>
+  </div>
+  <script>
+    (function(){
+      var EVENTS = ${payload};
+      var scope = 'all';
+      var q = '';
+      var selId = EVENTS[0] ? EVENTS[0].id : null;
+      function render(){
+        var filtered = EVENTS.filter(function(e){
+          if (scope !== 'all' && e.scope !== scope) return false;
+          if (!q) return true;
+          var s = q.toLowerCase();
+          return (e.title + ' ' + e.yearDisplay + ' ' + e.summary).toLowerCase().indexOf(s) >= 0;
+        });
+        var list = document.getElementById('evList');
+        list.innerHTML = '';
+        filtered.forEach(function(e){
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'item' + (e.id === selId ? ' sel' : '');
+          btn.innerHTML = '<div style="font-size:13px;font-weight:700;opacity:0.85;">' + e.yearDisplay + ' · Lớp ' + e.grade + '</div><div style="font-weight:700;margin-top:2px;">' + e.title + '</div>';
+          btn.onclick = function(){ selId = e.id; render(); };
+          list.appendChild(btn);
+        });
+        var cur = filtered.find(function(e){ return e.id === selId; }) || filtered[0];
+        var det = document.getElementById('evDetail');
+        if (!cur) { det.innerHTML = '<p>Không tìm thấy sự kiện phù hợp.</p>'; return; }
+        det.innerHTML = '<p class="eyebrow">' + cur.yearDisplay + ' · ' + (cur.scope === 'vietnam' ? 'Lịch sử Việt Nam' : 'Lịch sử Thế giới') + ' · Lớp ' + cur.grade + '</p>'
+          + '<h2 style="color:#15294B;margin:6px 0 10px;">' + cur.title + '</h2>'
+          + '<p><strong>Tóm tắt diễn biến:</strong> ' + cur.summary + '</p>'
+          + '<p><strong>Ý nghĩa lịch sử:</strong> ' + cur.significance + '</p>'
+          + (cur.locationName ? '<p><strong>Địa danh gắn liền:</strong> ' + cur.locationName + '</p>' : '')
+          + '<p style="font-size:14px;color:#64748b;margin-top:14px;">Nguồn đối chiếu: ' + cur.sourceRef + '</p>';
+      }
+      function setScope(sc, btnId){
+        scope = sc;
+        ['fAll','fVn','fWorld'].forEach(function(id){ document.getElementById(id).className = id === btnId ? 'active' : ''; });
+        render();
+      }
+      document.getElementById('fAll').onclick = function(){ setScope('all','fAll'); };
+      document.getElementById('fVn').onclick = function(){ setScope('vietnam','fVn'); };
+      document.getElementById('fWorld').onclick = function(){ setScope('world','fWorld'); };
+      document.getElementById('searchBox').oninput = function(e){ q = e.target.value; render(); };
+      render();
+    })();
+  </script>
+</body>
+</html>`;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  downloadBlob(blob, `${slugifyFilename(title)}.html`);
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, BookOpen, Box, Columns2, ListOrdered, Maximize2, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, Box, Columns2, Download, ListOrdered, Maximize2, Search } from 'lucide-react';
 import { TIMELINE_EVENTS } from '../data/timelineData';
+import { exportTimelineHtml } from '../engines/scormAndHtmlExportEngine';
 import { useAppStore } from '../store/useAppStore';
 import type { GradeLevel, TimelineEvent } from '../types/history';
 
@@ -100,6 +101,21 @@ mode === 'exercise' ? 'bg-[#A67C37] text-white border-[#A67C37]' : 'bg-[#FAF8F4]
           >
             <ListOrdered className="w-4 h-4" />
             Bài tập sắp xếp
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              exportTimelineHtml(
+                sorted,
+                grade === 'all'
+                  ? 'Dòng thời gian Lịch sử THPT 10–11–12'
+                  : `Dòng thời gian Lịch sử Lớp ${grade}`,
+              )
+            }
+            className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
+          >
+            <Download className="w-4 h-4 text-[#A67C37]" />
+            Tải HTML
           </button>
           <button
             type="button"

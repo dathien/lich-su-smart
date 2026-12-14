@@ -34,6 +34,8 @@ interface HistoricalMap2DCanvasProps {
   showVietnamIslands?: boolean;
   challengePromptMode?: boolean;
   editable?: boolean;
+  isPlaying?: boolean;
+  speed?: number;
   onCanvasClickCoords?: (coords: [number, number]) => void;
   onMoveLandmark?: (landmarkId: string, coords: [number, number]) => void;
 }
@@ -49,6 +51,8 @@ export function HistoricalMap2DCanvas({
   showVietnamIslands = story.showVietnamIslands,
   challengePromptMode = false,
   editable = false,
+  isPlaying = false,
+  speed = 1,
   onCanvasClickCoords,
   onMoveLandmark,
 }: HistoricalMap2DCanvasProps) {
@@ -114,7 +118,8 @@ export function HistoricalMap2DCanvas({
   const rivers = MAJOR_RIVERS_BY_SCOPE[story.scope] ?? [];
   const hoangSaPt = projection([112.0, 16.5]);
   const truongSaPt = projection([114.2, 9.8]);
-  const showIslandsNow = showVietnamIslands && (story.scope === 'vietnam' || story.scope === 'sea');
+  const showIslandsNow =
+    showVietnamIslands && (story.scope === 'vietnam' || story.scope === 'sea' || story.scope === 'asia');
 
   const clientToGeo = (clientX: number, clientY: number): [number, number] | null => {
     const svg = svgRef.current;
@@ -372,8 +377,8 @@ export function HistoricalMap2DCanvas({
           );
         })}
 
-        {/* Historical Routes / Progression Arrows Layer */}
-        {visibleRoutes.map((route) => {
+        {/* Historical Routes / Progression Arrows Layer with Animated Motion */}
+        {visibleRoutes.map((route, rIdx) => {
           const pFrom = projection(route.from);
           const pTo = projection(route.to);
           if (!pFrom || !pTo) return null;
@@ -381,12 +386,14 @@ export function HistoricalMap2DCanvas({
           const mx = pVia ? pVia[0] : (pFrom[0] + pTo[0]) / 2;
           const my = pVia ? pVia[1] : (pFrom[1] + pTo[1]) / 2 - 26;
           const d = `M ${pFrom[0].toFixed(1)} ${pFrom[1].toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${pTo[0].toFixed(1)} ${pTo[1].toFixed(1)}`;
+          const pathId = `map-route-path-${story.id}-${route.id}-${rIdx}`;
+          const animDurationSec = Math.max(1.1, (isPlaying ? 2.6 : 4.8) / Math.max(0.5, speed));
           const markerEnd =
             route.color.toUpperCase() === '#B83227' || route.color.toUpperCase() === '#C0392B'
               ? 'url(#routeArrowCrimson)'
               : route.color.toUpperCase() === '#0D9488'
                 ? 'url(#routeArrowTeal)'
-                : route.color.toUpperCase() === '#A67C37'
+                : route.color.toUpperCase() === '#A67C37' || route.color.toUpperCase() === '#B45309'
                   ? 'url(#routeArrowGold)'
                   : 'url(#routeArrowNavy)';
           return (
@@ -395,19 +402,27 @@ export function HistoricalMap2DCanvas({
                 d={d}
                 fill="none"
                 stroke="#ffffff"
-                strokeWidth={5.2}
+                strokeWidth={5.4}
                 strokeLinecap="round"
-                opacity={0.72}
+                opacity={0.78}
               />
               <path
+                id={pathId}
                 d={d}
                 fill="none"
                 stroke={route.color}
-                strokeWidth={3.1}
+                strokeWidth={3.2}
                 strokeDasharray={route.dashed ? '8 5' : undefined}
                 strokeLinecap="round"
                 markerEnd={markerEnd}
               />
+              {!editable && (
+                <circle r={isPlaying ? 5.5 : 4.2} fill="#ffffff" stroke={route.color} strokeWidth={2.5}>
+                  <animateMotion dur={`${animDurationSec.toFixed(2)}s`} repeatCount="indefinite" rotate="auto">
+                    <mpath href={`#${pathId}`} />
+                  </animateMotion>
+                </circle>
+              )}
             </g>
           );
         })}
@@ -459,7 +474,22 @@ export function HistoricalMap2DCanvas({
               className={editable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}
             >
               {(isSel || isHighlight) && (
-                <circle r={isSel ? 20 : 17} fill={fill} fillOpacity={0.22} stroke={fill} strokeWidth={1.5} />
+                <g>
+                  <circle r={isSel ? 20 : 17} fill={fill} fillOpacity={0.22} stroke={fill} strokeWidth={1.5}>
+                    <animate
+                      attributeName="r"
+                      values={isSel ? '16;24;16' : '14;21;14'}
+                      dur={isPlaying ? '1.6s' : '2.8s'}
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="fill-opacity"
+                      values="0.28;0.08;0.28"
+                      dur={isPlaying ? '1.6s' : '2.8s'}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                </g>
               )}
               <circle r={isSel ? 13.5 : 11.5} fill={fill} stroke="#ffffff" strokeWidth={2.5} />
               <text textAnchor="middle" y={4.8} fontSize={13} fontWeight={800} fill="#ffffff">

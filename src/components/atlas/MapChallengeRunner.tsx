@@ -93,11 +93,13 @@ export function MapChallengeRunner({
     if (!current?.pairs) return;
     const allRight = current.pairs.every((p) => matchSelections[p.id] === p.event);
     if (allRight) setScore((s) => s + current.points);
+    const pairLabel =
+      current.kind === 'match_event_date' ? 'cặp mốc thời gian – sự kiện' : 'cặp địa danh – sự kiện';
     setFeedback({
       correct: allRight,
       message: allRight
-        ? `Xuất sắc! Bạn đã ghép đúng tất cả các cặp địa danh – sự kiện. ${normalizeVietnameseText(current.explanation)}`
-        : `Một số cặp ghép chưa chính xác. ${normalizeVietnameseText(current.explanation)}`,
+        ? `Xuất sắc! Bạn đã ghép đúng tất cả các ${pairLabel}. ${normalizeVietnameseText(current.explanation)}`
+        : `Một số ${pairLabel} chưa chính xác. ${normalizeVietnameseText(current.explanation)}`,
     });
   };
 
@@ -177,6 +179,14 @@ export function MapChallengeRunner({
       </div>
 
       <div className="p-4 rounded-xl bg-[#FAF8F4] border border-stone-200 space-y-3">
+        <span className="inline-block px-2.5 py-0.5 rounded-md bg-white border border-stone-200 text-[12px] font-bold uppercase text-[#A67C37]">
+          {current.kind === 'pinpoint_landmark' && 'Xác định vị trí trên bản đồ'}
+          {current.kind === 'match_landmark_event' && 'Ghép địa danh với sự kiện'}
+          {current.kind === 'match_event_date' && 'Ghép sự kiện với niên đại'}
+          {current.kind === 'order_stages' && 'Sắp xếp thứ tự diễn biến'}
+          {current.kind === 'analyze_source' && 'Phân tích tư liệu lịch sử'}
+          {current.kind === 'result_significance' && 'Xác định kết quả & ý nghĩa'}
+        </span>
         <p className="text-[15.5px] font-semibold text-[#15294B] leading-snug">
           {normalizeVietnameseText(current.prompt)}
         </p>
@@ -191,8 +201,8 @@ export function MapChallengeRunner({
           </div>
         )}
 
-        {/* 2. Match Landmark – Event */}
-        {current.kind === 'match_landmark_event' && current.pairs && (
+        {/* 2. Match Landmark – Event or Match Event – Date */}
+        {(current.kind === 'match_landmark_event' || current.kind === 'match_event_date') && current.pairs && (
           <div className="space-y-2.5">
             {current.pairs.map((pair) => (
               <div key={pair.id} className="p-2.5 rounded-xl bg-white border border-stone-200 space-y-1.5">
@@ -203,7 +213,11 @@ export function MapChallengeRunner({
                   onChange={(e) => setMatchSelections((prev) => ({ ...prev, [pair.id]: e.target.value }))}
                   className="w-full min-h-[42px] px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-[14.5px] text-slate-800"
                 >
-                  <option value="">-- Chọn sự kiện / thành tựu tương ứng --</option>
+                  <option value="">
+                    {current.kind === 'match_event_date'
+                      ? '-- Chọn sự kiện lịch sử tương ứng với mốc thời gian --'
+                      : '-- Chọn sự kiện / thành tựu tương ứng --'}
+                  </option>
                   {shuffledEvents.map((ev) => (
                     <option key={ev.id} value={ev.event}>
                       {normalizeVietnameseText(ev.event)}
@@ -286,8 +300,8 @@ export function MapChallengeRunner({
           </div>
         )}
 
-        {/* 4. Analyze Source */}
-        {current.kind === 'analyze_source' && current.options && (
+        {/* 4. Analyze Source or Result & Significance MCQ */}
+        {(current.kind === 'analyze_source' || current.kind === 'result_significance') && current.options && (
           <div className="space-y-2.5">
             {current.sourceQuote && (
               <blockquote className="p-3 rounded-xl bg-white border-l-4 border-[#A67C37] text-[14.5px] italic text-slate-700">

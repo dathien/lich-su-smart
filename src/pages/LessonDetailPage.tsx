@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Download,
+  FileArchive,
   FileText,
   HelpCircle,
   Layers,
@@ -24,6 +26,11 @@ import { StorageManager } from '../storage/db';
 import { AudioManager } from '../services/audioManager';
 import { Activity2DRenderer } from '../components/explore/Activity2DRenderer';
 import { History3DViewport } from '../components/three/History3DViewport';
+import {
+  convertLessonToExportStory,
+  exportInteractiveHtmlFile,
+  exportScormZipPackage,
+} from '../engines/scormAndHtmlExportEngine';
 import type { MindMapNode } from '../types/history';
 
 type LessonTab = 'content' | 'sources' | 'explore2d' | 'explore3d' | 'mindmap' | 'quiz' | 'notes';
@@ -205,6 +212,22 @@ isSpeaking
             >
               {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               {isSpeaking ? 'Dừng đọc bài' : 'Đọc thuyết minh bài'}
+            </button>
+            <button
+              type="button"
+              onClick={() => exportInteractiveHtmlFile(convertLessonToExportStory(lesson, scene3D))}
+              className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
+            >
+              <Download className="w-4 h-4 text-[#A67C37]" />
+              Tải HTML
+            </button>
+            <button
+              type="button"
+              onClick={() => exportScormZipPackage(convertLessonToExportStory(lesson, scene3D), '1.2')}
+              className="px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-[#15294B] hover:border-[#A67C37] flex items-center gap-1.5"
+            >
+              <FileArchive className="w-4 h-4 text-[#15294B]" />
+              SCORM 1.2
             </button>
             <button
               type="button"
